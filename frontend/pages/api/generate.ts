@@ -4,7 +4,10 @@ import { healClient } from '@/lib/llmCompat';
 import { getLlmConfig } from '@/lib/llmConfig';
 import { executeMultiAgent } from '@/lib/multiAgent';
 import { executeDeepResearch } from '@/lib/deepResearch';
+import { executeToolAgent } from '@/lib/toolAgent';
+import { executeAuto } from '@/lib/chatRouter';
 import { parseChatMode } from '@/lib/chatMode';
+import { withScopeRule } from '@/lib/chatScope';
 
 /**
  * Server-side proxy for text generation using OpenAI-compatible API
@@ -38,12 +41,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       temperature = 0.7,
       top_p = 0.9,
       model,
-      mode: modeParam, // 'standard' | 'agent' | 'deep'
+      mode: modeParam, // a ChatMode (lib/chatMode.ts)
       useMultiAgent = false, // legacy flag, same as mode 'agent'
       customSettings, // Custom LLM settings from frontend
       collectionId, // Collection to restrict retrieval to
       filterIds, // Document IDs to restrict retrieval to
       thinking, // 'off' | 'low' | 'medium' | 'high' (chat's thinking select)
+      tool_protocol, // tool agent: 'auto' | 'native' | 'json' (overrides AGENT_TOOL_PROTOCOL)
       ...otherParams
     } = req.body;
 
@@ -121,14 +125,37 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         ? collectionId
         : collectionId?.id ?? undefined;
 
-    if (mode === 'deep') {
-      console.log('[API] Using Deep Research');
+    // Stop server-side runs when the client goes away before the response ends
+    // (deep research checks it between phases; auto passes it on to it).
+    const abort = new AbortController();
+    res.on('close', () => {
+      if (!res.writableEnded) abort.abort();
+    });
+    const serverSideOptions = {
+      baseURL,
+      apiKey,
+      model: modelToUse,
+      temperature,
+      max_tokens,
+      indexName: process.env.ELASTIC_INDEX,
+      collectionId: resolvedCollectionId,
+      filterIds: Array.isArray(filterIds) ? filterIds : undefined,
+    };
 
-      // Stop the research if the client goes away before the response ends
-      const abort = new AbortController();
-      res.on('close', () => {
-        if (!res.writableEnded) abort.abort();
-      });
+    if (mode === 'auto') {
+      console.log('[API] Using auto mode (router)');
+      await executeAuto(chatMessages, { ...serverSideOptions, signal: abort.signal }, streamToClient);
+      res.end();
+    } else if (mode === 'tools') {
+      console.log('[API] Using the tool agent');
+      await executeToolAgent(
+        chatMessages,
+        { ...serverSideOptions, protocol: tool_protocol },
+        streamToClient
+      );
+      res.end();
+    } else if (mode === 'deep') {
+      console.log('[API] Using Deep Research');
 
       await executeDeepResearch(
         chatMessages,
@@ -224,7 +251,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       );
       const stream = await openai.chat.completions.create({
         model: modelToUse,
-        messages: chatMessages,
+        // Only questions about the documents are answered, whatever the
+        // configured system prompt says (lib/chatScope.ts).
+        messages: withScopeRule(chatMessages),
         max_tokens: max_tokens,
         temperature: temperature,
         top_p: top_p,

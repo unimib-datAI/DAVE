@@ -14,6 +14,7 @@ import { FileText, RotateCcw, Lock } from 'lucide-react';
 import { ScrollArea } from '@/components/ScrollArea';
 import { Checkbox } from '@/components/Checkbox';
 import { useMutation } from '@/utils/trpc';
+import { useSession } from 'next-auth/react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/Tabs';
 import { MostSimilarDocumentsListSkeleton } from './MostSimilarDocumentsListSkeleton';
 import Link from 'next/link';
@@ -22,7 +23,11 @@ import { ButtonSend } from './ButtonSend';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useAtom } from 'jotai';
-import { filteredDocumentIdsAtom } from '@/utils/atoms';
+import {
+  filteredDocumentIdsAtom,
+  globalAnonymizationAtom,
+  searchNarrowedAtom,
+} from '@/utils/atoms';
 import {
   useConversationRated,
   useChatDispatch,
@@ -33,7 +38,8 @@ import { useText } from '@/components/TranslationProvider';
 import RateConversation from '@/components/RateConversation/RateConversation';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { llmSettingsAtom, DEFAULT_SYSTEM_PROMPT } from '@/atoms/llmSettings';
-import { useState, useEffect } from 'react';
+import { Fragment, useCallback, useRef, useState, useEffect } from 'react';
+import { SourcesPanel, SourcesPanelContext } from './SourcesPanel';
 import { isServerSideMode, type ChatMode } from '@/lib/chatMode';
 
 type Form = GenerateOptions & {
@@ -108,15 +114,11 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
     agentSteps,
   } = useChat({
     endpoint: '/generate',
-    initialMessages: [
-      {
-        role: 'assistant',
-        content: t('initialMessage'),
-        isDoneStreaming: true,
-      },
-    ],
+    // No greeting: the chat starts empty and the user asks first.
+    initialMessages: [],
   });
   const [filteredDocumentIds] = useAtom(filteredDocumentIdsAtom);
+  const [searchNarrowed] = useAtom(searchNarrowedAtom);
   const [activeCollection] = useAtom(activeCollectionAtom);
   // A tooltip above a select would cover its dropdown, which opens upwards:
   // the tooltip is switched off while the dropdown is open.
@@ -153,6 +155,9 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   const mostSimilarDocumentsMutation = useMutation([
     'search.mostSimilarDocuments',
   ]);
+  const { data: session } = useSession();
+  const token = (session as any)?.accessToken as string | undefined;
+  const [isAnonymized] = useAtom(globalAnonymizationAtom);
 
   const { register, value, onSubmit, setValue } = useForm<Form>({
     temperature: llmSettings.defaultTemperature ?? 0.7,
@@ -239,6 +244,131 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
     });
   };
 
+  // The latest question: the agent steps are shown right under it.
+  const lastUserIndex = state.messages.map((m) => m.role).lastIndexOf('user');
+
+  // Sources panel (right): one question's documents and passages. It follows
+  // the latest question that has sources; a question's "sources" button or a
+  // citation [n] in its answer opens it on that question (and that passage).
+  const [sources, setSources] = useState<{ index: number; chunkId?: string; nonce: number } | null>(null);
+  const [sourcesOpen, setSourcesOpen] = useState(true);
+  const openSources = useCallback((index: number, chunkId?: string) => {
+    setSources((s) => ({ index, chunkId, nonce: (s?.nonce ?? 0) + 1 }));
+    setSourcesOpen(true);
+  }, []);
+  const latestSourcesIndex = (() => {
+    for (let i = state.messages.length - 1; i >= 0; i--) {
+      const m = state.messages[i];
+      if (m.role === 'user' && Array.isArray(m.context) && m.context.length > 0) return i;
+    }
+    return -1;
+  })();
+  const latestSourcesKey =
+    latestSourcesIndex >= 0
+      ? `${latestSourcesIndex}:${state.messages[latestSourcesIndex].context?.length ?? 0}`
+      : '';
+  useEffect(() => {
+    if (latestSourcesIndex < 0) {
+      setSources(null);
+      return;
+    }
+    setSources((s) => ({ index: latestSourcesIndex, nonce: (s?.nonce ?? 0) + 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latestSourcesKey]);
+  // Panel width: dragged from its left edge, remembered in this browser.
+  const SOURCES_WIDTH_KEY = 'dave.chat.sourcesWidth';
+  const DEFAULT_SOURCES_WIDTH = 400;
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const [sourcesWidth, setSourcesWidth] = useState(DEFAULT_SOURCES_WIDTH);
+  const [resizing, setResizing] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = parseInt(window.localStorage.getItem(SOURCES_WIDTH_KEY) ?? '', 10);
+      if (Number.isFinite(saved) && saved > 0) setSourcesWidth(saved);
+    } catch {
+      // storage unavailable: keep the default
+    }
+  }, []);
+  const clampSourcesWidth = (w: number) => {
+    const total = rowRef.current?.clientWidth ?? 1200;
+    return Math.round(Math.min(Math.max(w, 280), Math.max(280, total * 0.7)));
+  };
+  const saveSourcesWidth = (w: number) => {
+    try {
+      window.localStorage.setItem(SOURCES_WIDTH_KEY, String(w));
+    } catch {
+      // storage unavailable: the width lasts for this session only
+    }
+  };
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    setResizing(true);
+    let last = sourcesWidth;
+    const move = (ev: PointerEvent) => {
+      const right = rowRef.current?.getBoundingClientRect().right ?? window.innerWidth;
+      last = clampSourcesWidth(right - ev.clientX);
+      setSourcesWidth(last);
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      setResizing(false);
+      saveSourcesWidth(last);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  };
+  const resizeByKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 80 : 20;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const w = clampSourcesWidth(sourcesWidth + (e.key === 'ArrowLeft' ? step : -step));
+    setSourcesWidth(w);
+    saveSourcesWidth(w);
+  };
+
+  const sourcesMessage = sources ? state.messages[sources.index] : undefined;
+  const sourcesDocs =
+    sourcesMessage && Array.isArray(sourcesMessage.context) ? sourcesMessage.context : [];
+  const sourcesAnswer = sources ? state.messages[sources.index + 1] : undefined;
+  const pageScope =
+    typeof window === 'undefined'
+      ? null
+      : window.location.href.includes('documents')
+      ? 'document'
+      : window.location.href.includes('search')
+      ? 'search'
+      : null;
+  // "Only this document / the documents shown": on by default on a document
+  // page, and on the search page once an actual search is done (text or facet
+  // filters) - not for the plain listing of every document. Set again when
+  // that changes; the user can still switch it by hand.
+  useEffect(() => {
+    if (!pageScope) return;
+    setValue({ useCurrentDocumentContext: pageScope === 'document' ? true : searchNarrowed });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageScope, searchNarrowed]);
+  const hasMessages = state.messages.some((m) => m.role === 'user' || m.role === 'assistant');
+
+  const modeHelp: Record<ChatMode, string> = {
+    standard: t('modeHelpStandard'),
+    auto: t('modeHelpAuto'),
+    agent: t('modeHelpAgent'),
+    tools: t('modeHelpTools'),
+    deep: t('modeHelpDeep'),
+  };
+  const modeLabel: Record<ChatMode, string> = {
+    standard: t('modeStandard'),
+    auto: t('modeAuto'),
+    agent: t('modeAgent'),
+    tools: t('modeTools'),
+    deep: t('modeDeep'),
+  };
+
   // Show the indicator from submit until the first assistant token arrives
   const lastMessage = state.messages[state.messages.length - 1];
   const isThinking =
@@ -248,15 +378,20 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
         lastMessage.role !== 'assistant' ||
         lastMessage.content === ''));
 
-  const chatState = mostSimilarDocumentsMutation.isLoading
+  const chatState =
+    mostSimilarDocumentsMutation.isLoading
     ? 'searching'
     : isStreaming
     ? 'generating'
     : 'idle';
 
   return (
-    <div className="flex flex-row flex-grow min-h-0 overflow-hidden">
-      <div className="flex-grow flex flex-col">
+    <SourcesPanelContext.Provider value={openSources}>
+    <div
+      ref={rowRef}
+      className={cn('flex flex-row flex-grow min-h-0 overflow-hidden', resizing && 'select-none cursor-col-resize')}
+    >
+      <div className="flex-grow flex flex-col min-w-0">
         <ScrollArea scrollToBottom className="flex-grow px-6 pt-6">
           <div
             className={cn('flex flex-col gap-4', {
@@ -264,33 +399,50 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
             })}
           >
             {state.messages.map((message, index) => {
+              // Agent pipeline progress of the latest question: right under it,
+              // so the answer streams below the steps. Open while it runs,
+              // folded into a one-line summary when done, until the next question.
+              const steps =
+                index === lastUserIndex &&
+                isServerSideMode(value.mode) &&
+                agentSteps.length > 0 ? (
+                  <AgentStepProgress
+                    key={`steps-${index}`}
+                    steps={agentSteps}
+                    isStreaming={isLoading || isStreaming}
+                  />
+                ) : null;
               if (
                 message.role !== 'system' &&
                 (message.content !== '' || message.role === 'user')
               ) {
                 return (
-                  <Message
-                    key={index}
-                    {...message}
-                    context={message.context ? message.context : []}
-                    isDoneStreaming={message.isDoneStreaming ?? true}
-                  />
+                  <Fragment key={index}>
+                    <Message
+                      {...message}
+                      context={message.context ? message.context : []}
+                      isDoneStreaming={message.isDoneStreaming ?? true}
+                      sourcesIndex={
+                        message.role === 'user'
+                          ? index
+                          : state.messages.slice(0, index).map((m) => m.role).lastIndexOf('user')
+                      }
+                    />
+                    {steps}
+                  </Fragment>
                 );
-              } else {
-                return null;
               }
+              return steps;
               // Include all non-system messages, even if content is empty for user messages
             })}
-            {isThinking && <ThinkingMessage />}
-            {/* Agent pipeline progress – visible during AND after multi-agent streaming.
-                During: shows real-time running/done indicators.
-                After: persists as a compact summary until the next query starts. */}
-            {isServerSideMode(value.mode) && agentSteps.length > 0 && (
-              <AgentStepProgress
-                steps={agentSteps}
-                isStreaming={isLoading || isStreaming}
-              />
+            {!hasMessages && !isThinking && (
+              <div className="flex flex-col items-center justify-center text-center gap-2 py-16 px-6 text-slate-400 select-none">
+                <FileText size={28} className="text-slate-300" />
+                <p className="text-base font-medium text-slate-500 m-0">{t('emptyChatTitle')}</p>
+                <p className="text-sm max-w-md m-0">{t('emptyChatHint')}</p>
+              </div>
             )}
+            {isThinking && <ThinkingMessage />}
             {/* Display rating component only when there are more than 1 messages, and when  streaming the message */}
             {!isLoading && !isStreaming && state.messages.length > 1 && (
               <RateConversation state={state} />
@@ -299,10 +451,133 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
         </ScrollArea>
         <div className="flex flex-col  p-6">
           <form
-            className="flex flex-row gap-2"
+            className="flex flex-col gap-3"
             onSubmit={onSubmit(handleFormSubmit)}
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Toolbar: each control shows its name; hovering explains the current choice */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Tooltip
+                content={modeHelp[(value.mode ?? 'agent') as ChatMode]}
+                placement="top"
+                isDisabled={modeOpen}
+                closeDelay={0}
+                className="max-w-xs pointer-events-none"
+              >
+                <div className="flex items-center h-9 rounded-lg border border-slate-200 bg-white pl-3 hover:border-slate-300">
+                  <span className="text-xs font-medium text-slate-500 whitespace-nowrap">{t('mode')}</span>
+                  <Select
+                    id="chat-mode-select"
+                    aria-label={t('mode')}
+                    variant="borderless"
+                    style={{ width: 190 }}
+                    value={value.mode ?? 'agent'}
+                    disabled={chatState !== 'idle'}
+                    onChange={(mode: ChatMode) => setValue({ mode })}
+                    onOpenChange={setModeOpen}
+                    // The chat window closes on a mousedown outside its DOM node.
+                    getPopupContainer={(trigger) => trigger.parentElement || document.body}
+                    placement="topLeft"
+                    popupMatchSelectWidth={340}
+                    labelRender={(o) => (
+                      <span className="font-medium text-slate-800">
+                        {modeLabel[o.value as ChatMode] ?? o.label}
+                      </span>
+                    )}
+                    options={(
+                      ['standard', 'auto', 'agent', 'tools', 'deep'] as ChatMode[]
+                    ).map((m) => {
+                      return {
+                        value: m,
+                        label: (
+                          <div className="flex flex-col py-0.5 whitespace-normal">
+                            <span className="text-sm font-medium">{modeLabel[m]}</span>
+                            <span className="text-[11px] leading-snug text-slate-500">
+                              {modeHelp[m]}
+                            </span>
+                          </div>
+                        ),
+                      };
+                    })}
+                  />
+                </div>
+              </Tooltip>
+
+              <Tooltip
+                content={isServerSideMode(value.mode) ? t('reasoningHelpAgent') : t('reasoningHelp')}
+                placement="top"
+                isDisabled={thinkingOpen}
+                closeDelay={0}
+                className="max-w-xs pointer-events-none"
+              >
+                <div
+                  className={cn(
+                    'flex items-center h-9 rounded-lg border border-slate-200 bg-white pl-3 hover:border-slate-300',
+                    isServerSideMode(value.mode) && 'opacity-60'
+                  )}
+                >
+                  <span className="text-xs font-medium text-slate-500 whitespace-nowrap">{t('reasoning')}</span>
+                  <Select
+                    id="chat-thinking-select"
+                    aria-label={t('reasoning')}
+                    variant="borderless"
+                    style={{ width: 112 }}
+                    value={value.thinking ?? 'off'}
+                    disabled={chatState !== 'idle' || isServerSideMode(value.mode)}
+                    onChange={(thinking) => setValue({ thinking })}
+                    onOpenChange={setThinkingOpen}
+                    getPopupContainer={(trigger) => trigger.parentElement || document.body}
+                    placement="topLeft"
+                    labelRender={(o) => <span className="font-medium text-slate-800">{o.label}</span>}
+                    options={[
+                      { value: 'off', label: t('thinkingOff') },
+                      { value: 'low', label: t('thinkingLow') },
+                      { value: 'medium', label: t('thinkingMedium') },
+                      { value: 'high', label: t('thinkingHigh') },
+                    ]}
+                  />
+                </div>
+              </Tooltip>
+
+              {pageScope && (
+                <Tooltip
+                  content={
+                    !value.useCurrentDocumentContext
+                      ? t('limitHelpOff')
+                      : pageScope === 'document'
+                      ? t('limitHelpOnDocument')
+                      : t('limitHelpOnSearch')
+                  }
+                  placement="top"
+                  closeDelay={0}
+                  className="max-w-xs pointer-events-none"
+                >
+                  <div className="flex items-center gap-2 h-9 rounded-lg border border-slate-200 bg-white px-3 hover:border-slate-300">
+                    <Switch
+                      id="chat-context-switch"
+                      size="sm"
+                      aria-label={
+                        pageScope === 'document'
+                          ? t('useCurrentDocumentContext')
+                          : t('useCurrentSearchResultsContext')
+                      }
+                      isSelected={Boolean(value.useCurrentDocumentContext)}
+                      onChange={(newstate) => {
+                        setValue({
+                          useCurrentDocumentContext: Boolean(newstate.target.checked),
+                        });
+                      }}
+                    >
+                      <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
+                        {pageScope === 'document' ? t('limitToDocument') : t('limitToSearch')}
+                      </span>
+                    </Switch>
+                  </div>
+                </Tooltip>
+              )}
+            </div>
+
+            <div className="flex flex-row gap-2">
             <div className="flex flex-row items-center border-[1px] border-solid border-slate-200 rounded-md p-2 w-full gap-2">
               <input
                 disabled={chatState !== 'idle'}
@@ -313,95 +588,6 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                 {...register('message')}
               />
             </div>
-            <Tooltip
-              content={t('modeTooltip')}
-              placement="top"
-              isDisabled={modeOpen}
-              closeDelay={0}
-              className="max-w-xs pointer-events-none"
-            >
-              <div className="flex-shrink-0">
-                <Select
-                  id="chat-mode-select"
-                  aria-label={t('mode')}
-                  size="large"
-                  style={{ width: 160 }}
-                  value={value.mode ?? 'agent'}
-                  disabled={chatState !== 'idle'}
-                  onChange={(mode: ChatMode) => setValue({ mode })}
-                  onOpenChange={setModeOpen}
-                  // Same as the thinking select: the chat window closes on a
-                  // mousedown outside its DOM node.
-                  getPopupContainer={(trigger) =>
-                    trigger.parentElement || document.body
-                  }
-                  placement="topLeft"
-                  options={[
-                    { value: 'standard', label: t('modeStandard') },
-                    { value: 'agent', label: t('modeAgent') },
-                    { value: 'deep', label: t('modeDeep') },
-                  ]}
-                />
-              </div>
-            </Tooltip>
-            <Tooltip
-              content={t('thinkingTooltip')}
-              placement="top"
-              isDisabled={thinkingOpen}
-              closeDelay={0}
-              className="max-w-xs pointer-events-none"
-            >
-              <div className="flex-shrink-0">
-                <Select
-                  id="chat-thinking-select"
-                  aria-label={t('thinking')}
-                  size="large"
-                  style={{ width: 150 }}
-                  value={value.thinking ?? 'off'}
-                  disabled={
-                    chatState !== 'idle' || isServerSideMode(value.mode)
-                  }
-                  onChange={(thinking) => setValue({ thinking })}
-                  onOpenChange={setThinkingOpen}
-                  // The chat window closes on any mousedown outside its DOM node, and
-                  // antd renders the dropdown on document.body by default.
-                  getPopupContainer={(trigger) =>
-                    trigger.parentElement || document.body
-                  }
-                  placement="topLeft"
-                  options={[
-                    { value: 'off', label: t('thinkingOff') },
-                    { value: 'low', label: t('thinkingLow') },
-                    { value: 'medium', label: t('thinkingMedium') },
-                    { value: 'high', label: t('thinkingHigh') },
-                  ]}
-                />
-              </div>
-            </Tooltip>
-            {(window.location.href.includes('documents') ||
-              window.location.href.includes('search')) && (
-              <Tooltip
-                content={
-                  window.location.href.includes('documents')
-                    ? t('useCurrentDocumentContext')
-                    : t('useCurrentSearchResultsContext')
-                }
-                placement="top"
-              >
-                <Switch
-                  id="chat-context-switch"
-                  onChange={(newstate) => {
-                    // Create a new object for setting value
-                    setValue({
-                      useCurrentDocumentContext: Boolean(
-                        newstate.target.checked
-                      ),
-                    });
-                  }}
-                />
-              </Tooltip>
-            )}
-
             <ButtonSend
               id="chat-send-btn"
               state={chatState}
@@ -423,9 +609,47 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                 <RotateCcw />
               </Button>
             </Tooltip>
+            </div>
           </form>
         </div>
       </div>
+      {sourcesOpen && sources && sourcesDocs.length > 0 && (
+        <div className="relative flex-shrink-0 h-full min-h-0" style={{ width: sourcesWidth }}>
+          {/* Drag (or arrow keys) to resize; double-click resets the width */}
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sources panel"
+            aria-valuenow={sourcesWidth}
+            tabIndex={0}
+            onPointerDown={startResize}
+            onKeyDown={resizeByKey}
+            onDoubleClick={() => {
+              setSourcesWidth(DEFAULT_SOURCES_WIDTH);
+              saveSourcesWidth(DEFAULT_SOURCES_WIDTH);
+            }}
+            className={cn(
+              'group absolute left-0 top-0 z-10 h-full w-2 -translate-x-1/2 cursor-col-resize touch-none flex justify-center focus-visible:outline-none',
+            )}
+          >
+            <div
+              className={cn(
+                'h-full w-px bg-orange-200 transition-colors group-hover:w-0.5 group-hover:bg-orange-400 group-focus-visible:w-0.5 group-focus-visible:bg-orange-500',
+                resizing && 'w-0.5 bg-orange-500'
+              )}
+            />
+          </div>
+          <SourcesPanel
+            question={sourcesMessage?.content}
+            docs={sourcesDocs}
+            chunkIndexMap={sourcesAnswer?.role === 'assistant' ? sourcesAnswer.chunkIndexMap : undefined}
+            focusChunkId={sources.chunkId}
+            focusNonce={sources.nonce}
+            effectiveAnonymization={sourcesMessage?.wasAnonymized ?? isAnonymized}
+            onClose={() => setSourcesOpen(false)}
+          />
+        </div>
+      )}
       <AnimatePresence>
         {devMode && (
           <motion.div
@@ -809,6 +1033,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
         )}
       </AnimatePresence>
     </div>
+    </SourcesPanelContext.Provider>
   );
 };
 

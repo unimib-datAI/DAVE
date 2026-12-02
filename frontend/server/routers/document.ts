@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  UploadFileFeed,
+  uploadFeeds,
+  cancelledUploadJobIds,
+} from '@/lib/upload/feeds';
 import { createRouter } from '../context';
 import { TRPCError } from '@trpc/server';
 import fetchJson from '@/lib/fetchJson';
@@ -664,7 +669,8 @@ export async function runAnnotateAndUpload(input: {
  * flight is allowed to finish since none of the processing helpers support
  * mid-flight abort.
  */
-const cancelledUploadJobIds = new Set<string>();
+// cancelledUploadJobIds, uploadFeeds and UploadFileFeed live in lib/upload/feeds.ts,
+// shared with the raw file upload route (pages/api/upload/file.ts).
 
 /**
  * Upload jobs run on this Next.js server process, a bounded number at a
@@ -2017,9 +2023,15 @@ export const documents = createRouter()
     input: z.object({
       collectionId: z.string(),
       uploadType: z.enum(['json', 'txt']),
+      // File contents sent inline (small uploads, scripts). The browser
+      // sends none: it lists the names in `fileNames` and then uploads each
+      // file's raw bytes to /api/upload/file (pages/api/upload/file.ts).
       files: z
         .array(z.object({ fileName: z.string(), content: z.string() }))
-        .min(1),
+        .default([]),
+      // Names of ALL the job's files, in sending order (defaults to `files`),
+      // so the job lists every file from the start.
+      fileNames: z.array(z.string()).optional(),
       token: z.string().optional(),
       refreshToken: z.string().optional(),
       configurationId: z.string().optional(),
@@ -2030,7 +2042,7 @@ export const documents = createRouter()
       const {
         collectionId,
         uploadType,
-        files,
+        files: firstFiles,
         token,
         refreshToken,
         configurationId,
@@ -2060,15 +2072,23 @@ export const documents = createRouter()
         }
       };
 
+      const allFileNames = input.fileNames ?? firstFiles.map((f) => f.fileName);
+      if (allFileNames.length === 0) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'No files to upload' });
+      }
+      const totalFiles = allFileNames.length;
+
       let job: any;
+      let feed: UploadFileFeed;
       try {
         const user = await getRequestUser(tokenForApi);
         await requirePermission(user, 'collections', 'update');
+        feed = new UploadFileFeed(user.sub, totalFiles);
         job = await UploadJobController.create({
           userId: user.sub,
           collectionId,
           uploadType,
-          fileNames: files.map((f) => f.fileName),
+          fileNames: allFileNames,
           configuration: {
             configurationId,
             toAnonymize: toAnonymize ?? false,
@@ -2091,12 +2111,15 @@ export const documents = createRouter()
       const jobId: string = job.jobId;
       const jobTag = `[upload ${jobId}]`;
       console.log(
-        `${jobTag} queued: ${files.length} ${uploadType} file(s) for collection ${collectionId}` +
-          ` (anonymize: ${toAnonymize ?? false}, ${queuedUploadJobs.length} job(s) ahead)`
+        `${jobTag} queued: ${totalFiles} ${uploadType} file(s) for collection ${collectionId}` +
+          ` (anonymize: ${toAnonymize ?? false}, ${queuedUploadJobs.length} job(s) ahead)` +
+          (firstFiles.length < totalFiles ? `; ${firstFiles.length} received, the rest still uploading` : '')
       );
-      const fileIdByName = new Map<string, string>(
-        (job.files || []).map((f: any) => [f.fileName, f.fileId])
-      );
+      // Job file entries are created in `allFileNames` order, and files arrive
+      // in that order: file i is entry i (also right with duplicate names).
+      const jobFileIds: string[] = (job.files || []).map((f: any) => f.fileId);
+      feed.push(firstFiles);
+      uploadFeeds.set(jobId, feed);
 
       // Fire-and-forget: this loop runs on the Next.js server (queued behind
       // other upload jobs, see `enqueueUploadJob`) after this resolver
@@ -2126,18 +2149,38 @@ export const documents = createRouter()
 
           let anyFailed = false;
           let wasCancelled = false;
-          for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
-            const file = files[fileIndex];
+          for (let fileIndex = 0; fileIndex < totalFiles; fileIndex++) {
             if (cancelledUploadJobIds.has(jobId)) {
               wasCancelled = true;
               break;
             }
-            const fileTag = `${jobTag} file ${fileIndex + 1}/${files.length} "${
+            // Waits if this file is still being sent by the browser.
+            const file = await feed.next();
+            if (cancelledUploadJobIds.has(jobId)) {
+              wasCancelled = true;
+              break;
+            }
+            if (!file) {
+              // The browser stopped sending: the files that never arrived fail.
+              console.error(
+                `${jobTag}: ${totalFiles - fileIndex} file(s) never arrived, marking them failed`
+              );
+              for (let i = fileIndex; i < totalFiles; i++) {
+                anyFailed = true;
+                failedCount++;
+                await patchUploadJobFile(jobId, jobFileIds[i], tokenForApi, {
+                  status: 'failed',
+                  error: 'The upload was interrupted before this file was sent',
+                });
+              }
+              break;
+            }
+            const fileTag = `${jobTag} file ${fileIndex + 1}/${totalFiles} "${
               file.fileName
             }"`;
             const fileStartedAt = Date.now();
 
-            const fileId = fileIdByName.get(file.fileName);
+            const fileId = jobFileIds[fileIndex];
             if (!fileId) continue;
 
             await ensureFreshToken();
@@ -2209,7 +2252,7 @@ export const documents = createRouter()
                 ? 'finished with errors'
                 : 'finished'
             } in ${((Date.now() - jobStartedAt) / 1000).toFixed(1)}s: ${completedCount} done, ${failedCount} failed, ${
-              files.length - completedCount - failedCount
+              totalFiles - completedCount - failedCount
             } not processed`
           );
         } catch (error) {
@@ -2220,12 +2263,14 @@ export const documents = createRouter()
           });
         } finally {
           cancelledUploadJobIds.delete(jobId);
+          uploadFeeds.delete(jobId);
         }
       });
 
       return { jobId };
     },
   })
+
   .query('getUploadJob', {
     input: z.object({ jobId: z.string(), token: z.string().optional() }),
     resolve: async ({ input }) => {
@@ -2273,6 +2318,8 @@ export const documents = createRouter()
       // stop before its next file, and mark the job cancelled right away so
       // the UI reflects it immediately.
       cancelledUploadJobIds.add(input.jobId);
+      // A job still waiting for files from the browser stops waiting.
+      uploadFeeds.get(input.jobId)?.close();
       try {
         const user = await getRequestUser(input.token);
         const existing: any = await UploadJobController.getByJobId(input.jobId);

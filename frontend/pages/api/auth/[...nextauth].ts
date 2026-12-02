@@ -158,8 +158,13 @@ export const authOptions: NextAuthOptions = {
         };
       }
 
-      // Return previous token if not expired
-      if (Date.now() < (token.accessTokenExpires as number)) {
+      // Return previous token while it is comfortably valid. The client asks
+      // for a new session up to 60 s before expiry (AuthWatcher in _app.tsx);
+      // refreshing only once the token had actually expired made that request
+      // a no-op, so the token then expired and API calls failed ("jwt
+      // expired") until the next refresh.
+      const REFRESH_MARGIN_MS = 90 * 1000;
+      if (Date.now() < (token.accessTokenExpires as number) - REFRESH_MARGIN_MS) {
         return token;
       }
 

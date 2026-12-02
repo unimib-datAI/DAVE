@@ -6,9 +6,12 @@ import {
   legalPassagesToDocuments,
   queryLegalAssistant,
 } from './legalAssistant';
+import { searchKnowledgeServices } from './knowledgeServices/chat';
 import {
+  contextChunkNumbers,
   findCitedSentences,
   parseJSONWithSchema,
+  promoteSubQueryHits,
   summarizeForTrace,
 } from './agentUtils';
 import {
@@ -19,11 +22,33 @@ import {
   emitStepChunk,
   reciprocalRankFusion,
   searchArchive,
+  searchNamedDocument,
   verifyCitations,
   type DocumentChunk,
   type Message,
   type RetrievedDocument,
 } from './agentCore';
+import { previewForQuery } from './chunkSpans';
+import { decomposeQuery } from './queryDecomposer';
+import { fetchDocTexts, findNamedDocument } from './vectorSearch';
+import {
+  DOCUMENT_SCOPE_FALLBACK,
+  DOCUMENT_SCOPE_SYSTEM,
+  DocumentScopeSchema,
+  buildDocumentScopeUser,
+  scopeAction,
+  type DocumentScopeVerdict,
+} from './documentScope';
+import { readFullDocument, type FullDocBudget } from './fullDocuments';
+import { groundedAnswerSystemPrompt } from './groundedAnswer';
+import { OUT_OF_SCOPE_FIELD, streamOutOfScope } from './chatScope';
+import {
+  ANSWER_TYPES,
+  ANSWER_TYPE_GUIDE,
+  isShortAnswerType,
+  parseAnswerType,
+  type AnswerType,
+} from './answerFormat';
 
 export type { Message } from './agentCore';
 
@@ -33,7 +58,16 @@ export type { Message } from './agentCore';
  * Pipeline:
  *  1. QueryAnalyzer        – understand intent, topics, language
  *     (also turns follow-up questions into a standalone query using the chat history)
+ *  1b. DocumentScope       – when the question names one document: is that document
+ *                            the right one, and does the user want information from it
+ *                            ONLY? If so, every later step is limited to that document
+ *                            (lib/documentScope.ts). One short LLM call, only when a
+ *                            document is named
  *  2. QueryRewriter        – expand into multiple search queries
+ *  2b. QueryDecomposer     – when the question needs several documents or facts, one
+ *                            self-contained sub-query each (lib/queryDecomposer.ts; the
+ *                            LLM decides, [] for single-fact questions). Each is searched
+ *                            on its own and its best documents lead the fused results
  *  3. Orchestrator         – choose retrieval strategy (dense / fulltext / hybrid / summary)
  *  4. Retrievers           – dense, fulltext, or document-summary retrievers, plus an
  *                            EntityRetriever that finds the documents mentioning the
@@ -41,6 +75,10 @@ export type { Message } from './agentCore';
  *  5. ResultFusion         – RRF (Reciprocal Rank Fusion) across retriever results
  *  6. RelevanceCoverage    – check if context is sufficient; if not, loop back (max 2 iterations)
  *  7. ContextSelector      – keep only the retrieved chunks relevant to the question
+ *  7b. FullDocumentReader – when the question (documentScope) or the coverage check
+ *                            needs whole documents, put their full text in as numbered
+ *                            sections, or only the relevant sections of a long one
+ *                            (lib/fullDocuments.ts)
  *  8. AnswerGenerator      – write the answer from the numbered chunks, STREAMING the
  *                            tokens live with inline [n] citations
  *  9. AnswerEvaluator      – score for coverage / hallucinations; if bad, loop back (max 2 iterations)
@@ -71,6 +109,18 @@ interface QueryAnalysis {
     | 'procedural';
   language: string;
   requiresFullDocument: boolean;
+  /** 'whole_document' when answering needs entire documents, not just retrieved passages. */
+  documentScope: 'passages' | 'whole_document';
+  /** The one document the question is about, as the user names it ("the X agreement between A and B"); '' if none. */
+  documentReference: string;
+  /** What to find inside that document, without its name ("governing law"); '' if none. */
+  informationNeed: string;
+  /** The information need reworded as the document itself would put it ("guaranteed fee" for "minimum commitment"). */
+  needVariants: string[];
+  /** The shape of the expected answer (a date, a name, yes/no...), see lib/answerFormat.ts. */
+  answerType: AnswerType;
+  /** Not a question about the documents' content: answered with the fixed reply (lib/chatScope.ts). */
+  outOfScope: boolean;
 }
 
 interface OrchestratorDecision {
@@ -82,6 +132,8 @@ interface CoverageResult {
   isSufficient: boolean;
   coverageIssues: string[];
   gapQueries: string[];
+  /** DOC_n numbers of the retrieved documents that must be read whole. */
+  fullDocuments: number[];
 }
 
 interface EvaluationResult {
@@ -122,6 +174,10 @@ interface AgentState {
   queryAnalysis: QueryAnalysis | null;
   // step 2
   rewrittenQueries: string[];
+  /** One query per document or fact the question needs; [] when it needs one. */
+  subQueries: string[];
+  /** Each sub-query's own ranked results (dense and/or full-text, fused). */
+  subQueryResults: RetrievedDocument[][];
   // step 3
   strategy: OrchestratorStrategy | null;
   orchestratorReasoning: string;
@@ -131,16 +187,29 @@ interface AgentState {
   summaryResults: RetrievedDocument[];
   /** Chunks of the documents that mention the entities named in the question. */
   entityResults: RetrievedDocument[];
+  /** Chunks of the document the question names, searched for its informationNeed. */
+  documentResults: RetrievedDocument[];
+  /** Set by DocumentScope: the user wants information from this document only. */
+  scopedDocument: { id: string; title: string } | null;
+  /** Set by DocumentScope: the document found for the reference is not the one meant. */
+  namedDocumentRejected: boolean;
   entityLookupDone: boolean;
   /** Passages returned by the legal-assistant service (when enabled). */
   legalResults: RetrievedDocument[];
   legalLookupDone: boolean;
+  /** Passages from registered knowledge services (lib/knowledgeServices). */
+  knowledgeResults: RetrievedDocument[][];
+  knowledgeLookupDone: boolean;
   // step 5
   fusedResults: RetrievedDocument[];
   // step 6
   isContextSufficient: boolean;
   coverageIssues: string[];
   gapQueries: string[];
+  /** Ids of the documents the coverage check asked to read whole (last round). */
+  fullDocIds: string[];
+  /** Whole documents were already read (FullDocumentReader ran and changed the context). */
+  fullDocsRead: boolean;
   retrievalIteration: number;
   // step 7
   /** The numbered chunks ([n] text) the answer is written from. */
@@ -182,11 +251,47 @@ export interface MultiAgentOptions {
 const MAX_RETRIEVAL_ITERATIONS = 2;
 const MAX_ANSWER_ITERATIONS = 2;
 const MAX_QUERIES_PER_RETRIEVER = 3; // how many expanded queries to actually fire
+// Searches inside the document a question names: its information need plus rewordings.
+const DOCUMENT_QUERIES_MAX = 5;
 // Retrieved context shorter than this goes to the answer generator whole:
 // selecting chunks costs an LLM call and saves nothing.
 const SELECTION_MIN_CHARS = 4000;
-// Upper bound on the context the answer is written from (whole chunks only).
-const ANSWER_CONTEXT_MAX_CHARS = 8000;
+const envInt = (name: string, fallback: number) => {
+  const n = parseInt(process.env[name] ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+// Upper bound on the context the answer is written from when no chunk
+// selection was made (whole chunks only). Retrieved chunks are widened and
+// merged passages (lib/vectorSearch.ts), often 1-3k characters each.
+const ANSWER_CONTEXT_MAX_CHARS = envInt('AGENT_ANSWER_CONTEXT_CHARS', 30000);
+// Chunks the Context Selector kept are all used, up to this safety limit.
+const SELECTED_CONTEXT_MAX_CHARS = envInt('AGENT_SELECTED_CONTEXT_CHARS', 60000);
+// What the Context Selector sees of each chunk (the opening plus the sentences
+// sharing words with the question, see previewForQuery), and of all of them.
+const SELECTOR_PREVIEW_CHARS = envInt('AGENT_SELECTOR_PREVIEW_CHARS', 800);
+const SELECTOR_LISTING_MAX_CHARS = envInt('AGENT_SELECTOR_LISTING_CHARS', 40000);
+// What the coverage check sees of each document, and of all of them.
+const COVERAGE_PREVIEW_CHARS = 300;
+const COVERAGE_LISTING_CHARS = 8000;
+// Whole documents (FullDocumentReader, lib/fullDocuments.ts): how many, how
+// much text in all and per document (a longer one is read in windows and only
+// its relevant sections are kept), section and window sizes, parallel calls.
+const FULL_DOCS_MAX = envInt('AGENT_FULL_DOCS_MAX', 3);
+// DocumentScope agent: on unless AGENT_DOCUMENT_SCOPE=false.
+const DOCUMENT_SCOPE_ENABLED = process.env.AGENT_DOCUMENT_SCOPE !== 'false';
+// Opening of the candidate document shown to the DocumentScope agent.
+const DOCUMENT_SCOPE_OPENING_CHARS = envInt('AGENT_DOCUMENT_SCOPE_OPENING_CHARS', 1500);
+const FULL_DOCS_TOTAL_CHARS = envInt('AGENT_FULL_DOCS_TOTAL_CHARS', 120000);
+const FULL_DOC_BUDGET: FullDocBudget = {
+  docChars: envInt('AGENT_FULL_DOC_CHARS', 60000),
+  sectionChars: envInt('AGENT_FULL_DOC_SECTION_CHARS', 3000),
+  windowChars: envInt('AGENT_FULL_DOC_WINDOW_CHARS', 24000),
+  concurrency: envInt('AGENT_FULL_DOC_CONCURRENCY', 4),
+};
+
+const SectionSelectionSchema = z.object({
+  sections: z.array(z.number()).catch([]),
+});
 // Token budget of the JSON agents. Thinking models spend it on reasoning before
 // the JSON: with a few hundred tokens their reply comes back empty ("length"),
 // the agent silently uses its fallback and the circuit breaker trips. Models
@@ -217,6 +322,12 @@ const QueryAnalysisSchema = z.object({
   queryType: z.enum(QUERY_TYPES).catch('factual'),
   language: z.string().catch('it'),
   requiresFullDocument: z.boolean().catch(false),
+  documentScope: z.enum(['passages', 'whole_document']).catch('passages'),
+  documentReference: z.string().catch(''),
+  informationNeed: z.string().catch(''),
+  needVariants: z.array(z.string()).catch([]),
+  answerType: z.preprocess(parseAnswerType, z.enum(ANSWER_TYPES)).catch('explanation'),
+  outOfScope: z.boolean().catch(false),
 });
 
 const QueriesSchema = z.array(z.string());
@@ -230,6 +341,7 @@ const CoverageSchema = z.object({
   isSufficient: z.boolean().catch(true),
   coverageIssues: z.array(z.string()).catch([]),
   gapQueries: z.array(z.string()).catch([]),
+  fullDocuments: z.array(z.number()).catch([]),
 });
 
 const EvaluationSchema = z.object({
@@ -246,6 +358,8 @@ const ChunkSelectionSchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 // Pure Helpers
 // ─────────────────────────────────────────────────────────────────────────────
+
+export { contextChunkNumbers } from './agentUtils';
 
 /** Build the <document> context string passed to the answer generator. */
 function buildContextString(docs: RetrievedDocument[]): string {
@@ -324,15 +438,24 @@ class MultiAgentSystem {
         messages,
         queryAnalysis: null,
         rewrittenQueries: [],
+        subQueries: [],
+        subQueryResults: [],
         strategy: null,
         orchestratorReasoning: '',
         denseResults: [],
         fulltextResults: [],
         summaryResults: [],
         entityResults: [],
+        documentResults: [],
+        scopedDocument: null,
+        namedDocumentRejected: false,
+        fullDocIds: [],
+        fullDocsRead: false,
         entityLookupDone: false,
         legalResults: [],
         legalLookupDone: false,
+        knowledgeResults: [],
+        knowledgeLookupDone: false,
         fusedResults: [],
         isContextSufficient: false,
         coverageIssues: [],
@@ -361,6 +484,25 @@ class MultiAgentSystem {
         }
       );
 
+      // Not a question about the documents: the fixed reply, no retrieval.
+      if (state.queryAnalysis?.outOfScope) {
+        return streamOutOfScope(onChunk, state.queryAnalysis.language, 'QueryAnalyzer');
+      }
+
+      // ── 1b. Single-document check ────────────────────────────────────────────
+      // Before any search: when the user wants one document only, every search
+      // below is limited to it.
+      if (this.needsScopeCheck(state)) {
+        await this.runStep(
+          state,
+          'DocumentScope',
+          'Checking whether the question is about a single document',
+          async () => this.documentScopeChecker(state)
+        ).catch((err) => {
+          console.warn('[MultiAgent][DocumentScope] failed:', err);
+        });
+      }
+
       // ── 2 + 3. Query Rewriting & Orchestration — run IN PARALLEL ─────────────
       // Both agents only READ state.queryAnalysis (set in step 1) and write to
       // completely disjoint state fields, so there is no race condition.
@@ -377,6 +519,18 @@ class MultiAgentSystem {
             return { queries: state.rewrittenQueries };
           }
         ),
+        // Whole-document requests read documents, not passages: nothing to split.
+        state.queryAnalysis?.requiresFullDocument
+          ? Promise.resolve()
+          : this.runStep(
+              state,
+              'QueryDecomposer',
+              'Splitting multi-document questions into sub-queries',
+              async () => {
+                state.subQueries = await decomposeQuery(state.searchQuery, this.llm);
+                return { subQueries: state.subQueries };
+              }
+            ),
         this.runStep(
           state,
           'Orchestrator',
@@ -412,6 +566,27 @@ class MultiAgentSystem {
             state.fulltextResults.push(...early.fulltext);
           }
         }
+
+        // Sub-queries (first round only): searched alongside the main retrieval.
+        const subQueryRetrieval =
+          state.retrievalIteration === 1 &&
+          state.subQueries.length &&
+          state.strategy !== 'summary'
+            ? this.runStep(
+                state,
+                'SubQueryRetriever',
+                `Searching each of the ${state.subQueries.length} sub-queries on its own`,
+                async () => {
+                  state.subQueryResults = await this.subQueryRetriever(
+                    state.subQueries,
+                    state.strategy!
+                  );
+                  return { docCounts: state.subQueryResults.map((l) => l.length) };
+                }
+              ).catch((err) => {
+                console.warn('[MultiAgent][SubQueryRetriever] failed:', err);
+              })
+            : Promise.resolve();
 
         if (state.strategy === 'summary') {
           // ── Summary path ──────────────────────────────────────────────────
@@ -494,6 +669,15 @@ class MultiAgentSystem {
           );
         }
 
+        // ── Sub-query results: fused into the main results ───────────────────
+        await subQueryRetrieval;
+        if (state.strategy !== 'summary' && state.subQueryResults.length) {
+          state.fusedResults = reciprocalRankFusion([
+            state.fusedResults,
+            ...state.subQueryResults,
+          ]);
+        }
+
         // ── Entity retrieval (once) and fusion into the main results ─────────
         if (state.strategy !== 'summary' && state.entityResults.length) {
           state.fusedResults = reciprocalRankFusion([
@@ -502,8 +686,21 @@ class MultiAgentSystem {
           ]);
         }
 
+        // ── Named-document retrieval (once) and fusion ────────────────────────
+        if (state.strategy !== 'summary' && state.documentResults.length) {
+          state.fusedResults = reciprocalRankFusion([
+            state.fusedResults,
+            state.documentResults,
+          ]);
+        }
+
         // ── Legal assistant passages (once, optional) ────────────────────────
-        if (legalAssistantEnabled() && state.strategy !== 'summary') {
+        // External sources are skipped when the user asked about one document.
+        if (
+          legalAssistantEnabled() &&
+          state.strategy !== 'summary' &&
+          !state.scopedDocument
+        ) {
           if (!state.legalLookupDone) {
             state.legalLookupDone = true;
             await this.runStep(
@@ -529,11 +726,52 @@ class MultiAgentSystem {
           }
         }
 
+        // ── Registered knowledge services (once, optional) ───────────────────
+        if (state.strategy !== 'summary' && !state.scopedDocument) {
+          if (!state.knowledgeLookupDone) {
+            state.knowledgeLookupDone = true;
+            await this.runStep(
+              state,
+              'KnowledgeServices',
+              'Querying external knowledge services',
+              async () => {
+                try {
+                  state.knowledgeResults = await searchKnowledgeServices(
+                    state.searchQuery
+                  );
+                } catch (err) {
+                  console.warn('[MultiAgent][KnowledgeServices] failed:', err);
+                }
+                return {
+                  documents: state.knowledgeResults.reduce(
+                    (n, l) => n + l.length,
+                    0
+                  ),
+                };
+              }
+            );
+          }
+          if (state.knowledgeResults.length) {
+            state.fusedResults = reciprocalRankFusion([
+              state.fusedResults,
+              ...state.knowledgeResults,
+            ]);
+          }
+        }
+
         // ── 6 + 7. Coverage check ∥ context selection ────────────────────────
         // Selecting the chunks does not depend on the verdict: it runs while the
         // coverage check is thinking, and is simply redone on the next round
         // when the verdict is "insufficient". The last round's selection is the
         // one used, because it is made from the final set of documents.
+        // Each sub-query's best documents first: after every other fusion,
+        // which would re-sort them, and before the context limits cut the tail.
+        if (state.strategy !== 'summary' && state.subQueryResults.length) {
+          state.fusedResults = promoteSubQueryHits(
+            state.fusedResults,
+            state.subQueryResults
+          );
+        }
         this.buildChunkMaps(state);
         await Promise.all([
           this.runStep(
@@ -545,6 +783,10 @@ class MultiAgentSystem {
               state.isContextSufficient = result.isSufficient;
               state.coverageIssues = result.coverageIssues;
               state.gapQueries = result.gapQueries;
+              state.fullDocIds = result.fullDocuments
+                .map((n) => state.fusedResults[n - 1]?.id)
+                .filter((id) => id !== undefined)
+                .map(String);
               return result;
             }
           ),
@@ -561,6 +803,13 @@ class MultiAgentSystem {
       } while (
         !state.isContextSufficient &&
         state.retrievalIteration < MAX_RETRIEVAL_ITERATIONS
+      );
+
+      // ── 7b. Whole documents, when the question or the coverage check needs them
+      await this.readWholeDocuments(
+        state,
+        this.fullDocTargets(state),
+        'Reading whole documents the answer needs'
       );
 
       // ── 8-9. Answer Generation (streamed) → Evaluation (loop) ───────────────
@@ -642,7 +891,8 @@ class MultiAgentSystem {
           buildContextSentinel(
             state.fusedResults,
             state.chunkMap,
-            state.chunkIndexMap
+            state.chunkIndexMap,
+            contextChunkNumbers(this.answerContextFor(state))
           )
         );
       }
@@ -718,22 +968,17 @@ Analyse the user's latest message, using the earlier conversation only to unders
   "entities": ["<people, places, organisations or other named entities written in the message, exactly as written; empty array if none>"],
   "queryType": "factual|analytical|comparative|summary|procedural",
   "language": "<ISO 639-1 code, e.g. 'it' or 'en'>",
-  "requiresFullDocument": <true if the user needs an overview/summary of an entire document, false otherwise>
+  "requiresFullDocument": <true if the user needs an overview/summary of an entire document, false otherwise>,
+  "documentScope": "<'whole_document' if the answer needs ENTIRE documents rather than a few passages: a summary or overview, an exhaustive list over a document (all obligations, all dates, every mention), checking whether a document contains or lacks something (is there a clause/provision/mention of X?), or reasoning across a document's whole structure; otherwise 'passages'>",
+  "documentReference": "<if the question is about ONE specific document (a contract, article, report...) it names or describes, that name/description exactly as written, e.g. 'the Cooperation Agreement between HPIL ENERGYTECH Inc. and GINARES GROUP AG'; otherwise ''>",
+  "informationNeed": "<when documentReference is set: what to look for inside that document, without the document's name, e.g. 'governing law'; otherwise ''>",
+  "answerType": "<the shape of the expected answer, one of: ${ANSWER_TYPE_GUIDE}>",
+  "outOfScope": ${OUT_OF_SCOPE_FIELD},
+  "needVariants": ["<when documentReference is set: 2-4 rewordings of informationNeed using the words such a document would itself use for it: its usual clause headings, defined terms and synonyms, e.g. for 'minimum commitment' in an endorsement contract: 'guaranteed fee', 'minimum payment', 'compensation'; for 'shareholder meeting covenant': 'stockholder approval', 'stockholders meeting', 'company meeting'. Without the document's name. Otherwise []>"]
 }
 RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
 
-    const history = state.messages
-      .slice(0, -1)
-      .filter((m) => m.role !== 'system')
-      .slice(-HISTORY_MESSAGES)
-      .map(
-        (m) =>
-          `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content.slice(
-            0,
-            HISTORY_MESSAGE_CHARS
-          )}`
-      )
-      .join('\n');
+    const history = this.historyText(state);
 
     const fallback: QueryAnalysis = {
       intent: state.originalQuery,
@@ -743,6 +988,12 @@ RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
       queryType: 'factual',
       language: 'it',
       requiresFullDocument: false,
+      documentScope: 'passages',
+      documentReference: '',
+      informationNeed: '',
+      needVariants: [],
+      answerType: 'explanation',
+      outOfScope: false,
     };
 
     const analysis = await this.askJSON<QueryAnalysis>({
@@ -758,10 +1009,96 @@ RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
     // The model may leave these empty: keep the original wording usable.
     return {
       ...analysis,
+      documentScope: analysis.requiresFullDocument ? 'whole_document' : analysis.documentScope,
       standaloneQuery: analysis.standaloneQuery.trim() || state.originalQuery,
       keyTopics: analysis.keyTopics.length
         ? analysis.keyTopics
         : [state.originalQuery],
+    };
+  }
+
+  /** The earlier chat messages (shortened), as shown to the analysis agents. */
+  private historyText(state: AgentState): string {
+    return state.messages
+      .slice(0, -1)
+      .filter((m) => m.role !== 'system')
+      .slice(-HISTORY_MESSAGES)
+      .map(
+        (m) =>
+          `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content.slice(
+            0,
+            HISTORY_MESSAGE_CHARS
+          )}`
+      )
+      .join('\n');
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Agent 1b — Document Scope (single-document check)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * The check runs only when it can change something: a document is named,
+   * the chat isn't already limited to one document, and there is an index.
+   */
+  private needsScopeCheck(state: AgentState): boolean {
+    return (
+      DOCUMENT_SCOPE_ENABLED &&
+      Boolean(state.queryAnalysis?.documentReference?.trim()) &&
+      Boolean(this.indexName) &&
+      this.filterIds?.length !== 1
+    );
+  }
+
+  /**
+   * Finds the document the question names and asks the LLM whether it is the
+   * right one and whether the user wants information from it only. On
+   * "single document" the pipeline's filter becomes that document, so every
+   * later search (early retrieval, rewritten queries, sub-queries, entities,
+   * gap queries) stays inside it. A wrong candidate is kept out of the
+   * context. If the lookup or the call fails nothing changes.
+   */
+  private async documentScopeChecker(state: AgentState) {
+    const reference = state.queryAnalysis!.documentReference.trim();
+    const doc = await findNamedDocument({
+      collectionName: this.indexName,
+      collectionId: this.collectionId,
+      filterIds: this.filterIds,
+      reference,
+    });
+    if (!doc) return { reference, document: null, scope: 'none' };
+
+    const texts = await fetchDocTexts(this.indexName, [doc.id], this.collectionId).catch(
+      () => new Map<string, { text: string; anonymized: string }>()
+    );
+    const opening = (texts.get(doc.id)?.text ?? '').slice(0, DOCUMENT_SCOPE_OPENING_CHARS);
+    const verdict = await this.askJSON<DocumentScopeVerdict>({
+      agent: 'DocumentScope',
+      system: DOCUMENT_SCOPE_SYSTEM,
+      user: buildDocumentScopeUser({
+        question: state.searchQuery,
+        history: this.historyText(state),
+        reference,
+        title: doc.title,
+        opening,
+      }),
+      schema: DocumentScopeSchema,
+      fallback: DOCUMENT_SCOPE_FALLBACK,
+      maxTokens: JSON_AGENT_TOKENS,
+    });
+
+    const action = scopeAction(verdict);
+    if (action === 'restrict') {
+      state.scopedDocument = { id: doc.id, title: doc.title };
+      this.filterIds = [doc.id];
+    } else if (action === 'reject_candidate') {
+      state.namedDocumentRejected = true;
+    }
+    return {
+      reference,
+      document: doc.title || doc.id,
+      scope: action === 'restrict' ? 'single_document' : action === 'reject_candidate' ? 'wrong_document' : 'collection',
+      reason: verdict.reason,
     };
   }
 
@@ -862,13 +1199,33 @@ RESPOND ONLY WITH JSON: {"strategy": "...", "reasoning": "..."}`;
   }
 
   // ─────────────────────────────────────────────────────────────────────────
+  // Retriever — sub-queries: each searched on its own, one ranked list each
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private async subQueryRetriever(
+    subQueries: string[],
+    strategy: OrchestratorStrategy
+  ): Promise<RetrievedDocument[][]> {
+    return Promise.all(
+      subQueries.map(async (query) => {
+        const [dense, fulltext] = await Promise.all([
+          strategy === 'fulltext' ? [] : this.denseRetriever([query]),
+          strategy === 'dense' ? [] : this.fulltextRetriever([query]),
+        ]);
+        return reciprocalRankFusion([dense, fulltext].filter((l) => l.length));
+      })
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
   // Retriever — Full document / summary
   // ─────────────────────────────────────────────────────────────────────────
 
   private async summaryRetriever(
     queries: string[]
   ): Promise<RetrievedDocument[]> {
-    return this.callIndexer(queries.slice(0, 2), 'dense', true);
+    // Finds the documents; FullDocumentReader then reads them whole.
+    return this.callIndexer(queries.slice(0, 2), 'full', true);
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -879,7 +1236,8 @@ RESPOND ONLY WITH JSON: {"strategy": "...", "reasoning": "..."}`;
     queries: string[],
     retrievalMethod: string,
     forceRag: boolean,
-    filterIdsOverride?: string[]
+    filterIdsOverride?: string[],
+    maxQueries = MAX_QUERIES_PER_RETRIEVER
   ): Promise<RetrievedDocument[]> {
     return searchArchive({
       indexName: this.indexName,
@@ -888,7 +1246,7 @@ RESPOND ONLY WITH JSON: {"strategy": "...", "reasoning": "..."}`;
       queries,
       retrievalMethod,
       forceRag,
-      maxQueries: MAX_QUERIES_PER_RETRIEVER,
+      maxQueries,
       label: 'MultiAgent',
     });
   }
@@ -905,14 +1263,23 @@ RESPOND ONLY WITH JSON: {"strategy": "...", "reasoning": "..."}`;
         isSufficient: false,
         coverageIssues: ['No documents were retrieved'],
         gapQueries: [state.searchQuery],
+        fullDocuments: [],
       };
     }
 
-    // Give the LLM a representative excerpt (first ~3 000 chars)
-    const contextExcerpt = buildContextString(state.fusedResults).slice(
-      0,
-      3000
-    );
+    // Every retrieved document, numbered, with a few question-focused
+    // excerpts, so the checker can name the ones to read whole.
+    let used = 0;
+    const contextExcerpt = state.fusedResults
+      .map((doc, i) => {
+        const previews = doc.chunks
+          .slice(0, 3)
+          .map((c) => `  - ${previewForQuery(c.text, state.searchQuery, COVERAGE_PREVIEW_CHARS)}`);
+        return `DOC_${i + 1} "${doc.title}" (${doc.chunks.length} excerpt${doc.chunks.length === 1 ? '' : 's'}):\n${previews.join('\n')}`;
+      })
+      .filter((block) => (used += block.length) <= COVERAGE_LISTING_CHARS)
+      .join('\n\n');
+    const scope = state.queryAnalysis?.documentScope ?? 'passages';
 
     const system = `You are a Relevance and Coverage Analysis Agent.
 Determine whether the retrieved context is sufficient to answer the user's query completely.
@@ -921,17 +1288,19 @@ Return ONLY a JSON object:
 {
   "isSufficient": <true|false>,
   "coverageIssues": ["<issue1>", "<issue2>"],
-  "gapQueries": ["<search query to fill gap 1>", "<search query to fill gap 2>"]
+  "gapQueries": ["<search query to fill gap 1>", "<search query to fill gap 2>"],
+  "fullDocuments": [<DOC numbers of the documents that must be read in full>]
 }
 If sufficient, coverageIssues and gapQueries may be empty arrays.
+The context is only excerpts of each document. List a document in fullDocuments only when the answer needs that document as a whole: a summary of it, an exhaustive list from it, deciding whether it contains or lacks something (a clause, a mention), or when the relevant information is clearly spread across it. Otherwise leave fullDocuments empty: most questions are answered by excerpts.
 RESPOND ONLY WITH THE JSON OBJECT.`;
 
     return this.askJSON<CoverageResult>({
       agent: 'RelevanceCoverage',
       system,
-      user: `User query: ${state.searchQuery}\n\nRetrieved context (excerpt):\n${contextExcerpt}`,
+      user: `User query: ${state.searchQuery}\nQuestion scope (from the analysis): ${scope}\n\nRetrieved documents (excerpts):\n${contextExcerpt}`,
       schema: CoverageSchema,
-      fallback: { isSufficient: true, coverageIssues: [], gapQueries: [] },
+      fallback: { isSufficient: true, coverageIssues: [], gapQueries: [], fullDocuments: [] },
       maxTokens: JSON_AGENT_TOKENS,
     });
   }
@@ -992,7 +1361,16 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
       async () => this.entityRetriever(state)
     ).catch(() => undefined);
 
-    return Promise.all([main, entities]).then(([early]) => early);
+    const namedDocument = state.queryAnalysis?.documentReference?.trim()
+      ? this.runStep(
+          state,
+          'DocumentRetriever',
+          'Searching inside the document the question names',
+          async () => this.documentRetriever(state)
+        ).catch(() => undefined)
+      : Promise.resolve(undefined);
+
+    return Promise.all([main, entities, namedDocument]).then(([early]) => early);
   }
 
   /**
@@ -1063,16 +1441,54 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
     if (all.length < SELECTION_MIN_CHARS) return all;
 
     const numbers = Object.values(state.chunkIndexMap);
-    const listing = Object.entries(state.chunkIndexMap)
-      .sort(([, a], [, b]) => a - b)
-      .map(([id, n]) => `[${n}] ${(state.chunkMap[id] ?? '').slice(0, 300)}`)
-      .join('\n')
-      .slice(0, 12000);
+    // Sections of documents read whole are always kept: the selector only
+    // judges the retrieved chunks.
+    const fullDocNumbers = new Set<number>();
+    for (const doc of state.fusedResults) {
+      if (!doc.full_docs) continue;
+      for (const chunk of doc.chunks) {
+        const n = state.chunkIndexMap[chunk.id];
+        if (n !== undefined) fullDocNumbers.add(n);
+      }
+    }
+    const extra = fullDocNumbers.size ? FULL_DOCS_TOTAL_CHARS : 0;
+    // Chunks listed under their document's name (a clause rarely names its
+    // contract), each as a preview focused on the question. Chunks that don't
+    // fit in the listing can't be judged, so they are kept.
+    const listed = new Set<number>();
+    const blocks: string[] = [];
+    let used = 0;
+    for (const doc of state.fusedResults) {
+      if (doc.full_docs) continue;
+      const lines: string[] = [];
+      for (const chunk of doc.chunks) {
+        const n = state.chunkIndexMap[chunk.id];
+        if (n === undefined) continue;
+        const line = `[${n}] ${previewForQuery(chunk.text, state.searchQuery, SELECTOR_PREVIEW_CHARS)}`;
+        if (used + line.length > SELECTOR_LISTING_MAX_CHARS) continue;
+        used += line.length;
+        lines.push(line);
+        listed.add(n);
+      }
+      if (lines.length) blocks.push(`Document: ${doc.title}\n${lines.join('\n')}`);
+    }
+    const listing = blocks.join('\n\n');
+    // Only whole documents (or nothing to judge): no selection needed.
+    if (!listing) {
+      return buildNumberedContext(
+        state.fusedResults,
+        state.chunkIndexMap,
+        null,
+        ANSWER_CONTEXT_MAX_CHARS + extra
+      );
+    }
 
     const system = `You are a Context Selection Agent.
-Given the user's question and numbered text chunks, choose the chunks needed to answer it.
+Given the user's question and numbered text chunks grouped by document, choose the chunks needed to answer it.
+Long chunks are shown as excerpts ("…" marks skipped text).
 Rules:
 - Keep every chunk that contains information relevant to the question
+- When the question is about a specific document (a named contract, agreement, article, report or its parties), keep the chunks of THAT document that address the question, and drop similar passages from other documents (e.g. another contract's governing-law clause)
 - Drop chunks that are unrelated or only repeat another kept chunk
 - Prefer keeping a borderline chunk over losing relevant information
 Return ONLY a JSON object: {"keep": [<chunk numbers>]}
@@ -1090,11 +1506,22 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
     // Only numbers that exist; an empty or unusable choice keeps everything.
     const valid = new Set(numbers);
     const keep = new Set(selection.keep.filter((n) => valid.has(n)));
+    if (keep.size === 0) {
+      return buildNumberedContext(
+        state.fusedResults,
+        state.chunkIndexMap,
+        null,
+        ANSWER_CONTEXT_MAX_CHARS + extra
+      );
+    }
+    numbers.forEach((n) => {
+      if (!listed.has(n)) keep.add(n);
+    });
     return buildNumberedContext(
       state.fusedResults,
       state.chunkIndexMap,
-      keep.size ? keep : null,
-      ANSWER_CONTEXT_MAX_CHARS
+      keep,
+      SELECTED_CONTEXT_MAX_CHARS + extra
     );
   }
 
@@ -1103,31 +1530,28 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
   // ─────────────────────────────────────────────────────────────────────────
 
   private async answerGenerator(state: AgentState): Promise<string> {
-    const lang = state.queryAnalysis?.language ?? 'it';
-    const langInstruction =
-      lang === 'en' ? 'Respond in ENGLISH.' : 'Rispondi in ITALIANO.';
+    // Italian unless the analyzer says English (the archive's default language).
+    const lang = state.queryAnalysis?.language === 'en' ? 'en' : 'it';
 
     const correctionNote = state.answerFeedback
       ? `\n\n⚠ CORRECTION INSTRUCTIONS (from the evaluator – apply these):\n${state.answerFeedback}`
       : '';
 
-    const system = `You are an expert knowledge-base assistant. ${langInstruction}
+    // DocumentScope limited the search to one document: say so, so the model
+    // doesn't hedge about "other documents".
+    const scopeNote = state.scopedDocument
+      ? `\n\nThe user asked about one document only ("${
+          state.scopedDocument.title || state.scopedDocument.id
+        }"); the context comes from that document alone. Answer about that document.`
+      : '';
 
-Use ONLY the provided context to answer the question.
-Be accurate, comprehensive, and well-structured (use bullet points or numbered lists when appropriate).
-If the context does not contain enough information to fully answer, say so explicitly rather than guessing.
-Do NOT hallucinate facts that are not present in the context.
+    const system = groundedAnswerSystemPrompt({
+      language: lang,
+      answerType: state.queryAnalysis?.answerType,
+      extra: scopeNote + correctionNote,
+    });
 
-Cite your sources: the context is split into numbered chunks like "[3] text". After each statement that a chunk supports, add that chunk's number in square brackets, e.g. "... was approved [3]." or "[2][5]" for several chunks. Cite only numbers that appear in the context, never invent one, and do not add a list of sources at the end.${correctionNote}`;
-
-    const context =
-      state.answerContext ||
-      buildNumberedContext(
-        state.fusedResults,
-        state.chunkIndexMap,
-        null,
-        ANSWER_CONTEXT_MAX_CHARS
-      );
+    const context = this.answerContextFor(state);
 
     const stream = await this.withRetry(() =>
       this.openai.chat.completions.create({
@@ -1172,7 +1596,11 @@ Critically evaluate the generated answer against the context and the user's quer
 
 Criteria:
 1. Factual accuracy – every claim must be traceable to the context
-2. Completeness – the answer must address all aspects of the query
+2. Completeness – the answer must address all aspects of the query${
+      isShortAnswerType(state.queryAnalysis?.answerType)
+        ? ' (the question asks for a single short fact: a short, direct answer is complete; never ask for a longer one)'
+        : ''
+    }
 3. Hallucinations – flag any information NOT present in the context
 4. Clarity and coherence
 
@@ -1311,6 +1739,215 @@ RULES — read carefully:
       documents: lookup.docIds.length,
       chunkDocuments: state.entityResults.length,
     };
+  }
+
+  /**
+   * The analyzer splits a question about one document into the document's
+   * reference and what to find in it. The document is looked up by its full
+   * text (findNamedDocument: file names often don't carry the names a user
+   * writes), then searched for the information need alone, so its chunks
+   * aren't outranked by the ones that merely repeat the document's name.
+   */
+  private async documentRetriever(state: AgentState) {
+    const analysis = state.queryAnalysis;
+    const reference = analysis?.documentReference?.trim() ?? '';
+    const need = analysis?.informationNeed?.trim() || state.searchQuery;
+    // DocumentScope found the candidate is not the document the user means.
+    if (state.namedDocumentRejected) return { reference, document: null, rejected: true };
+    // Limited to the named document by DocumentScope: search it for the need
+    // and its rewordings directly (no lookup, it is the only document left).
+    if (state.scopedDocument && this.indexName) {
+      const seen = new Set<string>();
+      const queries = [need, ...(analysis?.needVariants ?? [])]
+        .map((q) => q.trim())
+        .filter((q) => q && !seen.has(q.toLowerCase()) && seen.add(q.toLowerCase()))
+        .slice(0, DOCUMENT_QUERIES_MAX);
+      state.documentResults = await searchArchive({
+        indexName: this.indexName,
+        collectionId: this.collectionId,
+        filterIds: [state.scopedDocument.id],
+        queries,
+        retrievalMethod: 'full',
+        forceRag: false,
+        maxQueries: queries.length,
+        label: 'MultiAgent',
+      });
+      return {
+        reference,
+        need,
+        queries,
+        document: state.scopedDocument.title || state.scopedDocument.id,
+        chunkDocuments: state.documentResults.length,
+      };
+    }
+    if (!reference || !this.indexName || this.filterIds?.length === 1) {
+      return { document: null };
+    }
+    // The question's wording often isn't the document's ("minimum commitment"
+    // for a "Guaranteed Fee" clause): the rewordings are searched too.
+    const { document: doc, queries, results } = await searchNamedDocument({
+      indexName: this.indexName,
+      collectionId: this.collectionId,
+      filterIds: this.filterIds,
+      reference,
+      need,
+      variants: analysis?.needVariants ?? [],
+      maxQueries: DOCUMENT_QUERIES_MAX,
+      label: 'MultiAgent',
+    });
+    if (!doc) return { reference, document: null };
+    state.documentResults = results;
+    return {
+      reference,
+      need,
+      queries,
+      document: doc.title || doc.id,
+      chunkDocuments: state.documentResults.length,
+    };
+  }
+
+  /**
+   * The documents to read whole, most important first: the one the question
+   * names, those the coverage check asked for, and, for a whole-document
+   * question with neither (or the summary strategy), the best retrieved one.
+   */
+  private fullDocTargets(state: AgentState): RetrievedDocument[] {
+    if (state.fullDocsRead) return [];
+    const wholeScope =
+      state.queryAnalysis?.documentScope === 'whole_document' ||
+      state.strategy === 'summary';
+    const byId = new Map(state.fusedResults.map((d) => [String(d.id), d]));
+    const ids: string[] = [];
+    const add = (id: unknown) => {
+      const key = String(id);
+      if (byId.has(key) && !ids.includes(key)) ids.push(key);
+    };
+    if (wholeScope) state.documentResults.forEach((d) => add(d.id));
+    state.fullDocIds.forEach(add);
+    if (wholeScope && !ids.length) {
+      const best = state.fusedResults.find((d) => !d.full_docs);
+      if (best) add(best.id);
+    }
+    return ids
+      .slice(0, FULL_DOCS_MAX)
+      .map((id) => byId.get(id)!)
+      .filter((d) => !d.full_docs);
+  }
+
+  /** The numbered context the answer is written from: the selection, else the first chunks. */
+  private answerContextFor(state: AgentState): string {
+    return (
+      state.answerContext ||
+      buildNumberedContext(
+        state.fusedResults,
+        state.chunkIndexMap,
+        null,
+        ANSWER_CONTEXT_MAX_CHARS
+      )
+    );
+  }
+
+  /**
+   * Runs the FullDocumentReader on `targets` and, when it changed the context,
+   * redoes the chunk numbering and selection. True when documents were read.
+   */
+  private async readWholeDocuments(
+    state: AgentState,
+    targets: RetrievedDocument[],
+    label: string
+  ): Promise<boolean> {
+    if (!targets.length) return false;
+    const read = await this.runStep(state, 'FullDocumentReader', label, async () =>
+      this.fullDocumentReader(state, targets)
+    ).catch(() => ({ documents: [] as unknown[] }));
+    if (!read.documents.length) return false;
+    state.fullDocsRead = true;
+    // The selection was made from the retrieved chunks: redo it with the
+    // documents' sections in place.
+    this.buildChunkMaps(state);
+    await this.runStep(
+      state,
+      'ContextSelector',
+      'Selecting the chunks relevant to the question',
+      async () => {
+        state.answerContext = await this.contextSelector(state);
+        return { contextLength: state.answerContext.length };
+      }
+    );
+    return true;
+  }
+
+  /**
+   * Replaces each target's retrieved chunks with its full text in numbered
+   * sections (lib/fullDocuments.ts): whole when it fits AGENT_FULL_DOC_CHARS,
+   * otherwise only the sections an LLM pass over each window finds relevant.
+   * The documents move to the top of the results. A document that can't be
+   * read keeps its retrieved chunks.
+   */
+  private async fullDocumentReader(state: AgentState, targets: RetrievedDocument[]) {
+    const texts = await fetchDocTexts(
+      this.indexName,
+      targets.map((d) => String(d.id)),
+      this.collectionId
+    );
+    let remaining = FULL_DOCS_TOTAL_CHARS;
+    const read: RetrievedDocument[] = [];
+    const report: { document: string; mode: string; sections: number; windows: number; chars: number }[] = [];
+    for (const doc of targets) {
+      const full = texts.get(String(doc.id));
+      if (!full?.text || remaining <= 0) continue;
+      const result = await readFullDocument({
+        docId: String(doc.id),
+        text: full.text,
+        anonymized: full.anonymized || undefined,
+        retrieved: doc.chunks,
+        budget: { ...FULL_DOC_BUDGET, remaining },
+        selectSections: (window) => this.selectSections(state, doc.title, window),
+      });
+      if (!result) continue;
+      remaining -= result.chars;
+      read.push({ ...doc, full_docs: true, chunks: result.chunks });
+      report.push({
+        document: doc.title,
+        mode: result.mode,
+        sections: result.chunks.length,
+        windows: result.windows,
+        chars: result.chars,
+      });
+    }
+    if (read.length) {
+      const readIds = new Set(read.map((d) => String(d.id)));
+      state.fusedResults = [
+        ...read,
+        ...state.fusedResults.filter((d) => !readIds.has(String(d.id))),
+      ];
+    }
+    return { documents: report };
+  }
+
+  /** One window of a long document: the numbers (1-based) of its sections relevant to the question. Throws on failure. */
+  private async selectSections(
+    state: AgentState,
+    title: string,
+    window: string[]
+  ): Promise<number[]> {
+    const listing = window.map((text, i) => `§${i + 1}\n${text}`).join('\n\n');
+    let failed = false;
+    const { sections } = await this.askJSON({
+      agent: 'FullDocumentReader',
+      system: `You read one part of a long document for a question and pick the sections that matter.
+Return the numbers of every section that contains information relevant to the question, including partial or indirect information (definitions, conditions, exceptions it depends on). When the question asks whether the document contains something, keep any section that could hold it. Return an empty list when none is relevant.
+Reply with JSON only: {"sections": [<section numbers>]}`,
+      user: `Question: ${state.searchQuery}\n\nDocument: ${title}\n\n${listing}`,
+      schema: SectionSelectionSchema,
+      fallback: { sections: [] as number[] },
+      maxTokens: JSON_AGENT_TOKENS,
+      onFallback: () => {
+        failed = true;
+      },
+    });
+    if (failed) throw new Error('section selection failed');
+    return sections;
   }
 
   // ─────────────────────────────────────────────────────────────────────────

@@ -280,7 +280,7 @@ const Collection: NextPage = () => {
   useEffect(() => {
     setPage(1);
   }, [data, id]);
-  if (status === 'loading' || isLoading) {
+  if ((status === 'loading' && !session) || isLoading) {
     return (
       <ToolbarLayout>
         <PageContainer>

@@ -10,10 +10,7 @@ import {
   selectDocumentTaxonomy,
   useSelector,
 } from '../DocumentProvider/selectors';
-import { getAllNodeData, isPersonType } from '../../../components/Tree';
-import { useAtom } from 'jotai';
-import { anonimizedNamesAtom } from '@/utils/atoms';
-import { maskWords } from '@/utils/shared';
+import { getAllNodeData } from '../../../components/Tree';
 
 type EntityContextProps = {
   text: string;
@@ -46,7 +43,6 @@ const TagLabel = styled.span<{ color: string }>(({ color }) => ({
 
 const EntityContext = ({ text, annotation }: EntityContextProps) => {
   const taxonomy = useSelector(selectDocumentTaxonomy);
-  const [anonimized, setAnonimized] = useAtom(anonimizedNamesAtom);
 
   const context = useMemo(() => {
     const { start, end } = annotation;
@@ -102,9 +98,7 @@ const EntityContext = ({ text, annotation }: EntityContextProps) => {
           : `"...${context.contextLeft}`}
       </span>
       <Tag color={taxonomyNode.color} level={0}>
-        {anonimized && isPersonType(annotation.type)
-          ? maskWords(text.substring(annotation.start, annotation.end))
-          : text.substring(annotation.start, annotation.end)}
+        {text.substring(annotation.start, annotation.end)}
         <TagLabel color={taxonomyNode.color}>
           {getTypesText(annotation)}
         </TagLabel>

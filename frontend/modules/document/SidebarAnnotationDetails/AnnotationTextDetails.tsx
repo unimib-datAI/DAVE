@@ -4,8 +4,6 @@ import styled from '@emotion/styled';
 import { scrollEntityIntoView } from '../DocumentProvider/utils';
 import EntityContext from './EntityContext';
 import TypesHierarchy from './TypesHierarchy';
-import { useAtom } from 'jotai';
-import { anonimizedNamesAtom } from '@/utils/atoms';
 
 type TextAnnotationDetails = {
   text: string;

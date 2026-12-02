@@ -22,6 +22,7 @@ import {
 } from 'next-auth/react';
 import { isPermanentTrpcError, useQuery } from '@/utils/trpc';
 import { useRouter } from 'next/router';
+import { hashQueryKey } from 'react-query';
 import { useAtom } from 'jotai';
 import { loadLLMSettingsAtom } from '@/atoms/llmSettings';
 
@@ -61,6 +62,16 @@ const getTRPCUrl = () => {
 
   return url;
 };
+
+/** A tRPC query key ([path, input]) with `token` removed from the input. */
+function withoutToken(key: unknown): unknown {
+  if (!Array.isArray(key)) return key;
+  return key.map((part) => {
+    if (!part || typeof part !== 'object' || Array.isArray(part)) return part;
+    const { token: _token, ...rest } = part as Record<string, unknown>;
+    return rest;
+  });
+}
 
 const getTRPCHeaders = () => {
   if (typeof window === 'undefined') return {};
@@ -389,6 +400,12 @@ export default withTRPC<AppRouter>({
             // it only multiplies the error (and its toast) by four.
             retry: (failureCount: number, error: unknown) =>
               !isPermanentTrpcError(error) && failureCount < 3,
+            // Queries carry the access token in their input ({ id, token }).
+            // Leave it out of the cache key: otherwise every token refresh
+            // turns every query into a new, empty one and the whole page
+            // drops back to its loading spinners. The latest token is still
+            // what gets sent, since the query function is always current.
+            queryKeyHashFn: (key: unknown) => hashQueryKey(withoutToken(key) as any),
           },
         },
       },

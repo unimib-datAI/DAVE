@@ -8,6 +8,7 @@ import { FiSettings } from '@react-icons/all-files/fi/FiSettings';
 import { FiGlobe } from '@react-icons/all-files/fi/FiGlobe';
 import { FiSliders } from '@react-icons/all-files/fi/FiSliders';
 import { FiShield } from '@react-icons/all-files/fi/FiShield';
+import { FiDatabase } from '@react-icons/all-files/fi/FiDatabase';
 import { Card, Spacer } from '@heroui/react';
 import Text from '@/components/HtmlText';
 import { BaseSelect, Option } from '@/components/BaseSelect';
@@ -211,6 +212,22 @@ const SettingsPage = () => {
               <CardTitle>{t('annotationConfig.title')}</CardTitle>
               <CardDescription>
                 {t('annotationConfig.description')}
+              </CardDescription>
+            </SettingCard>
+          </Link>
+
+          <Link
+            href="/settings/knowledge-services"
+            style={{ display: 'block', height: '100%' }}
+          >
+            <SettingCard>
+              <IconWrapper>
+                <FiDatabase />
+              </IconWrapper>
+              <CardTitle>Knowledge services</CardTitle>
+              <CardDescription>
+                Connect external knowledge bases by URI, use them in chat and
+                import them into a collection.
               </CardDescription>
             </SettingCard>
           </Link>

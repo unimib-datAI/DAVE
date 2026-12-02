@@ -1,7 +1,9 @@
 import OpenAI from 'openai';
 import { healClient } from './llmCompat';
 import { z } from 'zod';
-import { search as runVectorSearch } from './vectorSearch';
+import { createHash } from 'crypto';
+import { findNamedDocument, search as runVectorSearch } from './vectorSearch';
+import { mergeOverlappingChunks, previewForQuery } from './chunkSpans';
 import {
   findCitedSentences,
   parseJSONWithSchema,
@@ -29,7 +31,29 @@ export interface DocumentChunk {
   distance: number;
   text: string;
   text_anonymized?: string;
-  metadata: { doc_id: string; chunk_size: number };
+  // start/end: character offsets in the document (chunks from vectorSearch)
+  metadata: {
+    doc_id: string;
+    chunk_size: number;
+    start?: number;
+    end?: number;
+    chunk_index?: number;
+  };
+}
+
+/**
+ * Joins a document's chunks that cover the same text (contained or
+ * overlapping spans returned by different queries), so the context does not
+ * repeat it. Merged chunks get the usual `<docId>_<sha256(text)>` id.
+ */
+export function mergeDocumentChunks(doc: RetrievedDocument): RetrievedDocument {
+  if (doc.chunks.length < 2) return doc;
+  const chunks = mergeOverlappingChunks(doc.chunks, (text) =>
+    `${doc.id}_${createHash('sha256').update(text, 'utf-8').digest('hex')}`
+  );
+  return chunks.length === doc.chunks.length && chunks.every((c, i) => c === doc.chunks[i])
+    ? doc
+    : { ...doc, chunks };
 }
 
 export interface RetrievedDocument {
@@ -113,7 +137,8 @@ export function reciprocalRankFusion(
   return Array.from(scores.entries())
     .sort(([, a], [, b]) => b - a)
     .map(([key]) => docMap.get(key)!)
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(mergeDocumentChunks);
 }
 
 /**
@@ -142,7 +167,7 @@ export function buildNumberedContext(
     }
     if (lines.length) {
       blocks.push(
-        `<document name="${doc.title}">\n${lines.join('\n')}\n</document>`
+        `<document name="${doc.title}"${doc.full_docs ? ' complete="true"' : ''}>\n${lines.join('\n')}\n</document>`
       );
     }
   }
@@ -175,9 +200,12 @@ export function numberChunks(docs: RetrievedDocument[]) {
 export function buildContextSentinel(
   docs: RetrievedDocument[],
   chunkMap: { [chunkId: string]: string },
-  chunkIndexMap: { [chunkId: string]: number }
+  chunkIndexMap: { [chunkId: string]: number },
+  /** The chunk numbers in the context the answer was written from (multi-agent mode). */
+  answerChunks?: number[]
 ): string {
   const payload = JSON.stringify({
+    ...(answerChunks ? { answerChunks } : {}),
     docs: docs.map((doc) => ({
       id: typeof doc.id === 'string' ? parseInt(doc.id, 10) || doc.id : doc.id,
       title: doc.title,
@@ -495,7 +523,65 @@ export async function searchArchive(params: {
     }
   }
 
-  return docs;
+  // Different queries return overlapping spans of the same passage
+  return docs.map(mergeDocumentChunks);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Named-document search
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * For a question about ONE document ("Consider the X Agreement between A and
+ * B; what is ...?"): the document `reference` names is found by its full text
+ * (findNamedDocument: file names often don't carry the names a user writes),
+ * then searched alone for the information `need` and its rewordings
+ * (`variants`, in the words such a document uses: "initial term" for
+ * "expiration date"). A plain search of the whole question mostly matches the
+ * chunks that repeat the parties' names (the contract's header) and misses the
+ * clause. Used by the multi-agent DocumentRetriever and the quick answer.
+ */
+export async function searchNamedDocument(params: {
+  indexName: string;
+  collectionId?: string;
+  filterIds?: string[];
+  reference: string;
+  need: string;
+  variants?: string[];
+  /** Searches fired (the need first). */
+  maxQueries?: number;
+  label: string;
+}): Promise<{ document: { id: string; title: string } | null; queries: string[]; results: RetrievedDocument[] }> {
+  const reference = params.reference.trim();
+  if (!reference || !params.indexName) return { document: null, queries: [], results: [] };
+  const doc = await findNamedDocument({
+    collectionName: params.indexName,
+    collectionId: params.collectionId,
+    filterIds: params.filterIds,
+    reference,
+  });
+  if (!doc) return { document: null, queries: [], results: [] };
+  const seen = new Set<string>();
+  const queries = [params.need, ...(params.variants ?? [])]
+    .map((q) => q.trim())
+    .filter((q) => {
+      const key = q.toLowerCase();
+      if (!q || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, params.maxQueries ?? 5);
+  const results = await searchArchive({
+    indexName: params.indexName,
+    collectionId: params.collectionId,
+    filterIds: [doc.id],
+    queries,
+    retrievalMethod: 'full',
+    forceRag: false,
+    maxQueries: queries.length,
+    label: params.label,
+  });
+  return { document: { id: doc.id, title: doc.title }, queries, results };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -513,6 +599,9 @@ const CitationCheckSchema = z.object({
  * whether each remaining cited chunk really supports its sentence and drops the
  * ones that do not. Any failure keeps the citations as they were.
  */
+// What the citation judge sees of each cited chunk (see previewForQuery).
+const CITED_CHUNK_PREVIEW_CHARS = 800;
+
 export async function verifyCitations(params: {
   llm: AgentLLM;
   draft: string;
@@ -551,7 +640,9 @@ export async function verifyCitations(params: {
         c.markers
           .map(
             (n) =>
-              `  CHUNK [${n}]: ${(chunkByNumber.get(n) ?? '').slice(0, 400)}`
+              // the part of the chunk that matches the sentence: in a long
+              // passage the support is rarely in its first lines
+              `  CHUNK [${n}]: ${previewForQuery(chunkByNumber.get(n) ?? '', c.text, CITED_CHUNK_PREVIEW_CHARS)}`
           )
           .join('\n')
     )

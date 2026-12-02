@@ -160,3 +160,49 @@ export function removeCitations(
     });
   });
 }
+
+/**
+ * `fused` reordered so that the best `perList` documents of each list in
+ * `subLists` come first, taken one list at a time in turn; the rest keep their
+ * order. With a question that compares several documents, RRF favours the
+ * documents every query agrees on, and the side matched by fewer queries can
+ * end up past the context limit. Documents of a sub-list that are missing from
+ * `fused` are ignored: fuse the sub-lists in first.
+ */
+export function promoteSubQueryHits<T extends { id: number | string }>(
+  fused: T[],
+  subLists: T[][],
+  perList = 2
+): T[] {
+  const byId = new Map(fused.map((doc) => [String(doc.id), doc]));
+  const promoted: T[] = [];
+  const taken = new Set<string>();
+  const cursors = subLists.map(() => 0);
+  for (let round = 0; round < perList; round++) {
+    subLists.forEach((list, i) => {
+      // this list's next document not already promoted
+      while (cursors[i] < list.length) {
+        const key = String(list[cursors[i]++].id);
+        const doc = byId.get(key);
+        if (doc && !taken.has(key)) {
+          taken.add(key);
+          promoted.push(doc);
+          return;
+        }
+      }
+    });
+  }
+  return [...promoted, ...fused.filter((doc) => !taken.has(String(doc.id)))];
+}
+
+/** The chunk numbers in a numbered context ("[n] text" lines), in order. */
+export function contextChunkNumbers(context: string): number[] {
+  const numbers: number[] = [];
+  const re = /^\[(\d+)\] /gm;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(context))) {
+    const n = Number(m[1]);
+    if (!numbers.includes(n)) numbers.push(n);
+  }
+  return numbers;
+}

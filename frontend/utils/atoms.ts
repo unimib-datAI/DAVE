@@ -2,7 +2,6 @@ import { FacetedQueryHit } from '@/server/routers/search';
 import { atom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 
-export const anonimizedNamesAtom = atom<boolean>(true);
 export const globalAnonymizationAtom = atomWithStorage<boolean>(
   'globalAnonymization',
   true
@@ -23,6 +22,11 @@ export const selectedFiltersAtom = atom<SelectedFilter[]>([]);
 // the chat's "use current search results" toggle don't need to recompute -
 // and potentially get wrong - the filter/document matching themselves.
 export const filteredDocumentIdsAtom = atom<string[]>([]);
+
+// True when the /search page shows an actual search (text typed or a facet
+// filter applied), not the plain listing of every document. The chat then
+// limits its answers to the documents shown by default.
+export const searchNarrowedAtom = atom<boolean>(false);
 
 // `deanonymizeFacetsAtom` is now a derived writable atom that maps to the global anonymization toggle.
 // - `globalAnonymizationAtom` = true  -> documents/facets are anonymized

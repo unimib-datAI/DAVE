@@ -15,6 +15,7 @@ import {
   type Message,
   type RetrievedDocument,
 } from './agentCore';
+import { OUT_OF_SCOPE_FIELD, streamOutOfScope } from './chatScope';
 
 /**
  * Deep research mode
@@ -99,6 +100,7 @@ function envInt(name: string, fallback: number): number {
 
 const PlanSchema = z.object({
   standaloneQuery: z.string().catch(''),
+  outOfScope: z.boolean().optional().catch(false),
   language: z.string().catch('it'),
   entities: z.array(z.string()).catch([]),
   sections: z
@@ -397,6 +399,8 @@ class DeepResearchSystem {
             p.entities.join(', ') || 'none'
           }${this.takeFallbackNote()}`
       );
+      // Not a question about the documents: the fixed reply, no research.
+      if (plan.outOfScope) return streamOutOfScope(onChunk, plan.language, 'Planner');
       const standalone = plan.standaloneQuery.trim() || question;
       const lang = plan.language;
       const sections = sectionsFromPlan(plan, standalone, this.maxSubQuestions);
@@ -574,8 +578,9 @@ class DeepResearchSystem {
 1. Rewrite the question so it is understandable without the chat history ("standaloneQuery").
 2. Detect the language of the question: "it" or "en" ("language").
 3. List the named entities in it: people, places, organisations ("entities").
+0. "outOfScope": ${OUT_OF_SCOPE_FIELD}
 4. Split the question into 3 to ${this.maxSubQuestions} focused sub-questions that together cover it. Each becomes one report section: a short "title", the "question" to research, and up to 2 alternative search "queries" (keywords or paraphrases). For a simple question use fewer sub-questions.
-RESPOND ONLY WITH JSON: {"standaloneQuery": "...", "language": "it", "entities": ["..."], "sections": [{"title": "...", "question": "...", "queries": ["..."]}]}`;
+RESPOND ONLY WITH JSON: {"outOfScope": false, "standaloneQuery": "...", "language": "it", "entities": ["..."], "sections": [{"title": "...", "question": "...", "queries": ["..."]}]}`;
 
     return this.llm.askJSON({
       agent: 'Planner',
@@ -586,6 +591,7 @@ RESPOND ONLY WITH JSON: {"standaloneQuery": "...", "language": "it", "entities":
       schema: PlanSchema,
       fallback: {
         standaloneQuery: question,
+        outOfScope: false,
         language: 'it',
         entities: [],
         sections: [],

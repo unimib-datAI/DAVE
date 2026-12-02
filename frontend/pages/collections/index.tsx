@@ -496,7 +496,7 @@ const Collections: NextPage = () => {
     return user?.name || user?.email || 'Unknown user';
   };
 
-  if (status === 'loading' || loading) {
+  if ((status === 'loading' && !session) || loading) {
     return (
       <ToolbarLayout>
         <Container>

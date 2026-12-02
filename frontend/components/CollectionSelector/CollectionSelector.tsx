@@ -98,7 +98,7 @@ const CollectionSelector = () => {
 
   // When auth is disabled, never block rendering with a spinner or hide the selector.
   // The collections will appear as soon as the query resolves in the background.
-  if (!authDisabled && (status === 'loading' || isLoading)) {
+  if (!authDisabled && ((status === 'loading' && !session) || isLoading)) {
     return (
       <Container>
         <Spinner size="sm" />
