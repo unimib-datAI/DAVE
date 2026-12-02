@@ -98,6 +98,7 @@ export type Translation = {
   collections: {
     backToCollections: string;
     collectionDocuments: string;
+    backToCollection: string;
     untitled: string;
     tableHeaders: {
       id: string;
@@ -142,7 +143,6 @@ export type Translation = {
     resetColor: string;
   };
   chat: {
-    initialMessage: string;
     resources: string;
     typeQuestionPlaceholder: string;
     thinking: string;
@@ -152,6 +152,34 @@ export type Translation = {
     thinkingLow: string;
     thinkingMedium: string;
     thinkingHigh: string;
+    thinkingTooltip: string;
+    mode: string;
+    modeTooltip: string;
+    modeStandard: string;
+    modeAgent: string;
+    modeDeep: string;
+    modeAuto: string;
+    modeTools: string;
+    sourcesPanelTitle: string;
+    passages: string;
+    showSources: string;
+    closeSources: string;
+    noSources: string;
+    emptyChatTitle: string;
+    emptyChatHint: string;
+    reasoning: string;
+    modeHelpStandard: string;
+    modeHelpAuto: string;
+    modeHelpAgent: string;
+    modeHelpTools: string;
+    modeHelpDeep: string;
+    reasoningHelp: string;
+    reasoningHelpAgent: string;
+    limitToDocument: string;
+    limitToSearch: string;
+    limitHelpOff: string;
+    limitHelpOnDocument: string;
+    limitHelpOnSearch: string;
     send: string;
     resetChat: string;
     predefinedQuestions: string;
@@ -186,6 +214,9 @@ export type Translation = {
     contextSources: string;
     relevantPassages: string;
     fullDocument: string;
+    hidePassages: string;
+    fullDocumentSections: string;
+    fullDocumentNote: string;
     searchingDocuments: string;
     generating: string;
     thankYouRating: string;
@@ -202,6 +233,16 @@ export type Translation = {
     devModeNotAllowedDescription: string;
   };
   document: {
+    typeFilterAll: string;
+    documentNotFound: string;
+    notAuthorized: string;
+    noLinks: string;
+    clustersUpdated: string;
+    swapClusters: string;
+    candidateAdded: string;
+    resourceLinkPlaceholder: string;
+    typePlaceholder: string;
+    deleteAnnotationSetConfirm: string;
     toolbar: {
       logout: string;
       save: string;
@@ -222,6 +263,12 @@ export type Translation = {
       savedTooltip: string;
       errorTooltip: string;
       unsavedChanges: string;
+      leaveTitle: string;
+      leaveMessage: string;
+      leaveStay: string;
+      leaveDiscard: string;
+      leaveSave: string;
+      leaveSaveFailed: string;
     };
     subToolbar: {
       anonimize: string;
@@ -499,6 +546,8 @@ export type Translation = {
       topKHelp: string;
       frequencyPenalty: string;
       frequencyPenaltyHelp: string;
+      thinkingEffort: string;
+      thinkingEffortHelp: string;
       resetToDefaults: string;
     };
     test: {

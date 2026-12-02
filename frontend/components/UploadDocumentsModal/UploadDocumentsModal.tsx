@@ -174,7 +174,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   const t = useText('uploadModal');
   const [isOpen, setIsOpen] = useAtom(uploadModalOpenAtom);
   const { data: session, status } = useSession();
-  const { jobs, submitUploadJob, dismissJob, cancelJob, isSubmitting } =
+  const { jobs, submitUploadFiles, dismissJob, cancelJob, isSubmitting } =
     useUploadJobs();
   const [activeCollection] = useAtom(activeCollectionAtom);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -311,14 +311,9 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     }
 
     try {
-      const files = await Promise.all(
-        selectedFiles.map(async (file) => ({
-          fileName: file.name,
-          content: await file.text(),
-        }))
-      );
-
-      await submitUploadJob({
+      // One job; contents sent in size-bounded requests, see submitUploadFiles.
+      const files = selectedFiles;
+      await submitUploadFiles({
         collectionId: collectionId || activeCollection.id,
         uploadType: 'json',
         files,
@@ -346,14 +341,9 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     if (selectedFiles.length === 0) return;
 
     try {
-      const files = await Promise.all(
-        selectedFiles.map(async (file) => ({
-          fileName: file.name,
-          content: await file.text(),
-        }))
-      );
-
-      await submitUploadJob({
+      // One job; contents sent in size-bounded requests, see submitUploadFiles.
+      const files = selectedFiles;
+      await submitUploadFiles({
         collectionId: collectionId || activeCollection?.id || '',
         uploadType: 'txt',
         files,

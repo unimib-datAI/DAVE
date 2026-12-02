@@ -1,0 +1,81 @@
+---
+title: Knowledge services
+description: Plug external knowledge bases into DAVE by URI - search them in chat and import them into a collection.
+---
+
+A **knowledge service** is any HTTP service that follows the small protocol below.
+You register it by its base URI; DAVE reads its manifest and uses only what it offers.
+Code: `frontend/lib/knowledgeServices/`, router `frontend/server/routers/knowledge.ts`,
+models in `frontend/lib/db/models/KnowledgeService.ts`.
+
+## Protocol (v1)
+
+`GET {uri}/.well-known/dave-knowledge.json` - the manifest:
+
+```json
+{
+  "name": "legal-assistant",
+  "version": "1",
+  "description": "EU digital-regulation law",
+  "capabilities": { "search": "/search", "export": "/export", "mcp": "/mcp" },
+  "auth": "api-key"
+}
+```
+
+At least one of `search` / `export` is required. Credentials, if any, are sent as both
+`Authorization: Bearer <key>` and `X-API-Key: <key>`.
+
+### `search`
+
+`POST {uri}{search}` with `{"query": "...", "top_k": 10, "filters": {}}` returns
+
+```json
+{ "passages": [ { "id": "gdpr-art-4", "title": "GDPR, Article 4", "text": "...",
+                  "source_url": "https://...", "score": 0.82 } ] }
+```
+
+Passages must be best-first. In chat they are fused with archive results
+(reciprocal rank fusion) and cited like them (`knowledge:<serviceId>:<id>`).
+A failing service is skipped, never fatal.
+
+### `export`
+
+`GET {uri}{export}?since=<cursor>&limit=<n>` returns JSON Lines: one document per line
+
+```json
+{"id":"gdpr-art-4","title":"GDPR, Article 4","text":"...","source_url":"...","metadata":{},"updated_at":"2026-01-01T00:00:00Z","deleted":false}
+```
+
+and as the **last line** `{"next_cursor": "...", "done": false}`. DAVE repeats the request
+with `since=next_cursor` until `done` is true. The cursor must also work later to fetch only
+what changed (and `deleted: true` records) since.
+
+### `mcp` (optional)
+
+Informational: lets external MCP clients use the same service. DAVE does not call it.
+
+## Importing into a collection
+
+`knowledge.startImport` runs in the background: it pages through `export`, and for each record
+creates a normal document (chunked, embedded and indexed like an upload). Documents stay **linked**:
+
+- id = hash of (service, source id); `features.knowledgeSource` records service, source id, URL, `updated_at`;
+- the cursor is saved after each page, so re-running only fetches changes; changed records are
+  replaced, `deleted` records are removed; unchanged ones (same `updated_at`) are skipped;
+- `full: true` ignores the cursor and re-reads everything; `cancelImport` stops a run;
+- progress is in `knowledge.importStatus` (counts of created/updated/deleted/failed).
+
+Removing a service keeps the documents already imported (they become ordinary documents).
+
+## Registering (UI)
+
+**Settings → Knowledge services** (`frontend/pages/settings/knowledge-services.tsx`): admins add a service by name, base URI and optional API key (the manifest is read first, so errors show immediately), toggle *Use in chat*, test or remove it. Any user with edit access to a collection can pick it below and *Import* / *Sync changes* / *Re-import all* / *Cancel*, with live counts.
+
+## Registering (API)
+
+`knowledge.register({name, uri, apiKey?})` (admin) fetches the manifest first, so a wrong URI or
+key fails immediately. `knowledge.test` re-reads it. Services with `useInChat` and a `search`
+capability are queried by the multi-agent pipeline (step `KnowledgeServices`).
+
+Note: the older env-based legal-assistant hook (`LEGAL_ASSISTANT_ENABLED`) still works; do not
+enable it and register the same service, or it is queried twice.

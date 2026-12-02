@@ -34,6 +34,16 @@ const CHUNK_TEXT_MAPPING = {
   },
 };
 
+// Where each chunk sits in its document: its position in the chunk list and
+// its character offsets in `text_deanonymized`. The RAG search uses them to
+// add the surrounding text to a retrieved chunk and to merge overlapping
+// chunks (lib/vectorSearch.ts). Chunks indexed before they existed lack them.
+const CHUNK_POSITION_MAPPING = {
+  chunk_index: { type: 'integer' },
+  start: { type: 'integer' },
+  end: { type: 'integer' },
+};
+
 // Sub-fields added to the mapping after the first indexes were created.
 // Elasticsearch accepts new multi-fields on an existing field, but only
 // documents indexed afterwards populate them. Each entry is applied on its
@@ -49,7 +59,7 @@ export function getAdditiveMappings() {
           properties: {
             vectors: {
               type: 'nested',
-              properties: { text: CHUNK_TEXT_MAPPING },
+              properties: { text: CHUNK_TEXT_MAPPING, ...CHUNK_POSITION_MAPPING },
             },
           },
         },
@@ -115,6 +125,7 @@ export function getIndexSettings() {
                   similarity: 'cosine',
                 },
                 text: CHUNK_TEXT_MAPPING,
+                ...CHUNK_POSITION_MAPPING,
                 entities: { type: 'text' },
               },
             },

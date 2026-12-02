@@ -61,7 +61,7 @@ function usePermissionState(): {
   const { data: session, status: sessionStatus } = useSession();
   const authEnabled = isAuthEnabled();
 
-  const loading = sessionStatus === 'loading' || isLoadingPermissions;
+  const loading = (sessionStatus === 'loading' && !session) || isLoadingPermissions;
 
   // All hooks have been called – safe to branch now.
 
@@ -160,7 +160,7 @@ export function useIsAdmin(): boolean {
   if (!authEnabled) return true;
 
   // Still resolving the session → not confirmed admin yet
-  if (status === 'loading') return false;
+  if (status === 'loading' && !session) return false;
 
   const token = (session as any)?.accessToken as string | undefined;
   if (!token) return false;

@@ -4,6 +4,7 @@ import { Document } from './document';
 import { TRPCError } from '@trpc/server';
 import { runFacetedSearch } from '@/lib/facetedSearch';
 import { search as runVectorSearch } from '@/lib/vectorSearch';
+import { searchDecomposed } from '@/lib/queryDecomposer';
 import { addAnnotationsToDocumentEs } from '@/lib/elasticAdmin';
 import { ChatController } from '@/lib/documentsBackend/chatController';
 
@@ -103,7 +104,7 @@ export type DocumentWithChunk = {
   full_docs?: boolean;
 };
 
-const processResponseMostSImilartDocuments = (
+export const processResponseMostSImilartDocuments = (
   docs: GetSimilarDocumentResponse
 ): DocumentWithChunk[] => {
   return docs.map((d) => {
@@ -170,11 +171,13 @@ export const search = createRouter()
       collectionId: z.string().optional(),
       // max chunks to return across all documents
       topK: z.number().int().min(1).max(50).optional(),
+      // split a multi-document question into sub-queries (lib/queryDecomposer.ts)
+      decompose: z.boolean().optional(),
     }),
     resolve: async ({ input }) => {
       const index = process.env.ELASTIC_INDEX as string;
       // forward collectionId (if provided) to restrict the search to a single collection
-      const documents = (await runVectorSearch({
+      const params = {
         collectionName: index,
         query: input.query,
         filterIds: input.filter_ids,
@@ -182,7 +185,10 @@ export const search = createRouter()
         forceRag: input.force_rag,
         collectionId: input.collectionId,
         topK: input.topK,
-      })) as unknown as GetSimilarDocumentResponse;
+      };
+      const documents = (await (input.decompose
+        ? searchDecomposed(params)
+        : runVectorSearch(params))) as unknown as GetSimilarDocumentResponse;
 
       return processResponseMostSImilartDocuments(documents);
     },

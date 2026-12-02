@@ -15,11 +15,12 @@ import {
   getChunkTextTypes,
   humanizeDocumentName,
 } from './elasticIndexSettings';
+import { locateChunks } from './chunkSpans';
 
 // Chunking is tunable without a code change; changing it only affects
 // documents indexed afterwards.
-const CHUNK_SIZE = Number(process.env.RAG_CHUNK_SIZE) || 500;
-const CHUNK_OVERLAP = Number(process.env.RAG_CHUNK_OVERLAP) || 100;
+const CHUNK_SIZE = Number(process.env.RAG_CHUNK_SIZE) || 1000;
+const CHUNK_OVERLAP = Number(process.env.RAG_CHUNK_OVERLAP) || 150;
 // Chunks sent to the embedding service per request. One request for every
 // chunk of a large document (a 500 KB contract is ~1200 chunks) is slow
 // enough to time out.
@@ -184,6 +185,7 @@ export async function indexDocument(elasticIndex: string, input: IndexDocumentIn
       title ? chunks.map((chunk) => `${title}\n${chunk}`) : chunks
     );
 
+    const positions = locateChunks(textForChunking, chunks);
     fileObject.chunks = chunks.map((chunk, i) => {
       const chunkAnonymized = chunksAnonymized[i] ?? chunk;
       return {
@@ -192,6 +194,9 @@ export async function indexDocument(elasticIndex: string, input: IndexDocumentIn
           text: chunk, // De-anonymized text for generation
           text_anonymized: chunkAnonymized, // Anonymized text for preview
           entities: '',
+          // Offsets into text_deanonymized (see locateChunks)
+          chunk_index: i,
+          ...(positions[i] ?? {}),
         },
       };
     });

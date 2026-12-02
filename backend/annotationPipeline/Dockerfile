@@ -11,6 +11,11 @@ ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu124
 
 COPY requirements.txt /app/requirements.txt
 
+# PyTorch: CPU wheel by default; set TORCH_INDEX_URL to a CUDA index
+# (e.g. https://download.pytorch.org/whl/cu128, needed for RTX 50xx) to build for a GPU.
+# Installed before requirements.txt so ReFinED/transformers reuse it.
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential git wget ca-certificates \
     && pip install --upgrade pip setuptools wheel \

@@ -1,0 +1,133 @@
+---
+title: Chat modes, routing and the tool agent
+description: The automatic mode that routes each question, the quick-answer path, the tool agent, and the answer-type conditioning shared by the server-side modes.
+---
+
+The chat's **answer mode** (`frontend/lib/chatMode.ts`, the select next to the chat input) decides how a question is answered:
+
+| Mode | Where | What it does | Code |
+|---|---|---|---|
+| `standard` | browser + one LLM call | one retrieval, one answer | `hooks/use-chat.ts` |
+| `auto` | server | a router picks quick answer, agent or deep research per question | `lib/chatRouter.ts` |
+| `agent` | server | the multi-agent pipeline: fixed steps, the LLM fills in decisions | `lib/multiAgent.ts`, [RAG retrieval](./retrieval) |
+| `tools` | server | the tool agent: the LLM calls search / grep / read tools itself | `lib/toolAgent.ts` |
+| `deep` | server | deep research: a long cited report | `lib/deepResearch.ts` |
+
+The server-side modes (`isServerSideMode`) run in `pages/api/generate.ts` and stream the same protocol: answer text, `DAVE_STEP` progress events (shown by `modules/search/AgentStepProgress.tsx`), `DAVE_RESET` when the streamed text is replaced, and `DAVE_CTX` with the documents, the `[n]` chunk numbering and `answerChunks` at the end (see `lib/agentCore.ts`).
+
+## Answer-type conditioning
+
+Benchmark answers were grounded but long: "When did X begin?" got a paragraph where the expected answer was a date. The modes that write one answer from numbered chunks now classify the **expected answer type** and tell the writer to lead with the shortest answer of that type (`lib/answerFormat.ts`):
+
+| Type | The writer is told to |
+|---|---|
+| `date`, `number`, `entity` | give the date / number with its unit / name first, then at most two short sentences |
+| `yes_no` | start with "Yes" / "No" (or say it can't be determined), then justify in 1-3 sentences |
+| `span` | state what the document says, quoting the decisive words, plus only the conditions that change it |
+| `list` | a bullet list, one item per line, no long introduction |
+| `explanation` | the direct answer first, then a concise explanation |
+| `summary` | a one-sentence gist, then a structured summary |
+
+Who classifies it:
+
+- **agent**: the Query Analyzer returns `answerType` in the same call as the rest of its analysis. For the short types the Answer Evaluator is also told that a short, direct answer is complete, so it doesn't ask for a longer one.
+- **auto**: the router returns it, and the quick-answer path uses it.
+- **tools**: the agent's final `answer` call may give `answer_type`; without it the writer judges the shape from the question.
+
+The writer's prompt (grounding rules, answer format, citation rules) is built once by `groundedAnswerSystemPrompt` in `lib/groundedAnswer.ts`, shared by the agent's Answer Generator, the quick answer and the tool agent. Deep research writes reports and is unchanged.
+
+## Automatic mode (`auto`)
+
+One LLM call (`routeQuestion` in `lib/chatRouter.ts`) reads the question and the recent history and returns:
+
+- `route`:
+  - `quick` for a single fact or passage likely stated in one place (most questions);
+  - `agent` for several documents or facts, comparisons, exhaustive lists, summaries, or whether a document contains something;
+  - `deep` only for an explicit request for a long report or in-depth research. When unsure between quick and agent it picks agent.
+- `standaloneQuery`: the question rewritten so it is understandable without the chat history.
+- `answerType` and `language`.
+- `documentScope`: `whole_document` sends the question to the agent whatever the route (a single search can't show a document lacks something).
+- `documentReference`, `informationNeed`, `needVariants`: as the agent's Query Analyzer, for a question about one named document.
+
+| Route | Runs | LLM calls |
+|---|---|---|
+| `quick` | `executeQuickAnswer` (`lib/quickAnswer.ts`): one hybrid search (`search()` with dense + BM25 + reranker, chunk level); for a question naming one document, that document is also searched alone for the information need and its rewordings (`searchNamedDocument` in `lib/agentCore.ts`, the same step as the agent's DocumentRetriever) and its passages lead the context; the answer streamed from the numbered chunks (up to `QUICK_ANSWER_CONTEXT_CHARS`); the citation check | 3 in all |
+| `agent` | the multi-agent pipeline, or the tool agent when `AUTO_AGENT_ENGINE=tools` | 8-12 (pipeline), +1 when the question names a document (single-document check) |
+| `deep` | deep research (aborted when the client disconnects) | many |
+
+When the router's reply is unusable, the question goes to the agent, the previous default. The router's choice is shown as the first step ("Routing") with its reason.
+
+## Tool agent (`tools`)
+
+The multi-agent pipeline always runs the same steps. The tool agent instead gives the LLM tools over the archive and lets it decide what to call next, as current agentic-search systems do. The model sees the question (and recent history) and loops: call tools, read the results, call more, until it calls `answer` or the budget runs out.
+
+| Tool | What it does | Built on |
+|---|---|---|
+| `search(query, document_ids?)` | hybrid search; with `document_ids`, only inside those documents | `searchArchive` / `search()` |
+| `find_document(description)` | the one document a name or description refers to | `findNamedDocument` |
+| `grep(phrase, document_ids?)` | every literal, case-insensitive occurrence of a word or phrase, with surrounding text cut at sentence boundaries; also reports documents whose **title** matches when the text doesn't (file-name titles like `CopAcc_NDA-and-ToP-Mentors_2.0_2017`) | Elasticsearch `match_phrase` + `wildcard` on `name`, then a scan of the texts (`fetchDocTexts`) |
+| `read_document(document_id, from_section?, to_section?)` | the outline (opening words of every section) and the first sections, then the sections asked for, in sections of `AGENT_FULL_DOC_SECTION_CHARS` | `splitSections` (`lib/fullDocuments.ts`) |
+| `documents_mentioning(names)` | documents annotated with those entities (ids and titles, no passages) | `findEntityDocuments` |
+| `answer(evidence?, answer_type?, standalone_question?)` | stop; `evidence` lists the `[n]` passages the answer rests on | - |
+
+**Evidence numbering.** Every passage a tool returns gets a global `[n]` (`Evidence` in `lib/toolAgentUtils.ts`) that stays valid for the whole run. The same passage returned again, or one lying inside a passage already returned (by offsets), keeps its number. A document read from its first section to its last is marked `complete="true"`, so the writer may conclude it lacks something. The model sees question-focused previews of long passages (`previewForQuery`); the writer gets them whole.
+
+**The answer.** The context is the passages listed in `answer.evidence`, or every passage when there is no list, up to `AGENT_TOOL_ANSWER_CHARS`. It is written by the shared writer (streamed, answer type) and its citations are checked (`verifyCitations`), as in the other modes. If the model never searched, the question itself is searched first.
+
+**Budget.** At most `AGENT_TOOL_MAX_ROUNDS` decision rounds, each with up to `AGENT_TOOL_CALLS_PER_ROUND` tool calls run in parallel. When the rounds are used up, one last call can only choose `answer` (native: forced `tool_choice`), so the context is the passages the model picks rather than everything it saw. A tool result shows the model at most `AGENT_TOOL_RESULT_CHARS`; once the conversation passes `AGENT_TOOL_TRANSCRIPT_CHARS`, the oldest results are shortened (their passages keep their numbers).
+
+**Scope.** Every tool keeps to the chat's collection and document filter: `document_ids` outside the chat's `filterIds` are dropped, and `read_document` refuses documents outside it.
+
+**Anonymization.** Passages cut from a document's text (grep hits, sections) carry an anonymized text cut from the anonymized document at the same relative position, never the de-anonymized one, as in `lib/fullDocuments.ts`.
+
+### Protocols
+
+`AGENT_TOOL_PROTOCOL` (per request: `tool_protocol` in the `/api/generate` body):
+
+- `native`: OpenAI-style `tools` / `tool_calls`. The model may call several tools per round.
+- `json`: each round is one `askJSON` call returning `{"thought", "tool", "args"}`; the earlier steps are shown in the prompt, older results shortened. Works with any model, one tool per round.
+- `auto` (default): native first. It switches to JSON when the server rejects `tools` (400/404/422/501; remembered per server URL and model until restart), when the reply carries the call as JSON text (no tool parser on the server), or when the first reply ignores the tools.
+
+Small models handle the fixed pipeline better than open-ended tool use. Prefer `agent` (or `AUTO_AGENT_ENGINE=pipeline`) with models like phi4-mini, and `tools` with models that call tools reliably.
+
+## Settings
+
+| Variable | Default | Effect |
+|---|---|---|
+| `AUTO_AGENT_ENGINE` | `pipeline` | what answers auto mode's `agent` route: `pipeline` or `tools` |
+| `QUICK_ANSWER_CONTEXT_CHARS` | 20000 | context of the quick answer |
+| `AGENT_TOOL_PROTOCOL` | `auto` | `auto`, `native` or `json` |
+| `AGENT_TOOL_MAX_ROUNDS` | 6 | decision rounds before the answer is forced |
+| `AGENT_TOOL_CALLS_PER_ROUND` | 4 | tool calls run per round |
+| `AGENT_TOOL_RESULT_CHARS` | 6000 | what one tool result shows the model |
+| `AGENT_TOOL_TRANSCRIPT_CHARS` | 30000 | conversation size before old results are shortened |
+| `AGENT_TOOL_ANSWER_CHARS` | 40000 | context the answer is written from |
+| `AGENT_TOOL_READ_CHARS` | 9000 | text `read_document` returns per call |
+| `AGENT_JSON_MAX_TOKENS` | 4000 | token budget of the router and of each tool-agent decision |
+
+The RAG benchmark (`rag-benchmark`) can score these modes: Setup → DAVE Retrieval → "Use DAVE multi-agent mode" and then "DAVE server-side mode" (`agent`, `tools` or `auto`).
+
+## Tests
+
+`npm run test:unit` in `frontend/`: `lib/tests/answerFormat.unit.ts` (answer-type parsing and instructions) and `lib/tests/toolAgent.unit.ts` (literal phrase spans, JSON actions, document scope, evidence numbering).
+
+## Chat panel
+
+- **Toolbar** (`modules/search/ChatPanel.tsx`): above the input, one row of compact controls, each showing its name: answer mode (its dropdown describes every mode), reasoning (dimmed in server-side modes, which ignore it) and, on a document or search page, the "Only this document" / "Only the documents shown" switch. Hovering a control explains its current choice. The switch is on by default on a document page, and on the search page once an actual search is done (text typed or a facet filter applied, `searchNarrowedAtom` set by `pages/search/index.tsx`), not for the plain listing of every document; the user can still change it.
+- **Empty chat**: a shaded hint says the chat answers questions about the documents' content, not about how to use DAVE.
+- **Agent steps** (`AgentStepProgress.tsx`): shown under the latest question, so the answer streams below them; open while they run, folded into a one-line summary when done, and clickable to unfold.
+- **Sources panel** (`SourcesPanel.tsx`): the documents and passages of one question, on the right. It follows the latest question; a question's "N sources" button opens that question's sources. A citation `[n]` in an answer opens the panel on its passage: the document unfolds, the passage scrolls into view, labelled `[n]` and highlighted. Hovering a citation still shows the passage in a tooltip. The panel gets the numbering from the answer's `chunkIndexMap`, whose chunk ids are those of the question's `context` (use-chat back-fills it from `DAVE_CTX` in server-side modes).
+
+## Documents-only scope
+
+The chat answers questions about the content of the archive's documents and nothing else (`lib/chatScope.ts`). A question about how to use DAVE, general knowledge, coding help or chit-chat gets a fixed one-sentence reply instead of an answer.
+
+| Mode | Who flags the question | Cost |
+|---|---|---|
+| auto | the router (`outOfScope`) | none: same call, no retrieval |
+| agent | the Query Analyzer (`outOfScope`) | none: same call, no retrieval |
+| deep | the Planner (`outOfScope`) | none: same call, no research |
+| tools | the `answer` tool (`out_of_scope`), told in its prompt to stop at once | one decision call |
+| standard | `SCOPE_RULE` appended to the system prompt server-side (`withScopeRule` in `pages/api/generate.ts`), whatever prompt is configured | none |
+
+The shared answer writer also carries `SCOPE_RULE`, as a safety net for a misclassified question.
