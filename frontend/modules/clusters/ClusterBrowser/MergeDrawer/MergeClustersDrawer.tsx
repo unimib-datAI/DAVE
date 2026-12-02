@@ -42,6 +42,7 @@ export function MergeClustersDrawer({
   const {
     isOpen: isModalOpen,
     onOpen: onModalOpen,
+    onClose: onModalClose,
     onOpenChange: onModalOpenChange,
   } = useDisclosure();
 
@@ -74,6 +75,10 @@ export function MergeClustersDrawer({
     null
   );
 
+  // Clusters merged away in this session; their suggestions are hidden
+  // right away, without waiting for the suggestions to be recomputed
+  const [mergedAwayIds, setMergedAwayIds] = useState<number[]>([]);
+
   // Fetch clusters every time the selected document changes
   const {
     clusters,
@@ -82,7 +87,7 @@ export function MergeClustersDrawer({
   } = useDocumentClusters(selectedDocument?.id, collectionId);
 
   // Utility hook to handle the merging of cluster when requested
-  const { merge } = useMergeClusters(selectedDocument?.id);
+  const { merge, isMerging } = useMergeClusters(selectedDocument?.id);
 
   useEffect(() => {
     if (isOpen) {
@@ -91,6 +96,7 @@ export function MergeClustersDrawer({
       // Reset selected clusters
       setFirstCluster(sourceCluster ?? null);
       setSecondCluster(null);
+      setMergedAwayIds([]);
     } else {
       // Clean up the state of the drawer
       setIsOpeningAnimationComplete(false);
@@ -103,6 +109,7 @@ export function MergeClustersDrawer({
 
     setFirstCluster(null);
     setSecondCluster(null);
+    setMergedAwayIds([]);
 
     if (key === null) {
       setSelectedDocument(undefined);
@@ -135,10 +142,15 @@ export function MergeClustersDrawer({
 
     merge(pendingMergePair, {
       onSuccess: () => {
+        setMergedAwayIds((prev) => [...prev, pendingMergePair.mergeAway.id]);
+
         // Reset state of autocompletes
         setFirstCluster(null);
         setSecondCluster(null);
         setPendingMergePair(null);
+      },
+      onSettled: () => {
+        onModalClose();
       },
     });
   };
@@ -234,6 +246,7 @@ export function MergeClustersDrawer({
                   enabled={
                     isOpen && isOpeningAnimationComplete && !isLoadingClusters
                   }
+                  mergedAwayIds={mergedAwayIds}
                   onEditSuggestion={onEditSuggestion}
                   onMergePress={onMergePress}
                 />
@@ -243,6 +256,7 @@ export function MergeClustersDrawer({
         </DrawerContent>
       </StyledDrawer>
       <ConfirmMergeModal
+        isMerging={isMerging}
         isOpen={isModalOpen}
         onOpenChange={onModalOpenChange}
         onMergeConfirm={onMergeConfirm}

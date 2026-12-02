@@ -5,6 +5,10 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
+# PyTorch wheel index. The default PyPI wheel targets CUDA 13, which needs a
+# newer driver than the host's; cu124 runs on drivers >= 525.
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu124
+
 COPY requirements.txt /app/requirements.txt
 
 # PyTorch: CPU wheel by default; set TORCH_INDEX_URL to a CUDA index

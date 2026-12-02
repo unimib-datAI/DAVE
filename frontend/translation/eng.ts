@@ -601,7 +601,7 @@ const t: Translation = {
         'Controls randomness. Lower values make output more focused and deterministic (0.0-2.0). Default: 0.7',
       maxTokens: 'Max Tokens',
       maxTokensHelp:
-        'Maximum length of generated text (100-32768). Default: 8192',
+        'Maximum length of generated text (100-131072). Default: 8192',
       topP: 'Top P',
       topPHelp: 'Nucleus sampling threshold (0.0-1.0). Default: 0.65',
       topK: 'Top K',
@@ -786,6 +786,7 @@ const t: Translation = {
           'Do you confirm that you want to merge the following clusters? This action is <strong>permanent</strong>. All mentions of {source} will be transferred to {destination}.',
         cancel: 'Cancel',
         confirm: 'Merge',
+        merging: 'Merging...',
       },
       toast: {
         successTitle: 'Merge successful!',
