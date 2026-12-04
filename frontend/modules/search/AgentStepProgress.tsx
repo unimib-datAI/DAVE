@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, ChevronRight, Loader2, Zap } from 'lucide-react';
+import { CheckCircle2, Loader2, Zap } from 'lucide-react';
 import type { AgentStep } from '@/hooks/use-chat';
 
 type Props = {
@@ -12,7 +11,6 @@ type Props = {
 // Map agent names to friendlier display labels
 const AGENT_LABELS: Record<string, string> = {
   QueryAnalyzer: 'Query Analysis',
-  DocumentScope: 'Single-document Check',
   QueryRewriter: 'Query Expansion',
   Orchestrator: 'Retrieval Planning',
   DenseRetriever: 'Dense Retrieval',
@@ -34,14 +32,6 @@ const AGENT_LABELS: Record<string, string> = {
   Reflector: 'Gap Analysis',
   SectionWriter: 'Section Writing',
   Synthesizer: 'Report Synthesis',
-  // Auto mode, quick answer and tool agent
-  Router: 'Routing',
-  Retriever: 'Retrieval',
-  ToolAgent: 'Agent Decision',
-  Search: 'Search',
-  FindDocument: 'Document Lookup',
-  Grep: 'Exact-text Search',
-  ReadDocument: 'Document Reading',
 };
 
 function formatMs(ms: number): string {
@@ -58,23 +48,12 @@ function formatDetails(details: string): string {
 }
 
 export function AgentStepProgress({ steps, isStreaming = false }: Props) {
-  // Open while the pipeline runs; folds into its header line once the answer
-  // is complete. Clicking the header opens or closes it at any time.
-  const [open, setOpen] = useState(isStreaming);
-  const wasStreaming = useRef(isStreaming);
-  useEffect(() => {
-    if (isStreaming && !wasStreaming.current) setOpen(true);
-    if (!isStreaming && wasStreaming.current) setOpen(false);
-    wasStreaming.current = isStreaming;
-  }, [isStreaming]);
-
   if (steps.length === 0) return null;
 
   // Compute total elapsed time from all completed steps
   const totalMs = steps.reduce((sum, s) => sum + (s.durationMs ?? 0), 0);
   const allDone = steps.every((s) => s.status === 'done');
   const showSummary = allDone && !isStreaming && totalMs > 0;
-  const running = [...steps].reverse().find((s) => s.status !== 'done');
 
   return (
     <motion.div
@@ -84,29 +63,10 @@ export function AgentStepProgress({ steps, isStreaming = false }: Props) {
       transition={{ duration: 0.2 }}
       className="flex flex-col gap-0.5 mt-1 pl-10"
     >
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex items-center gap-2 mb-1 self-start rounded px-1 -ml-1 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
-      >
-        <ChevronRight
-          size={12}
-          strokeWidth={2.5}
-          className={`text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}
-        />
+      <div className="flex items-center gap-2 mb-1">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
           Agent pipeline
         </p>
-        <span className="text-[10px] text-slate-400">
-          {steps.length} {steps.length === 1 ? 'step' : 'steps'}
-        </span>
-        {!open && running && (
-          <span className="flex items-center gap-1 text-[11px] text-blue-600">
-            <Loader2 size={11} className="animate-spin" strokeWidth={2.2} />
-            {AGENT_LABELS[running.agent] ?? running.agent}
-          </span>
-        )}
         {showSummary && (
           <motion.span
             initial={{ opacity: 0, scale: 0.8 }}
@@ -118,10 +78,10 @@ export function AgentStepProgress({ steps, isStreaming = false }: Props) {
             Done in {formatMs(totalMs)}
           </motion.span>
         )}
-      </button>
+      </div>
 
       <AnimatePresence initial={false}>
-        {open && steps.map((step, i) => {
+        {steps.map((step, i) => {
           const label = AGENT_LABELS[step.agent] ?? step.agent;
           const isDone = step.status === 'done';
 

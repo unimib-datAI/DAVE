@@ -21,7 +21,6 @@ import {
   selectedFiltersAtom,
   globalAnonymizationAtom,
   filteredDocumentIdsAtom,
-  searchNarrowedAtom,
 } from '@/utils/atoms';
 import { useDeanonymizedFacetNames } from '@/modules/search/useDeanonymizedFacetNames';
 import { ToolbarLayout } from '@/components/ToolbarLayout';
@@ -69,7 +68,6 @@ const Search = () => {
   const [facetedDocuments, setFacetedDocuments] = useAtom(facetsDocumentsAtom);
   const [selectedFilters, setSelectedFiltersRaw] = useAtom(selectedFiltersAtom);
   const [, setFilteredDocumentIds] = useAtom(filteredDocumentIdsAtom);
-  const [, setSearchNarrowed] = useAtom(searchNarrowedAtom);
   // Selected filters store the raw (possibly anonymized) display name; the
   // real name is resolved at render time only, so switching back to the
   // anonymized view never leaves real names behind in chips/highlights.
@@ -86,9 +84,6 @@ const Search = () => {
     () => getFacetsFromUrl(facetsFilters),
     [facetsFilters]
   );
-  // Plain values (stable between renders) for the chat's "narrowed search" flag.
-  const searchText = typeof text === 'string' ? text : '';
-  const urlFacetsApplied = facets.annotations.length > 0 || facets.metadata.length > 0;
   const { register, onSubmit, setValue } = useForm({
     text: '',
   });
@@ -410,12 +405,7 @@ const Search = () => {
             .filter((hit: any) => matchedFilterNamesForHit(hit).length > 0)
             .map((hit: any) => String(hit.id));
     setFilteredDocumentIds(ids);
-    // An actual search: text typed, or facet filters applied (in the page or the URL).
-    setSearchNarrowed(searchText.trim() !== '' || validFilters.length > 0 || urlFacetsApplied);
-  }, [reorderedDocuments, selectedFilters, matchedFilterNamesForHit, searchText, urlFacetsApplied]);
-
-  // Leaving the search page: no search narrows the chat any more.
-  useEffect(() => () => setSearchNarrowed(false), []);
+  }, [reorderedDocuments, selectedFilters, matchedFilterNamesForHit]);
 
   const handleSubmit = ({ text }: { text: string }) => {
     setSelectedFilters([]);

@@ -23,11 +23,6 @@ export const selectedFiltersAtom = atom<SelectedFilter[]>([]);
 // and potentially get wrong - the filter/document matching themselves.
 export const filteredDocumentIdsAtom = atom<string[]>([]);
 
-// True when the /search page shows an actual search (text typed or a facet
-// filter applied), not the plain listing of every document. The chat then
-// limits its answers to the documents shown by default.
-export const searchNarrowedAtom = atom<boolean>(false);
-
 // `deanonymizeFacetsAtom` is now a derived writable atom that maps to the global anonymization toggle.
 // - `globalAnonymizationAtom` = true  -> documents/facets are anonymized
 // - `deanonymizeFacetsAtom`  = true  -> user is viewing de-anonymized names (inverse of globalAnonymizationAtom)

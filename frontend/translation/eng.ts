@@ -149,6 +149,7 @@ const t: Translation = {
     resetColor: 'Reset',
   },
   chat: {
+    initialMessage: 'Hi, how can i help you?',
     resources: 'Resources',
     typeQuestionPlaceholder: 'Ask a question or search your documents...',
     thinking: 'Thinking',

@@ -3,7 +3,7 @@ title: Chat modes, routing and the tool agent
 description: The automatic mode that routes each question, the quick-answer path, the tool agent, and the answer-type conditioning shared by the server-side modes.
 ---
 
-The chat's **answer mode** (`frontend/lib/chatMode.ts`, the select next to the chat input) decides how a question is answered:
+The chat's **answer mode** (`frontend/lib/chatMode.ts`) decides how a question is answered. The select next to the chat input offers `standard`, `agent` (default) and `deep`; `auto` and `tools` are reachable through `/api/generate` only.
 
 | Mode | Where | What it does | Code |
 |---|---|---|---|
@@ -113,10 +113,7 @@ The RAG benchmark (`rag-benchmark`) can score these modes: Setup → DAVE Retrie
 
 ## Chat panel
 
-- **Toolbar** (`modules/search/ChatPanel.tsx`): above the input, one row of compact controls, each showing its name: answer mode (its dropdown describes every mode), reasoning (dimmed in server-side modes, which ignore it) and, on a document or search page, the "Only this document" / "Only the documents shown" switch. Hovering a control explains its current choice. The switch is on by default on a document page, and on the search page once an actual search is done (text typed or a facet filter applied, `searchNarrowedAtom` set by `pages/search/index.tsx`), not for the plain listing of every document; the user can still change it.
-- **Empty chat**: a shaded hint says the chat answers questions about the documents' content, not about how to use DAVE.
-- **Agent steps** (`AgentStepProgress.tsx`): shown under the latest question, so the answer streams below them; open while they run, folded into a one-line summary when done, and clickable to unfold.
-- **Sources panel** (`SourcesPanel.tsx`): the documents and passages of one question, on the right. It follows the latest question; a question's "N sources" button opens that question's sources. A citation `[n]` in an answer opens the panel on its passage: the document unfolds, the passage scrolls into view, labelled `[n]` and highlighted. Hovering a citation still shows the passage in a tooltip. The panel gets the numbering from the answer's `chunkIndexMap`, whose chunk ids are those of the question's `context` (use-chat back-fills it from `DAVE_CTX` in server-side modes).
+`modules/search/ChatPanel.tsx`. The conversation opens with the assistant's greeting (`chat.initialMessage`). Next to the input are the answer mode and reasoning selects and, on a document or search page, a switch that limits retrieval to that document or those results (off by default); each is explained by a tooltip. The sources of an answer are listed with the messages (`Message.tsx`).
 
 ## Documents-only scope
 

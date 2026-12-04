@@ -143,6 +143,7 @@ export type Translation = {
     resetColor: string;
   };
   chat: {
+    initialMessage: string;
     resources: string;
     typeQuestionPlaceholder: string;
     thinking: string;

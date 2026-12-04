@@ -58,14 +58,6 @@ export type GenerateOptions = {
   filterIds?: string[];
 };
 
-// Greetings the chat used to open with (removed): dropped from saved chats.
-const OLD_GREETINGS = new Set([
-  'Hi, how can i help you?',
-  'Ciao, come posso aiutarti?',
-  'Hi! Ask me anything about your documents.',
-  'Ciao! Chiedimi qualsiasi cosa sui tuoi documenti.',
-]);
-
 function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
   const chatState = useChatState();
   const dispatch = useChatDispatch();
@@ -74,15 +66,11 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
   const [isAnonymized] = useAtom(globalAnonymizationAtom);
   const t = useText('chat');
 
-  // Initialize messages from chat history or initial messages. A saved
-  // conversation may still start with the greeting the chat used to show
-  // ("Hi, how can i help you?"); it is dropped, since it was also sent to
-  // the model as part of the conversation.
+  // Initialize messages from chat history or initial messages
   const [messages, setMessages] = useState<Message[]>(() => {
-    const saved = (chatState.messages ?? []).filter(
-      (m, i) => !(i === 0 && m.role === 'assistant' && OLD_GREETINGS.has(m.content?.trim()))
-    );
-    return saved.length > 0 ? saved : initialMessages || [];
+    return chatState.messages && chatState.messages.length > 0
+      ? chatState.messages
+      : initialMessages || [];
   });
 
   const [isLoading, setIsLoading] = useState(false);
