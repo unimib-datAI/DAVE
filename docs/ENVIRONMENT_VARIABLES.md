@@ -645,6 +645,33 @@ API_LLM=http://text-generation:8000/v1
 
 ---
 
+#### LEGAL_ASSISTANT_ENABLED
+
+- **Type:** Boolean
+- **Required:** No
+- **Default:** `false`
+- **Description:** In agent mode, also query the legal-assistant service (EU digital-regulation law) and fuse its passages into the retrieved context.
+
+#### API_LEGAL_ASSISTANT
+
+- **Type:** URL
+- **Required:** No
+- **Default:** `http://legal-assistant:8080`
+- **Description:** Base URL of the legal-assistant REST API (`legal-assistant serve`).
+
+#### LEGAL_ASSISTANT_API_KEY
+
+- **Type:** String
+- **Required:** No
+- **Description:** Sent as `X-API-Key` if the legal-assistant server has `LEGAL_ASSISTANT_API_KEY` set.
+
+```env
+LEGAL_ASSISTANT_ENABLED=true
+API_LEGAL_ASSISTANT=http://legal-assistant:8080
+```
+
+---
+
 #### TEXT_GENERATION_GPU_LAYERS
 
 - **Type:** Integer
@@ -1130,6 +1157,19 @@ sudo systemctl restart docker
 # Test GPU access
 docker run --rm --gpus all nvidia/cuda:11.8.0-base-ubuntu22.04 nvidia-smi
 ```
+
+**With Podman** (`podman-compose`): the `deploy.resources` GPU reservation in `docker-compose.yml` is ignored. The GPU reaches `qavectorizer` and `annotation_pipeline` through CDI instead, via their `devices: - nvidia.com/gpu=all` entries. Set up CDI once:
+
+```bash
+sudo pacman -S nvidia-container-toolkit        # or your distribution's package
+sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
+nvidia-ctk cdi list                            # should list nvidia.com/gpu=all
+
+# Test GPU access in the running service
+podman exec dave-qavectorizer-1 python -c "import torch; print(torch.cuda.is_available())"
+```
+
+Regenerate the CDI spec after every NVIDIA driver update. The services fall back to CPU without telling you when CUDA is missing, so check their startup logs for "Using GPU".
 
 ---
 

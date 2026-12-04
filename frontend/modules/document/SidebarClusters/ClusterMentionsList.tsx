@@ -1,11 +1,10 @@
 import { Cluster, EntityAnnotation } from '@/server/routers/document';
 import styled from '@emotion/styled';
 import { Fragment, MouseEvent, useState, useCallback } from 'react';
-import { scrollEntityIntoView } from '../DocumentProvider/utils';
+import { useRevealAnnotation } from '../DocumentProvider/useRevealAnnotation';
 import { FiArrowRight } from '@react-icons/all-files/fi/FiArrowRight';
 import {
   selectDocumentText,
-  useDocumentDispatch,
   useSelector,
 } from '../DocumentProvider/selectors';
 
@@ -89,7 +88,7 @@ const ClusterMentionsList = ({
   annotations,
   clusterId,
 }: ClusterMentionsListProps) => {
-  const dispatch = useDocumentDispatch();
+  const revealAnnotation = useRevealAnnotation();
   const text = useSelector(selectDocumentText);
 
 
@@ -115,56 +114,9 @@ const ClusterMentionsList = ({
         return;
       }
 
-      // Clear any existing highlight first to ensure a fresh highlight
-      dispatch({
-        type: 'highlightAnnotation',
-        payload: {
-          annotationId: -1,
-        },
-      });
-
-      // Use requestAnimationFrame to ensure the clear has been processed
-      requestAnimationFrame(() => {
-        // Set the new highlight
-        dispatch({
-          type: 'highlightAnnotation',
-          payload: {
-            annotationId: id,
-          },
-        });
-
-        // Wait longer for the VirtualizedNER to scroll and render the annotation
-        const scrollAndHighlight = () => {
-          const element = document.getElementById(`entity-tag-${id}`);
-          if (element) {
-            element.scrollIntoView({
-              behavior: 'smooth',
-              block: 'center',
-              inline: 'nearest',
-            });
-          } else {
-            // If element not found immediately, try again after a short delay
-            setTimeout(() => {
-              const retryElement = document.getElementById(`entity-tag-${id}`);
-              if (retryElement) {
-                retryElement.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'center',
-                  inline: 'nearest',
-                });
-              } else {
-                console.warn(
-                  `Entity element with id entity-tag-${id} not found after retry`
-                );
-              }
-            }, 200);
-          }
-        };
-
-        setTimeout(scrollAndHighlight, 300); // Increased delay to allow virtualization to render
-      });
+      revealAnnotation(id);
     },
-    [annotations, dispatch]
+    [annotations, revealAnnotation]
   );
 
   return (

@@ -10,10 +10,7 @@ import {
   selectDocumentTaxonomy,
   useSelector,
 } from '../DocumentProvider/selectors';
-import { getAllNodeData, isPersonType } from '../../../components/Tree';
-import { useAtom } from 'jotai';
-import { anonimizedNamesAtom } from '@/utils/atoms';
-import { maskWords } from '@/utils/shared';
+import { getAllNodeData } from '../../../components/Tree';
 
 type EntityContextProps = {
   text: string;
@@ -46,7 +43,6 @@ const TagLabel = styled.span<{ color: string }>(({ color }) => ({
 
 const EntityContext = ({ text, annotation }: EntityContextProps) => {
   const taxonomy = useSelector(selectDocumentTaxonomy);
-  const [anonimized, setAnonimized] = useAtom(anonimizedNamesAtom);
 
   const context = useMemo(() => {
     const { start, end } = annotation;
@@ -63,15 +59,14 @@ const EntityContext = ({ text, annotation }: EntityContextProps) => {
     types_set.add(annotation.type);
     const types = Array.from(types_set);
 
-    // Map types to display format
-    const typeLabels = types.map((t) => {
+    // Map types to display format. Each type is listed once.
+    const shown = new Set<string>();
+    const typeLabels = types.flatMap((t) => {
       const node = getAllNodeData(taxonomy, t);
-      // If the node is the UNKNOWN node (Altro) but the original type isn't "UNKNOWN",
-      // show "Altro/originalType"
-      if (node.key === 'UNKNOWN' && t !== 'UNKNOWN') {
-        return `${node.label}/${t}`;
-      }
-      return node.label;
+      const label = node.label;
+      if (shown.has(label)) return [];
+      shown.add(label);
+      return [label];
     });
 
     const nMoreTypes = typeLabels.length - 1;
@@ -86,7 +81,7 @@ const EntityContext = ({ text, annotation }: EntityContextProps) => {
     types_set.add(annotation.type);
     const types = Array.from(types_set);
     return getAllNodeData(taxonomy, types[0]);
-  }, [annotation]);
+  }, [annotation, taxonomy]);
 
   return (
     <span
@@ -103,9 +98,7 @@ const EntityContext = ({ text, annotation }: EntityContextProps) => {
           : `"...${context.contextLeft}`}
       </span>
       <Tag color={taxonomyNode.color} level={0}>
-        {anonimized && isPersonType(annotation.type)
-          ? maskWords(text.substring(annotation.start, annotation.end))
-          : text.substring(annotation.start, annotation.end)}
+        {text.substring(annotation.start, annotation.end)}
         <TagLabel color={taxonomyNode.color}>
           {getTypesText(annotation)}
         </TagLabel>

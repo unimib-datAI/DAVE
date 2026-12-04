@@ -104,6 +104,7 @@ const t: Translation = {
   collections: {
     backToCollections: 'Torna alle collezioni',
     collectionDocuments: 'Documenti della collezione {name}',
+    backToCollection: 'Torna alla collezione',
     untitled: 'senza titolo',
     tableHeaders: {
       id: 'Id',
@@ -151,7 +152,7 @@ const t: Translation = {
   chat: {
     initialMessage: 'Ciao, come posso aiutarti?',
     resources: 'Risorse',
-    typeQuestionPlaceholder: 'Scrivi la tua domanda qui',
+    typeQuestionPlaceholder: 'Fai una domanda o cerca nei tuoi documenti...',
     thinking: 'Sto pensando',
     thinkingEffort: 'Livello di ragionamento',
     thinkingEffortTooltip:
@@ -160,6 +161,36 @@ const t: Translation = {
     thinkingLow: 'Basso',
     thinkingMedium: 'Medio',
     thinkingHigh: 'Alto',
+    thinkingTooltip:
+      'Quanto il modello ragiona prima di rispondere. Più alto è più lento ma può essere più accurato. Non usato nelle modalità agenti e ricerca approfondita.',
+    mode: 'Modalità di risposta',
+    modeTooltip:
+      'Standard: un solo passaggio di recupero, poi la risposta. Agenti: più agenti AI riformulano la domanda, recuperano dai documenti, verificano il contesto e controllano le citazioni; più lento ma più accurato. Agente con strumenti: l\'AI decide da sola cosa cercare, trovare alla lettera o leggere nei documenti, passo dopo passo, finché può rispondere; ideale con modelli grandi che supportano le chiamate a strumenti. Ricerca approfondita: divide la domanda in sotto-domande, cerca nei documenti in più passaggi e scrive un report lungo con citazioni; richiede minuti. Automatica: sceglie per ogni domanda tra una risposta rapida (una sola ricerca), Agenti e Ricerca approfondita.',
+    modeStandard: 'RAG standard',
+    modeAgent: 'Modalità agenti',
+    modeDeep: 'Ricerca approfondita',
+    modeAuto: 'Automatica',
+    modeTools: 'Agente con strumenti',
+    sourcesPanelTitle: 'Fonti',
+    passages: 'passaggi',
+    showSources: 'mostra',
+    closeSources: 'Chiudi le fonti',
+    noSources: 'Nessuna fonte per questa domanda.',
+    emptyChatTitle: 'Fai una domanda sui documenti',
+    emptyChatHint: "Questa chat risponde a domande sul contenuto dei documenti dell'archivio: persone, eventi, date, clausole. Non risponde a domande sull'uso di DAVE.",
+    reasoning: 'Ragionamento',
+    modeHelpStandard: 'Una ricerca nei documenti, poi una risposta. La più veloce.',
+    modeHelpAuto: 'Sceglie per ogni domanda: una ricerca rapida per i fatti semplici, gli agenti per le domande più difficili, la ricerca approfondita per le richieste esplicite di report.',
+    modeHelpAgent: 'Più passaggi AI riformulano la domanda, cercano nei documenti, verificano che il contesto basti e controllano le citazioni. Più lenta, più accurata.',
+    modeHelpTools: 'L\'AI decide da sola cosa cercare, trovare alla lettera o leggere nei documenti, passo dopo passo, finché può rispondere. Ideale con modelli grandi.',
+    modeHelpDeep: 'Divide la domanda in sotto-domande, cerca in più passaggi e scrive un report lungo con citazioni. Richiede minuti.',
+    reasoningHelp: 'Quanto ragiona il modello prima di rispondere. Più alto è più lento ma può essere più accurato.',
+    reasoningHelpAgent: 'Non usato in questa modalità: ogni passaggio degli agenti usa il suo.',
+    limitToDocument: 'Solo questo documento',
+    limitToSearch: 'Solo i documenti mostrati',
+    limitHelpOff: 'Disattivato: la risposta può usare tutta la collezione.',
+    limitHelpOnDocument: 'Attivo: la risposta usa solo il documento aperto in questa pagina.',
+    limitHelpOnSearch: 'Attivo: la risposta usa solo i documenti dei risultati di ricerca e dei filtri correnti.',
     send: 'Invia',
     resetChat: 'Resetta chat',
     predefinedQuestions: 'Domande predefinite',
@@ -192,7 +223,7 @@ const t: Translation = {
       "Forza l'uso di RAG anche se il recupero regolare sarebbe sufficiente.",
     useMultiAgentSystem: 'Usa sistema multi-agente',
     useMultiAgentTooltip:
-      'Abilita il Sistema Multi-Agente per risposte migliorate utilizzando agenti AI specializzati (Ricercatore, Scrittore, Revisore)',
+      'Abilita il Sistema Multi-Agente per risposte migliorate utilizzando più agenti AI che riformulano la domanda, recuperano dai documenti, verificano il contesto e controllano le citazioni',
     systemPrompt: 'Prompt di sistema',
     systemPromptTooltip:
       'Qui puoi aggiungere il tuo prompt di sistema che determina il comportamento del modello AI.',
@@ -204,6 +235,10 @@ const t: Translation = {
     contextSources: 'Fonti di contesto:',
     relevantPassages: 'Passaggi rilevanti:',
     fullDocument: 'Documento completo',
+    hidePassages: 'Nascondi passaggi',
+    fullDocumentSections: 'Documento completo · {n} sezioni',
+    fullDocumentNote:
+      'Il documento è stato letto per intero; queste sono le sezioni da cui è stata scritta la risposta.',
     searchingDocuments: 'Ricerca di documenti rilevanti...',
     generating: 'Generazione...',
     thankYouRating: 'Grazie per la tua valutazione',
@@ -221,124 +256,6 @@ const t: Translation = {
     devModeNotAllowed: 'Modalità sviluppatore non disponibile',
     devModeNotAllowedDescription:
       'Non hai il permesso di utilizzare la modalità sviluppatore.',
-  },
-  document: {
-    toolbar: {
-      logout: 'Esci',
-      save: 'Salva',
-      saving: 'Salvataggio...',
-      saved: 'Salvato',
-      retry: 'Riprova',
-      saveError: 'Errore',
-      lastSaved: 'Ultimo salvataggio:',
-      justNow: 'adesso',
-      minuteAgo: 'minuto fa',
-      minutesAgo: 'minuti fa',
-      hourAgo: 'ora fa',
-      hoursAgo: 'ore fa',
-      dayAgo: 'giorno fa',
-      daysAgo: 'giorni fa',
-      lastSavedAt: 'Ultimo salvataggio alle',
-      savingTooltip: 'Salvataggio in corso...',
-      savedTooltip: 'Tutte le modifiche salvate',
-      errorTooltip: 'Errore durante il salvataggio. Clicca per riprovare.',
-      unsavedChanges: 'Modifiche non salvate',
-    },
-    subToolbar: {
-      anonimize: 'Anonimizza i nomi di persona',
-      deAnonimize: 'De-anonimizza documento',
-      annotationSet: {
-        label: 'Set',
-        new: 'Nuovo set di annotazioni',
-      },
-      types: {
-        label: 'Tipi',
-      },
-    },
-    leftSidebar: {
-      actionsTooltips: {
-        select: 'Seleziona',
-        add: 'Aggiungi annotazione',
-        delete: 'Elimina annotazione',
-        clusters: 'Cluster entità',
-        filter: 'Filtra annotazioni',
-        settings: 'Impostazioni',
-        data: 'Mostra metadati',
-      },
-      clustersContent: {
-        alphabeticalOrder: 'Alfabetico',
-        mentionOrder: 'Numero di menzioni',
-        title: 'Cluster entità',
-        description: 'Visualizza i cluster delle entità con le loro menzioni',
-        mentions: '{n} menzioni',
-        edit: 'Modifica',
-      },
-      metadataContent: {
-        title: 'Metadati del documento',
-        description: 'Visualizza i metadati del documento',
-      },
-      addContent: {
-        title: 'Aggiungi annotazione',
-        description:
-          'Aggiungi una nuova annotazione selezionando uno span di testo',
-        addType: 'Aggiungi tipo',
-        loadTaxonomy: 'Carica tassonomia',
-        tooltipNotRecognized:
-          "Questo tipo non è riconosciuto automaticamente dall' algoritmo",
-      },
-    },
-    rightSidebar: {
-      title: 'Dettagli annotazione',
-      description: "Ispeziona i dettagli per l'annotazione selezionata.",
-      entityContext: 'Contesto entità',
-      typeHierarchy: 'Gerarchia tipi',
-      links: 'Link',
-      editBtn: 'Modifica',
-      emptyLinks: 'Questa annotazione non presenta alcun link.',
-    },
-    modals: {
-      addType: {
-        title: 'Aggiungi tipo entità',
-        description:
-          'Crea un nuovo tipo con cui annotare entità nei tuoi documenti.',
-        typeNameInput: 'Nome del nuovo tipo',
-        tagInput: 'Tag',
-        subClassOf: 'Sottoclasse di',
-        parentTypeInput: 'Tipo',
-        btnConfirm: 'Aggiungi',
-        btnCancel: 'Annulla',
-      },
-      addAnnotationSet: {
-        title: 'Crea un nuovo set di annotazioni',
-        description:
-          'Crea un nuovo set di annotazioni. Seleziona un preset vuoto, oppure parti da un set esistente',
-        nameInput: 'Nome set di annotazione',
-        presetInput: 'Preset',
-      },
-      editAnnotation: {
-        title: 'Modifica annotazione',
-        context: 'Contesto',
-        type: 'Tipo',
-        typeDescription:
-          "Modifica il tipo dell'entità selezionando tra quelli disponibili.",
-        links: 'Link',
-        linksDescription:
-          'Modifica i link selezionando il vero candidato fra le entità disponibili',
-        searchLink: 'Cerca link...',
-        addCandidate: {
-          btn: 'Aggiungi candidato',
-          title: 'Aggiungi nuovo candidato',
-          description:
-            'Aggiungi un nuovo candidato inserendo direttamente il link della risorsa, oppure compilando il form.',
-          add: 'Aggiungi',
-          candidateTitle: 'Titolo candidato',
-          candidateDescription: 'Descrizione candidato',
-          resourceLink: 'Link alla risorsa...',
-        },
-        btnConfirm: 'Conferma',
-        btnCancel: 'Annulla',
-      },
-    },
   },
   search: {
     facets: {
@@ -361,7 +278,19 @@ const t: Translation = {
     showMore: 'Mostra di più',
   },
   document: {
+    typeFilterAll: 'Tutti',
+    documentNotFound: 'Documento non trovato',
+    notAuthorized: 'Non autorizzato',
+    noLinks: 'Non ci sono collegamenti.',
+    clustersUpdated: 'Cluster aggiornati',
+    selectionOverlaps: 'La selezione si sovrappone a un\'annotazione esistente.',
+    swapClusters: 'Scambia i cluster',
+    candidateAdded: 'Candidato aggiunto',
+    resourceLinkPlaceholder: 'Link alla risorsa...',
+    typePlaceholder: 'Tipo',
+    deleteAnnotationSetConfirm: 'Stai per eliminare un insieme di annotazioni e tutte le sue annotazioni. Sei sicuro?',
     toolbar: {
+      logout: 'Esci',
       save: 'Salva',
       saving: 'Salvataggio...',
       saved: 'Salvato',
@@ -671,7 +600,7 @@ const t: Translation = {
         "Controlla la casualità. Valori più bassi rendono l'output più focalizzato e deterministico (0.0-2.0). Predefinito: 0.7",
       maxTokens: 'Token Massimi',
       maxTokensHelp:
-        'Lunghezza massima del testo generato (100-32768). Predefinito: 8192',
+        'Lunghezza massima del testo generato (100-131072). Predefinito: 8192',
       topP: 'Top P',
       topPHelp:
         'Soglia di campionamento del nucleo (0.0-1.0). Predefinito: 0.65',
@@ -681,6 +610,9 @@ const t: Translation = {
       frequencyPenalty: 'Penalità di Frequenza',
       frequencyPenaltyHelp:
         'Penalizza la ripetizione dei token (1.0-2.0). Valori più alti riducono la ripetizione. Predefinito: 1.15',
+      thinkingEffort: 'Livello di ragionamento',
+      thinkingEffortHelp:
+        'Quanto il modello ragiona prima di rispondere. Off disattiva il ragionamento. Predefinito: Medio',
       resetToDefaults: 'Ripristina Predefiniti',
     },
     test: {
@@ -854,6 +786,7 @@ const t: Translation = {
           'Confermi di voler unire le due entità seguenti? Questa azione è <strong>definitiva</strong>. Tutte le menzioni di {source} verranno trasferite a {destination}.',
         cancel: 'Annulla',
         confirm: 'Unisci',
+        merging: 'Unendo...',
       },
       toast: {
         successTitle: 'Unione completata con successo!',

@@ -1,0 +1,19 @@
+---
+title: Session and token refresh
+description: How the Keycloak access token is renewed without interrupting the page.
+---
+
+Signed-in users have a NextAuth session (JWT strategy) that holds the Keycloak access token. Pages pass that token to tRPC as `token` in each query's input. The token is short-lived, so it is renewed in the background while the user works.
+
+## How a refresh happens
+
+1. `AuthWatcher` in `frontend/pages/_app.tsx` reads the token's `exp` and calls NextAuth's `update()` 60 s before it expires (or halfway through, for very short tokens).
+2. The `jwt` callback in `frontend/pages/api/auth/[...nextauth].ts` renews the token with Keycloak once it is within **90 s** of expiry (`REFRESH_MARGIN_MS`). This margin must be larger than the client's 60 s. Otherwise the client's early request gets the old token back, and the token expires before the next refresh, so API calls fail with `jwt expired`.
+3. If Keycloak refuses the refresh, the session carries `error: 'RefreshAccessTokenError'` and `AuthWatcher` signs the user out.
+
+## Why the page does not reload
+
+Two things used to blank the page on every refresh:
+
+- **`status === 'loading'` during `update()`.** NextAuth reports `loading` while it fetches the renewed session, even though the old session is still there. Spinners are therefore shown only when there is no session yet: `status === 'loading' && !session`. Use this condition for any new loading gate.
+- **The token in query keys.** tRPC v9 uses `[path, input]` as the react-query key, so a new token made every query a new, empty one. The global `queryKeyHashFn` in `_app.tsx` hashes the key without `token` (`withoutToken`). Cached data survives the refresh, and the next fetch uses the new token. `invalidateQueries` and `setQueryData` keep working with or without `token` in the key.

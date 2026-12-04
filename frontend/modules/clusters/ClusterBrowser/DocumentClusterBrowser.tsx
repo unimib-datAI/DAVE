@@ -15,6 +15,7 @@ import useDocumentClusters from './useDocumentClusters';
 
 type DocumentClusterBrowserProps = {
   docsInfo: collectionDocInfo[];
+  docsLoading?: boolean;
   collectionId: string | undefined;
   isDrawerOpen: boolean;
   onDrawerChange: () => void;
@@ -23,6 +24,7 @@ type DocumentClusterBrowserProps = {
 
 export function DocumentClusterBrowser({
   docsInfo,
+  docsLoading,
   collectionId,
   isDrawerOpen,
   onDrawerChange,
@@ -64,10 +66,8 @@ export function DocumentClusterBrowser({
     for that specific entity
   */
 
-  const { documentData, taxonomy, annotations, clusters } = useDocumentClusters(
-    selectedDoc?.id,
-    collectionId
-  );
+  const { documentData, taxonomy, annotations, clusters, isLoading } =
+    useDocumentClusters(selectedDoc?.id, collectionId);
 
   // Group entities by type
   const clusterGroups: Record<string, Cluster[]> = groupBy(
@@ -164,12 +164,14 @@ export function DocumentClusterBrowser({
           selectedDocId={selectedDoc?.id}
           onDocumentSelection={handleDocumentSelection}
           docsInfo={docsInfo}
+          isLoading={docsLoading}
         />
         <EntityTypesList
           isEmpty={!selectedDoc?.id || Object.keys(clusterGroups).length === 0}
           emptyMessage={
             !selectedDoc?.id ? t('selectDocument') : t('noEntitiesFound')
           }
+          isLoading={isLoading}
           selectedType={selectedType}
           clustersByType={clusterGroups}
           onTypeSelection={handleTypeSelection}

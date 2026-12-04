@@ -1,0 +1,23 @@
+---
+title: Document view
+description: Showing, editing and saving a document's annotations.
+---
+
+## Text and scrolling
+
+`VirtualizedNER` (`frontend/components/NER`) renders only the blocks near the view.
+
+- Blocks are cut from the text alone (`lib/ner/core/chunk.ts`), so annotating never moves line breaks. Annotations are inline and wrap with the text.
+- To show an annotation, set the highlight (`useRevealAnnotation`): the view scrolls to it, correcting the position until it holds, since unrendered blocks have only estimated heights. It scrolls once per highlight, and not for annotations clicked in the document.
+
+## Annotating by hand
+
+In add mode, a selection can start and end anywhere in the document. Surrounding whitespace is dropped, blank selections are ignored and selections crossing an annotation are refused (`lib/ner/core/selection.ts`).
+
+Adding, editing or deleting an annotation keeps the type filter as the user set it; the type just used is switched on.
+
+## Unsaved changes
+
+The document state has a `dirty` flag (`frontend/modules/document/DocumentProvider`). The reducer sets it for the actions that change the document - adding, editing or deleting annotations, annotation sets or types (`DIRTYING_ACTIONS` in `reducer.ts`) - and clears it when a save succeeds (`markSaved`). The toolbar's save button and status indicator show it.
+
+There is no warning when leaving a document: navigating away, closing or reloading the tab discards unsaved changes.

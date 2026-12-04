@@ -48,17 +48,19 @@ const pulse = keyframes`
 
 const Tag = styled.span<{ color: string; highlight: boolean }>(
   ({ color, highlight }) => ({
-    display: 'inline-flex',
-    gap: '5px',
-    alignItems: 'center',
+    // Inline, so that a long annotation wraps with the text around it and keeps
+    // its line breaks; each line fragment gets its own border and padding
+    display: 'inline',
+    boxDecorationBreak: 'clone',
+    WebkitBoxDecorationBreak: 'clone',
     position: 'relative',
-    padding: '0px 5px',
+    padding: '1px 5px',
     borderRadius: '6px',
     background: color,
     color: darken(0.7, color),
     cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    lineHeight: 1.3,
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
     border: `1px solid ${darken(0.05, color)}`,
     ...(highlight && {
       background: darken(0.1, color),
@@ -77,6 +79,17 @@ const Tag = styled.span<{ color: string; highlight: boolean }>(
   })
 );
 
+// Type label, link icon and "x": kept together after the annotated text
+const TagControls = styled.span({
+  display: 'inline-flex',
+  gap: '5px',
+  alignItems: 'center',
+  marginLeft: '5px',
+  verticalAlign: 'middle',
+  whiteSpace: 'nowrap',
+  lineHeight: 1.3,
+});
+
 const TagLabel = styled.span<{ color: string }>(({ color }) => ({
   fontSize: '11px',
   fontWeight: 600,
@@ -90,7 +103,7 @@ const TagLabel = styled.span<{ color: string }>(({ color }) => ({
 }));
 
 const DeleteButton = styled.button({
-  display: 'flex',
+  display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
   border: 'none',
@@ -196,15 +209,14 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         types_set.add(ann.type);
         const types = Array.from(types_set);
 
-        // Map each type to its label
-        const typeLabels = types.map((t) => {
+        // Map each type to its label. Each type is listed once.
+        const shown = new Set<string>();
+        const typeLabels = types.flatMap((t) => {
           const node = getTaxonomyNode(t);
-          // If the node is the UNKNOWN node (Altro) but the original type isn't "UNKNOWN",
-          // show "Altro/originalType"
-          if (node.key === 'UNKNOWN' && t !== 'UNKNOWN') {
-            return `${node.label}/${t}`;
-          }
-          return node.label;
+          const label = node.label;
+          if (shown.has(label)) return [];
+          shown.add(label);
+          return [label];
         });
 
         const nMoreTypes = typeLabels.length - 1;
@@ -254,16 +266,18 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             onMouseEnter={handleOnTagEnter(annotation)}
             onMouseLeave={handleOnTagLeave(annotation)}
           >
-            {children}
-            <TagLabel color={color}>{getTypesText(annotation)}</TagLabel>
-            {/* Removed url icon/link display */}
-            {annotation.features.url &&
-              annotation.features.url.startsWith('https://') && <FiLink />}
-            {showAnnotationDelete && (
-              <DeleteButton onClick={(e) => handleOnTagDelete(annotation)(e)}>
-                <FiX />
-              </DeleteButton>
-            )}
+            <span data-text-start={start}>{children}</span>
+            <TagControls>
+              <TagLabel color={color}>{getTypesText(annotation)}</TagLabel>
+              {/* Removed url icon/link display */}
+              {annotation.features.url &&
+                annotation.features.url.startsWith('https://') && <FiLink />}
+              {showAnnotationDelete && (
+                <DeleteButton onClick={(e) => handleOnTagDelete(annotation)(e)}>
+                  <FiX />
+                </DeleteButton>
+              )}
+            </TagControls>
           </Tag>
         );
 

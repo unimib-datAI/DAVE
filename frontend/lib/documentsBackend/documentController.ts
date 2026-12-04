@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { DocumentModel } from '../db/models/Document';
 import { AnnotationSetModel, annotationSetDTO } from '../db/models/AnnotationSet';
 import { AnnotationModel, annotationDTO } from '../db/models/Annotation';
-import { decode } from './anonymization';
+import { decode, isAnonymizedAnnotation } from './anonymization';
 import { deleteElasticDocument } from '../elasticAdmin';
 import { CollectionController } from './collectionController';
 import { dbConnect } from '../db/connection';
@@ -144,10 +144,18 @@ export const DocumentController = {
     }
   },
 
-  updateClusters: async (docId: string, annSet: string, clusters: any) => {
+  updateClusters: async (
+    docId: string,
+    annSet: string,
+    clusters: any,
+    collectionId?: string
+  ) => {
     await dbConnect();
     try {
-      const query = { id: docId };
+      // Document ids are shared across collections: scope the write, or it
+      // may land on another collection's copy of the document.
+      const query: Record<string, any> = { id: docId };
+      if (collectionId) query.collectionId = collectionId;
       const update = {
         $set: {
           [`features.clusters.${annSet}`]: clusters,
@@ -159,10 +167,16 @@ export const DocumentController = {
     }
   },
 
-  updateDocumentFeatures: async (docId: string, features: any) => {
+  updateDocumentFeatures: async (
+    docId: string,
+    features: any,
+    collectionId?: string
+  ) => {
     await dbConnect();
     try {
-      const query = { id: docId };
+      // Same as updateClusters: only touch the copy in this collection.
+      const query: Record<string, any> = { id: docId };
+      if (collectionId) query.collectionId = collectionId;
       const update = { $set: { features } };
       return await DocumentModel.findOneAndUpdate(query, update, { new: true });
     } catch (error) {
@@ -446,7 +460,8 @@ export const DocumentController = {
       if (annset.name.startsWith('entities_consolidated')) {
         for (const annot of annset.annotations) {
           if (
-            ['persona', 'parte', 'controparte', 'luogo', 'altro'].includes(annot.type) &&
+            // only the entities the user chose to anonymize at upload
+            isAnonymizedAnnotation(annot, document.features) &&
             annot.start < document.preview.length
           ) {
             let end = 0;

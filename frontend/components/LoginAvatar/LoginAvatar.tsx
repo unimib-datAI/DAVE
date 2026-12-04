@@ -44,7 +44,7 @@ const LoginAvatar = () => {
     }
   };
 
-  if (status === 'loading') {
+  if (status === 'loading' && !data) {
     return (
       <Skeleton
         width={40}

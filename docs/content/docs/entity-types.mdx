@@ -1,0 +1,42 @@
+---
+title: Entity types
+description: How the document view shows entity types - exactly as the annotations name them, with no predefined taxonomy.
+---
+
+## No predefined types
+
+The document view shows **exactly the entity types its annotations carry**, under their own names: `PERSON`, `ORG`, `GPE`, `persona`... There is no built-in list of types, no renaming and no grouping. If a document contains both `PERSON` and `persona`, both are shown, because both are in the data.
+
+- `createTaxonomy` (`frontend/modules/document/DocumentProvider/utils.ts`) builds the taxonomy from the annotation sets: one top-level node per distinct type, labelled with the type itself. `baseTaxonomy` (`state.ts`) is empty and only kept so the pages that import it keep working.
+- Each type gets a color that **looks clearly different** from the others (`frontend/lib/typeColors.ts`). Colors are compared by perceived difference (distance in the OKLab color space, `colorDistance`), not by hue angle: many light pastel hues 20 degrees apart look alike. A type starts from its stable color (`stableTypeColor`, a pure function of the name) and, when that is too close to a color already in use (`MIN_COLOR_DISTANCE`), moves to the nearest candidate that is not: other hues, then other lightness levels.
+  - At upload, `pickTypeColor` gives each new type of a collection such a color and stores it in `config.typeColors`, where the user can change it.
+  - The document view (`applyTypeColors`) and the collection page use `assignTypeColors`: stored colors are kept as they are, every other type gets a distinct one, assigned in alphabetical order so the result does not depend on the order types are met.
+  - Collections colored before this change may still have near-identical stored colors; reset them on the collection page (types dialog) to get distinct ones.
+- `getNode` (`frontend/components/Tree/utils.ts`) never falls back to a generic "Other" type: a type with no node yet (e.g. one typed in by hand) is shown as itself, with its stable color.
+- The type filters (chips and toolbar select), the entity sidebar groups and the type tags all list types as named, one entry per distinct name.
+
+**Entity clusters** (left sidebar) are shown with the type of the annotations their mentions point to, the most frequent one (`selectDocumentClusters`). The type stored on a cluster is used only when no mention matches an annotation: in existing data it is often a translated name (`persona`, `organizzazione`, `numeric`...), written back by an older version of the document view that mapped cluster types and saved them. That mapping has been removed.
+
+The collection page, the query view and the cluster browsers use the same functions, so a type has the same name and color everywhere.
+
+Stored annotations are never rewritten.
+
+## Anonymization follows the user's choice
+
+The entity types to anonymize are the ones the user picks in the upload dialog (**Anonymize** → types dropdown), sent as `anonymizeTypes`. No selection means every type. There is no fixed list of type names anywhere:
+
+- `encode` (`frontend/lib/documentsBackend/anonymization.ts`) encrypts the annotations of the chosen types (each gets an `originalKey`) and the clusters whose type, or whose mentions' annotation types, were chosen. It records the choice on the document as `features.anonymizeTypes` (null = all), next to `features.anonymized`.
+- `isAnonymizedAnnotation(annotation, features)` answers "is this entity anonymized?" from that record: an `originalKey`, or an anonymized document whose chosen types include the annotation's type. Saving a document (`document.save` → `addAnnotationsToDocumentEs`) and the preview masking (`documentController.ts`) both use it.
+- `addAnnotationsToDocumentEs` (`lib/elasticAdmin.ts`) masks a mention's `display_name` only when its caller sets `anonymize: true` on it.
+
+Documents uploaded before `features.anonymizeTypes` existed are still handled through `originalKey`.
+
+## Facet filters on the search page
+
+Each entity type in the search page's filter panel (`modules/search/FacetFilter.tsx`) receives all its values and shows the first 20. The blue **Load More** button below the list reveals 20 more per click, and **Show less** goes back to 20. While you type in a type's search box, all matches are shown.
+
+## Entities page
+
+The page (`pages/collections/[id]/clusters.tsx`) lists the collection's documents only once the access token is there. The query cache leaves the token out of its keys (`pages/_app.tsx`), so every query that sends a token must be disabled until it has one: a request sent without it fails and is not repeated.
+
+Picking another collection in the toolbar while on the page opens that collection's entities page, with nothing selected. Loading states use HeroUI's default `Spinner`; its `spinner` variant did not animate here.

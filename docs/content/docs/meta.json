@@ -1,0 +1,14 @@
+{
+  "title": "DAVE",
+  "pages": [
+    "index",
+    "llm-settings",
+    "document-view",
+    "entity-types",
+    "retrieval",
+    "chat-modes",
+    "knowledge-services",
+    "session-refresh",
+    "uploads"
+  ]
+}

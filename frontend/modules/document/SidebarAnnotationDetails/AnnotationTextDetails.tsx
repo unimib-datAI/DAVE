@@ -1,11 +1,9 @@
 import { Flex, useText } from '@/components';
 import { EntityAnnotation } from '@/server/routers/document';
 import styled from '@emotion/styled';
-import { scrollEntityIntoView } from '../DocumentProvider/utils';
+import { useRevealAnnotation } from '../DocumentProvider/useRevealAnnotation';
 import EntityContext from './EntityContext';
 import TypesHierarchy from './TypesHierarchy';
-import { useAtom } from 'jotai';
-import { anonimizedNamesAtom } from '@/utils/atoms';
 
 type TextAnnotationDetails = {
   text: string;
@@ -28,6 +26,7 @@ const TextAnnotationDetailsContainer = styled.button({
 
 const TextAnnotationDetails = ({ text, annotation }: TextAnnotationDetails) => {
   const t = useText('document');
+  const revealAnnotation = useRevealAnnotation();
   const types_set = new Set(annotation.features.types || []);
   types_set.add(annotation.type);
   const types = Array.from(types_set);
@@ -38,7 +37,7 @@ const TextAnnotationDetails = ({ text, annotation }: TextAnnotationDetails) => {
         {t('rightSidebar.entityContext')}
       </strong>
       <TextAnnotationDetailsContainer
-        onClick={() => scrollEntityIntoView(annotation.id)}
+        onClick={() => revealAnnotation(annotation.id)}
       >
         <EntityContext text={text} annotation={annotation} />
       </TextAnnotationDetailsContainer>

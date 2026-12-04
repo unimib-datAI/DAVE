@@ -1,0 +1,33 @@
+---
+title: Document uploads
+description: How files picked in the upload dialog reach the server and get processed in the background.
+---
+
+The upload dialog (`frontend/components/UploadDocumentsModal/UploadDocumentsModal.tsx`) creates **background upload jobs**. The server processes them on its own: the browser only sends the file contents and then follows each job's progress (`hooks/upload/useUploadJobStream.ts`).
+
+## Destination collection
+
+Files go to the collection of the page the upload dialog was opened from, otherwise to the active collection. Without one, uploading shows an error and nothing is sent; `document.createUploadJob` also rejects an empty `collectionId`. Once the files have been sent, the destination becomes the active collection.
+
+## Submitting: one job, one raw request per file
+
+`submitUploadFiles` in `frontend/hooks/upload/useUploadJobs.ts` creates **one job per upload**:
+
+1. `document.createUploadJob` gets the names of **all** files (`fileNames`) and no contents. The job lists every file from the start.
+2. Each file is then posted, in order, to **`POST /api/upload/file?jobId=…&index=…&name=…`** (`frontend/pages/api/upload/file.ts`), with the `File` itself as the raw request body.
+
+File contents never go into a tRPC JSON body. To build one, the browser must turn the whole file into a JavaScript string, and Firefox fails at around 100–200 MB (`TRPCClientError: allocation size overflow`), even for a single file. With a raw body the browser streams the file from disk.
+
+Details:
+
+- The route authenticates with the NextAuth session cookie (the same identity as `createUploadJob`), checks that the job belongs to the user, and requires files in order (`index` must equal the number already received, otherwise 409).
+- Files over **450 MB** are refused: up front by the browser (`MAX_FILE_BYTES` in `useUploadJobs.ts`) and by the route (413). The server holds a file as one string, which must stay well under V8's limit of about 512 M characters.
+- The route returns `{ accepted: false }` when the job no longer takes files (cancelled, finished or timed out), and the browser stops sending. If a request fails, the browser cancels the job.
+- `middleware.ts` excludes `/api/upload/` (its `matcher`). Running the middleware would make Next buffer the body, capped at `experimental.proxyClientMaxBodySize` (150 MB).
+- `createUploadJob` still accepts inline `files` (for scripts and small uploads). They are fed to the job first.
+
+## Processing
+
+Jobs run inside the Next.js server process (`server/routers/document.ts`, `createUploadJob`), at most `UPLOAD_JOB_CONCURRENCY` at a time (default 2). Each job processes its files one after another, as they arrive (`UPLOAD_FILE_CONCURRENCY` currently has no effect); extra jobs wait as `pending`. A job can be cancelled between files.
+
+The job reads its files from an in-memory **feed** (`UploadFileFeed` in `frontend/lib/upload/feeds.ts`, keyed by job id and kept on `globalThis`, so the tRPC router and the upload route share it). Files are processed as soon as they arrive, while later ones are still being sent, and each file's content is dropped once it has been taken. File *i* is matched to the job's *i*-th file entry, so duplicate names do not collide. If no file arrives for 10 minutes (`UPLOAD_FEED_TIMEOUT_MS`: tab closed, network lost), the files still missing are marked failed with "The upload was interrupted before this file was sent". Cancelling a job also releases a feed that is waiting.

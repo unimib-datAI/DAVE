@@ -20,3 +20,11 @@ export default function handler(req: NextRequest) {
   // Authentication will be handled by getServerSideProps in protected pages
   return NextResponse.next();
 }
+
+// Every path except the raw file upload route: running the middleware makes
+// Next buffer the request body, capped at experimental.proxyClientMaxBodySize
+// (150 MB, next.config.js), and uploaded files can be larger. The middleware
+// has nothing to do for API routes anyway.
+export const config = {
+  matcher: ['/((?!api/upload/).*)'],
+};

@@ -103,6 +103,7 @@ const t: Translation = {
   collections: {
     backToCollections: 'Back to collections',
     collectionDocuments: 'Collection {name} documents',
+    backToCollection: 'Back to collection',
     untitled: 'untitled',
     tableHeaders: {
       id: 'Id',
@@ -150,7 +151,7 @@ const t: Translation = {
   chat: {
     initialMessage: 'Hi, how can i help you?',
     resources: 'Resources',
-    typeQuestionPlaceholder: 'Type your question here',
+    typeQuestionPlaceholder: 'Ask a question or search your documents...',
     thinking: 'Thinking',
     thinkingEffort: 'Thinking effort',
     thinkingEffortTooltip:
@@ -159,6 +160,36 @@ const t: Translation = {
     thinkingLow: 'Low',
     thinkingMedium: 'Medium',
     thinkingHigh: 'High',
+    thinkingTooltip:
+      'How much the model reasons before answering. Higher is slower but can be more accurate. Not used in agent and deep research modes.',
+    mode: 'Answer mode',
+    modeTooltip:
+      'Standard: one retrieval step, then the answer. Agent: several AI agents rewrite the question, retrieve from the documents, check the context and verify the citations; slower but more thorough. Tool agent: the AI decides itself what to search, grep or read in the documents, step by step, until it can answer; best with large models that support tool calling. Deep research: splits the question into sub-questions, searches the documents over several rounds and writes a long, cited report; takes minutes. Automatic: picks for each question between a quick answer (one search), Agent and Deep research.',
+    modeStandard: 'Standard RAG',
+    modeAgent: 'Agent mode',
+    modeDeep: 'Deep research',
+    modeAuto: 'Automatic',
+    modeTools: 'Tool agent',
+    sourcesPanelTitle: 'Sources',
+    passages: 'passages',
+    showSources: 'show',
+    closeSources: 'Close sources',
+    noSources: 'No sources for this question.',
+    emptyChatTitle: 'Ask about the documents',
+    emptyChatHint: 'This chat answers questions about the content of the documents in the archive: people, events, dates, clauses. It does not answer questions on how to use DAVE.',
+    reasoning: 'Reasoning',
+    modeHelpStandard: 'One search in the documents, then one answer. The fastest.',
+    modeHelpAuto: 'Chooses for each question: a quick single search for simple facts, the agents for harder questions, deep research for explicit report requests.',
+    modeHelpAgent: 'Several AI steps rewrite the question, search the documents, check that the context is enough and verify the citations. Slower, more thorough.',
+    modeHelpTools: 'The AI decides by itself what to search, find word for word or read in the documents, step by step, until it can answer. Best with large models.',
+    modeHelpDeep: 'Splits the question into sub-questions, searches over several rounds and writes a long report with citations. Takes minutes.',
+    reasoningHelp: 'How long the model reasons before answering. Higher is slower but can be more accurate.',
+    reasoningHelpAgent: 'Not used in this mode: each step of the agents sets its own.',
+    limitToDocument: 'Only this document',
+    limitToSearch: 'Only the documents shown',
+    limitHelpOff: 'Off: the answer can use the whole collection.',
+    limitHelpOnDocument: 'On: the answer uses only the document open on this page.',
+    limitHelpOnSearch: 'On: the answer uses only the documents in the current search results and filters.',
     send: 'Send',
     resetChat: 'Reset chat',
     predefinedQuestions: 'Predefined Questions',
@@ -191,7 +222,7 @@ const t: Translation = {
       'Forces RAG to be used even if regular retrieval would be sufficient.',
     useMultiAgentSystem: 'Use Multi-Agent System',
     useMultiAgentTooltip:
-      'Enable Multi-Agent System for enhanced responses using specialized AI agents (Researcher, Writer, Reviewer)',
+      'Enable Multi-Agent System for enhanced responses using several AI agents that rewrite the question, retrieve from the documents, check the context and verify the citations',
     systemPrompt: 'System prompt',
     systemPromptTooltip:
       'Here you can add your system prompt which determins the behaviour of the AI model.',
@@ -202,6 +233,10 @@ const t: Translation = {
     contextSources: 'Context sources:',
     relevantPassages: 'Relevant passages:',
     fullDocument: 'Full document',
+    hidePassages: 'Hide passages',
+    fullDocumentSections: 'Full document · {n} sections',
+    fullDocumentNote:
+      'The whole document was read; these are the sections the answer was written from.',
     searchingDocuments: 'Searching for relevant documents...',
     generating: 'Generating...',
     thankYouRating: 'Thank you for your rating',
@@ -219,124 +254,6 @@ const t: Translation = {
     devModeNotAllowed: 'Developer mode not available',
     devModeNotAllowedDescription:
       'You do not have permission to use developer mode.',
-  },
-  document: {
-    toolbar: {
-      logout: 'Logout',
-      save: 'Salva',
-      saving: 'Saving...',
-      saved: 'Saved',
-      retry: 'Retry',
-      saveError: 'Error',
-      lastSaved: 'Last saved:',
-      justNow: 'just now',
-      minuteAgo: 'minute ago',
-      minutesAgo: 'minutes ago',
-      hourAgo: 'hour ago',
-      hoursAgo: 'hours ago',
-      dayAgo: 'day ago',
-      daysAgo: 'days ago',
-      lastSavedAt: 'Last saved at',
-      savingTooltip: 'Saving your changes...',
-      savedTooltip: 'All changes saved',
-      errorTooltip: 'Failed to save changes. Click to retry.',
-      unsavedChanges: 'Unsaved changes',
-    },
-    subToolbar: {
-      anonimize: "Anonimize person's names",
-      deAnonimize: 'De-anonymize document',
-      annotationSet: {
-        label: 'Set',
-        new: 'New annotation set',
-      },
-      types: {
-        label: 'Tipi',
-      },
-    },
-    leftSidebar: {
-      actionsTooltips: {
-        select: 'Select',
-        add: 'Add annotation',
-        delete: 'Delete annotation',
-        filter: 'Filter annotation',
-        settings: 'Settings',
-        clusters: 'Entities clusters',
-        data: 'Show metadata',
-      },
-      clustersContent: {
-        alphabeticalOrder: 'Alphabetical',
-        mentionOrder: 'Number of mentions',
-        title: 'Entities Clusters',
-        description:
-          'Below are shown the entities clusters with their mentions',
-        mentions: '{n} mentions',
-        edit: 'Edit',
-      },
-      metadataContent: {
-        title: "Document's metadata",
-        description: 'Below are shown the document metadata',
-      },
-      addContent: {
-        title: 'Add annotation',
-        description: 'Add a new annotation by selecting a span of text',
-        addType: 'Add new type',
-        loadTaxonomy: 'Load taxonomy',
-        tooltipNotRecognized:
-          'This type is not automatically\nrecognized by the algorithm.',
-      },
-    },
-    rightSidebar: {
-      title: 'Annotation details',
-      description: 'Inspect the details for a selected annotation.',
-      entityContext: 'Enity context',
-      typeHierarchy: 'Type hierarchy',
-      links: 'Links',
-      editBtn: 'Edit',
-      emptyLinks: 'This annotation has not been linked to anything yet.',
-    },
-    modals: {
-      addType: {
-        title: 'Add entity type',
-        description:
-          'Create a new type to be used to annotate entities in your documents.',
-        typeNameInput: 'Name of new type',
-        tagInput: 'Tag',
-        subClassOf: 'Subclass of',
-        parentTypeInput: 'Type',
-        btnConfirm: 'Add',
-        btnCancel: 'Cancel',
-      },
-      addAnnotationSet: {
-        title: 'Create a new Annotation Set',
-        description:
-          'Create a new annotation set. Select an empty preset or an existing set of annotations as starting point:',
-        nameInput: 'Annotation Set name',
-        presetInput: 'Preset',
-      },
-      editAnnotation: {
-        title: 'Edit entity annotation',
-        context: 'Context',
-        type: 'Type',
-        typeDescription:
-          'Edit the type of the entity by selecting it among the available ones.',
-        links: 'Links',
-        linksDescription:
-          'Edit links by selecting the true candidate for the entity.',
-        searchLink: 'Search link...',
-        addCandidate: {
-          btn: 'Add candidate',
-          title: 'Add a new candidate',
-          description:
-            'Add a new candidate by either inserting a link to a resource or by manually filling in the form below.',
-          add: 'Aggiungi',
-          candidateTitle: 'Candidate title',
-          candidateDescription: 'Candidate description',
-          resourceLink: 'Resource link...',
-        },
-        btnConfirm: 'Confirm',
-        btnCancel: 'Cancel',
-      },
-    },
   },
   search: {
     facets: {
@@ -359,7 +276,19 @@ const t: Translation = {
     showMore: 'Show more',
   },
   document: {
+    typeFilterAll: 'All',
+    documentNotFound: 'Document not found',
+    notAuthorized: 'Not authorized',
+    noLinks: 'There are no links.',
+    clustersUpdated: 'Clusters updated',
+    selectionOverlaps: 'The selection overlaps an existing annotation.',
+    swapClusters: 'Swap clusters',
+    candidateAdded: 'Candidate added',
+    resourceLinkPlaceholder: 'Resource link...',
+    typePlaceholder: 'Type',
+    deleteAnnotationSetConfirm: 'You are about to delete an annotation set and all of its annotations. Are you sure?',
     toolbar: {
+      logout: 'Logout',
       save: 'Save',
       saving: 'Saving...',
       saved: 'Saved',
@@ -668,7 +597,7 @@ const t: Translation = {
         'Controls randomness. Lower values make output more focused and deterministic (0.0-2.0). Default: 0.7',
       maxTokens: 'Max Tokens',
       maxTokensHelp:
-        'Maximum length of generated text (100-32768). Default: 8192',
+        'Maximum length of generated text (100-131072). Default: 8192',
       topP: 'Top P',
       topPHelp: 'Nucleus sampling threshold (0.0-1.0). Default: 0.65',
       topK: 'Top K',
@@ -676,6 +605,9 @@ const t: Translation = {
       frequencyPenalty: 'Frequency Penalty',
       frequencyPenaltyHelp:
         'Penalizes token repetition (1.0-2.0). Higher values reduce repetition. Default: 1.15',
+      thinkingEffort: 'Thinking effort',
+      thinkingEffortHelp:
+        'How much the model reasons before answering. Off disables thinking. Default: Medium',
       resetToDefaults: 'Reset to Defaults',
     },
     test: {
@@ -850,6 +782,7 @@ const t: Translation = {
           'Do you confirm that you want to merge the following clusters? This action is <strong>permanent</strong>. All mentions of {source} will be transferred to {destination}.',
         cancel: 'Cancel',
         confirm: 'Merge',
+        merging: 'Merging...',
       },
       toast: {
         successTitle: 'Merge successful!',

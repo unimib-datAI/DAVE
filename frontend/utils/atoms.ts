@@ -2,7 +2,6 @@ import { FacetedQueryHit } from '@/server/routers/search';
 import { atom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 
-export const anonimizedNamesAtom = atom<boolean>(true);
 export const globalAnonymizationAtom = atomWithStorage<boolean>(
   'globalAnonymization',
   true

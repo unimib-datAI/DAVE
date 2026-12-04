@@ -174,9 +174,9 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   const t = useText('uploadModal');
   const [isOpen, setIsOpen] = useAtom(uploadModalOpenAtom);
   const { data: session, status } = useSession();
-  const { jobs, submitUploadJob, dismissJob, cancelJob, isSubmitting } =
+  const { jobs, submitUploadFiles, dismissJob, cancelJob, isSubmitting } =
     useUploadJobs();
-  const [activeCollection] = useAtom(activeCollectionAtom);
+  const [activeCollection, setActiveCollection] = useAtom(activeCollectionAtom);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [activeTab, setActiveTab] = useState<'json' | 'txt'>('json');
@@ -199,6 +199,16 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   // When auth is disabled, pass an empty string token to satisfy backend schema validation.
   const tokenForApi = token ?? '';
   const refreshTokenForApi = refreshToken ?? '';
+
+  // Once files are sent, the collection they went to becomes the active one.
+  const { data: collections = [] } = useQuery(
+    ['collection.getAll', { token }],
+    { enabled: isOpen && (authDisabled || !!token) }
+  );
+  const selectCollection = (id: string) => {
+    const destination = collections.find((c: { id: string }) => c.id === id);
+    if (destination) setActiveCollection(destination as any);
+  };
 
   // Fetch configurations
   const { data: configurations = [], isLoading: configurationsLoading } =
@@ -311,14 +321,9 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     }
 
     try {
-      const files = await Promise.all(
-        selectedFiles.map(async (file) => ({
-          fileName: file.name,
-          content: await file.text(),
-        }))
-      );
-
-      await submitUploadJob({
+      // One job; contents sent in size-bounded requests, see submitUploadFiles.
+      const files = selectedFiles;
+      await submitUploadFiles({
         collectionId: collectionId || activeCollection.id,
         uploadType: 'json',
         files,
@@ -327,6 +332,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
         toAnonymize,
         anonymizeTypes: anonymizeTypes.length > 0 ? anonymizeTypes : undefined,
       });
+      selectCollection(collectionId || activeCollection.id);
 
       message.success(
         `Upload started in the background (${files.length} file${
@@ -345,16 +351,17 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   const handleUploadTXT = async () => {
     if (selectedFiles.length === 0) return;
 
-    try {
-      const files = await Promise.all(
-        selectedFiles.map(async (file) => ({
-          fileName: file.name,
-          content: await file.text(),
-        }))
-      );
+    const destinationId = collectionId || activeCollection?.id;
+    if (!destinationId) {
+      message.error('No active collection to upload the documents to');
+      return;
+    }
 
-      await submitUploadJob({
-        collectionId: collectionId || activeCollection?.id || '',
+    try {
+      // One job; contents sent in size-bounded requests, see submitUploadFiles.
+      const files = selectedFiles;
+      await submitUploadFiles({
+        collectionId: destinationId,
         uploadType: 'txt',
         files,
         token: tokenForApi,
@@ -363,6 +370,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
         toAnonymize,
         anonymizeTypes: anonymizeTypes.length > 0 ? anonymizeTypes : undefined,
       });
+      selectCollection(destinationId);
 
       message.success(
         `Upload started in the background (${files.length} file${
@@ -516,7 +524,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
                     {selectedFiles.length === 0 && (
                         <>
                           <FileInputLabel
-                            htmlFor="json-file-upload"
+                            htmlFor="upload-file-input"
                             isDragOver={isDragOver && activeTab === 'json'}
                             onDragOver={handleDragOver}
                             onDragLeave={handleDragLeave}

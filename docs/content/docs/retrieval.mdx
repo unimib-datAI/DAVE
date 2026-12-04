@@ -1,0 +1,116 @@
+---
+title: RAG retrieval
+description: How the chat, the agents and the RAG benchmark find the chunks a question is answered from, and the settings that tune it.
+---
+
+Every RAG path goes through `search()` in `frontend/lib/vectorSearch.ts`. That includes the chat, the multi-agent and deep-research modes (through `searchArchive` in `lib/agentCore.ts`), tRPC `search.mostSimilarDocuments` (which the benchmark uses) and `POST /api/chroma/collection/[collectionName]/query`. qavectorizer only computes embeddings and reranker scores (`lib/embedClient.ts`).
+
+## Indexing: chunks and their positions
+
+`indexDocument` in `lib/documentIndexer.ts` splits `text_deanonymized` with LangChain's `RecursiveCharacterTextSplitter` (`RAG_CHUNK_SIZE` characters, `RAG_CHUNK_OVERLAP` overlap). Each chunk is embedded together with the document title, since a chunk rarely names its document. It is stored under `chunks.vectors` with:
+
+| Field | What it is |
+|---|---|
+| `predicted_value` | embedding (`SENTENCE_TRANSFORMER_EMBEDDING_MODEL`, 768 dims) |
+| `text` / `text_anonymized` | the chunk, de-anonymized / anonymized |
+| `chunk_index` | position in the document's chunk list |
+| `start`, `end` | character offsets of the chunk in `text_deanonymized` (`locateChunks` in `lib/chunkSpans.ts`) |
+
+`chunk_index`, `start` and `end` are recent additions. Chunks indexed before them have no offsets, so the expansion step below skips them. Re-upload or reindex a collection to get them.
+
+Chunking settings only apply to documents indexed afterwards.
+
+## Search pipeline
+
+1. **Embed the query** with the main model.
+2. **Two Elasticsearch searches** over the collection: a kNN search on the chunk embeddings and a BM25 search (`multi_match` over the chunk text and its Italian/English stemmed sub-fields, plus a `name_text` title match boosted by `RAG_NAME_BOOST`). Both return up to 30 documents with their best chunks.
+3. **Weighted Reciprocal Rank Fusion** of the two chunk rankings (`RAG_RRF_K`, `RAG_RRF_DENSE_WEIGHT`, `RAG_RRF_FULLTEXT_WEIGHT`).
+4. **Document-scoped pass**, if the query names a document. "Consider the X Agreement between A and B; what is the governing law?" mostly matches chunks that repeat the parties' names. So when one document's title match is at least `RAG_DOC_SCOPE_MIN_RATIO` times the next one's, that document is searched again on its own (dense + BM25). This second search uses the query with the title's words removed (`stripTitleTerms`), and its ranking joins the RRF as a third list. Disable it with `RAG_DOC_SCOPE_PASS=false`.
+   - **When no title stands out** (`findNamedDocument`): file names often don't carry the names a user writes. The CUAD contract asked about as "the Cooperation Agreement between HPIL ENERGYTECH Inc. and GINARES GROUP AG" is titled "HPILHOLDING_01_07_2015-EX-99.1-COOPERATION AGREEMENT". So the query is also run as a BM25 search over whole documents (`text_deanonymized`, `text` and the title), and the top document counts as named when its score is at least `RAG_DOC_SCOPE_MIN_RATIO` times the runner-up's. Rare names ("HPIL", "GINARES") decide this; question words shared by many documents don't.
+   - When the whole reference doesn't stand out either - its generic words ("Outsourcing Agreement", "Services") also match other contracts of the same type, and none of its single words is rare ("Virtual", "Brokers" are each in 10-20% of a contract collection) - two more checks decide, in order: the same search with only the reference's rare words, then `standOutByNames`: one point per name of the reference (`namePhrases` in `lib/chunkSpans.ts`: runs of capitalized words such as "Brokers National Life Assurance Company", or words like "TAT-14") found as a phrase in the document; the best needs at least two names and `RAG_DOC_SCOPE_MIN_RATIO` times the next document's count. Copies of the same document id (one per collection, when no collection is given) count once in every check.
+   - The in-document search then drops the query's rare words too: those found in at most `RAG_DOC_SCOPE_RARE_DF` of the collection's documents (one count request per word, sent in one `msearch`). Disable this fallback with `RAG_DOC_LEVEL_PASS=false`. It finds nothing on indexes whose full texts are encrypted.
+5. **Rerank**: the best `RAG_RERANK_POOL` fused chunks, each prefixed with its document title, are scored by the cross-encoder (`RERANKER_MODEL` in qavectorizer, `POST /rerank`). Without a reranker the fused order is kept.
+6. **Gather** the best `topK` chunks (`RAG_TOP_K` by default), at most `RAG_MAX_CHUNKS_PER_DOC` per document.
+7. **Expand and merge** (`expandChunks`): every kept chunk that has offsets is widened by `RAG_NEIGHBOR_CHARS` characters on each side, cut at sentence boundaries. Chunks of the same document that then overlap or touch are merged into one passage, in document order. That keeps the sentence after a matching chunk, which often holds the answer, and drops the text repeated between overlapping chunks. A single-document search (one `filterIds`) only merges and doesn't widen.
+   - When the document's anonymized text differs from the de-anonymized one, the offsets don't apply to it. In that case the merged passage's `text_anonymized` is the original chunks' anonymized texts joined, never de-anonymized text.
+8. **Attribution embeddings**: every returned chunk gets a `text_emb` from `all-MiniLM-L6-v2`.
+
+A query containing "riassumi" or "estrai" returns whole documents instead, when they fit in 18,000 tokens.
+
+## Sub-query decomposition
+
+A question that compares or links several documents ("did the Yardbarker article on X and the Sporting News article on Y …?") retrieves badly as a single search, because the best match for one side takes every slot. `searchDecomposed` in `lib/queryDecomposer.ts` asks the configured LLM (`getLlmConfig`) for up to 3 self-contained sub-queries. It runs the question and each sub-query through `search()`, then fills the `topK` slots taking each query's next best chunk in turn. Duplicates, and chunks already inside a taken passage of the same document, are skipped. When the LLM returns no sub-queries or is unavailable, it is a plain search.
+
+Enable it per request with `decompose: true` on `search.mostSimilarDocuments` or on the `/api/chroma/.../query` body. In the RAG benchmark, use the "Split multi-document questions into sub-queries" checkbox under Setup → DAVE Retrieval. It costs one extra LLM call per query.
+
+In plain search it is opt-in. In multi-agent mode it always runs, and the LLM decides whether to split; see **Sub-queries in agent mode** below.
+
+## Agent mode: from retrieved chunks to the answer
+
+Multi-agent mode (`lib/multiAgent.ts`) runs several rewritten queries through `searchArchive` and fuses them with `reciprocalRankFusion` (`lib/agentCore.ts`). Before answering, it narrows the context:
+
+0. **Sub-queries in agent mode.** The `QueryDecomposer` step calls `decomposeQuery` (`lib/queryDecomposer.ts`) with the agent's own LLM, in parallel with the Query Rewriter and the Orchestrator, so it adds no latency. The LLM returns up to 3 self-contained sub-queries when the question needs several documents or separate facts (a comparison, "both", several sources or dates), and none for a single-fact question; it is skipped for whole-document requests. In the first retrieval round the `SubQueryRetriever` step searches each sub-query on its own, with the strategy's methods (dense, full-text, or both fused), alongside the main retrieval. Each sub-query's list is fused into the results with RRF. Then, after every other fusion, `promoteSubQueryHits` (`lib/agentUtils.ts`) moves the 2 best documents of each sub-query to the top, one sub-query at a time in turn. The Rewriter's paraphrases tend to all match one side of a comparison, so RRF ranks that side first, and the other side's documents ended up past the context limits. A failed sub-query search is logged and ignored. The cost is one extra LLM call per question.
+1. **Single-document check** (`DocumentScope`, `lib/documentScope.ts`). When the Query Analyzer finds a `documentReference`, this agent runs before any search. It looks the document up (`findNamedDocument`: first a document titled exactly as the reference, ignoring punctuation, "vs" and words such as "document" around it (`lib/documentTitles.ts`), which separates names like *US v Nichols* and *US v Nichols_2*; otherwise a text search, where one document must clearly stand out), then makes one short LLM call with the question, the recent conversation and the candidate's title and first `AGENT_DOCUMENT_SCOPE_OPENING_CHARS` characters. The call answers two questions: does the user want information from **this document only**, and is the candidate **the document they mean**?
+   - **Single document, right candidate**: the pipeline's document filter becomes that document. Every search stays inside it: the early retrieval, the rewritten queries, sub-queries, entities, gap queries and the named-document search. The legal assistant and the external knowledge services are skipped, and the Answer Generator is told the context comes from that document alone. Questions like "what is the governing law of the X agreement?" no longer pick up similar clauses from other contracts.
+   - **Not single-document** ("which other contracts have the same governing law as the X agreement?", a comparison, the document as an example): the pipeline runs as before.
+   - **Unclear which document**: no document stands out, but two or more titles contain every word of the reference ("Nichols") and the question wants a single one. Nothing is searched: the agent replies with the list of titles (up to 10) and asks which one is meant. The next message is then analysed with that conversation. Descriptions by content that no title spells out search the collection as before.
+   - **Wrong candidate**: the named-document search is skipped, so another document's chunks don't lead the context.
+   - The check is skipped (no LLM call) when no document is named, when the chat is already limited to one document, or when `AGENT_DOCUMENT_SCOPE=false`. If the lookup or the call fails, or the answer can't be read, nothing changes.
+2. **Named-document retrieval.** The Query Analyzer also returns `documentReference` (the one document the question names or describes, as written) and `informationNeed` (what to find in it, without the name: "governing law"). When a reference is given, the `DocumentRetriever` step finds the document with `findNamedDocument` and searches it for the information need alone (single-document search). The question's wording is often not the document's ("minimum commitment" for a "Guaranteed Fee" clause, "shareholder meeting" for "Stockholder Approval"), so the analyzer also returns `needVariants`: 2-4 rewordings in the terms such a document uses (clause headings, defined terms, synonyms). The need and its variants are searched together, up to 5 queries, in the same LLM call as the rest of the analysis. Its chunks are fused into the results like the entity retriever's. This runs alongside the early retrieval and does nothing when the question names no document or the chat is already limited to one document.
+3. **Merging overlapping chunks.** Different queries return differently widened spans of the same passage. `mergeDocumentChunks` uses each chunk's offsets to drop spans contained in another and join overlapping ones (`mergeOverlappingChunks` in `lib/chunkSpans.ts`), so the context doesn't repeat text. Without offsets, a chunk whose text sits inside another is dropped. Merged chunks get the usual `<docId>_<sha256(text)>` id. When the document is anonymized, the merged `text_anonymized` is the parts' own anonymized texts joined, never de-anonymized text.
+4. **Context Selector.** When the context is 4,000 characters or more, an LLM call picks the chunks to keep. It sees them grouped by document name, each as a question-focused excerpt (`previewForQuery`): the opening plus the sentences sharing the most words with the question, up to `AGENT_SELECTOR_PREVIEW_CHARS`. Chunks that don't fit in the listing (`AGENT_SELECTOR_LISTING_CHARS`) can't be judged, so they are kept. Every kept chunk goes to the answer, up to `AGENT_SELECTED_CONTEXT_CHARS`. Sections of documents read whole (next step) are always kept; the selector only judges the retrieved chunks.
+5. **Whole documents** (`FullDocumentReader`, `lib/fullDocuments.ts`). Some questions can't be answered from excerpts: a summary, an exhaustive list from a document, or whether a document contains something at all (an absence can't be told from three fragments). Two checks decide when to read documents whole, both on LLM calls the agent already makes:
+   - the Query Analyzer returns `documentScope`: `whole_document` for those kinds of question, otherwise `passages`;
+   - the coverage check sees every retrieved document (numbered, with a few question-focused excerpts) and may list in `fullDocuments` the ones that must be read whole, even for a `passages` question.
+
+   The documents read are, in order: the document the question names (step 2) when the scope is `whole_document`, those the coverage check listed, and otherwise (a `whole_document` question, or the `summary` strategy) the best retrieved document. At most `AGENT_FULL_DOCS_MAX`, `AGENT_FULL_DOCS_TOTAL_CHARS` characters in all. Each document's full text (`fetchDocTexts`) is split into numbered sections of about `AGENT_FULL_DOC_SECTION_CHARS` characters, cut at paragraph or sentence breaks, which replace its retrieved chunks and keep citations working:
+   - **it fits** (`AGENT_FULL_DOC_CHARS`): every section goes in, with no LLM call;
+   - **it is longer**: it is read in windows of `AGENT_FULL_DOC_WINDOW_CHARS` characters, `AGENT_FULL_DOC_CONCURRENCY` LLM calls at a time, each returning the numbers of the window's sections relevant to the question. The chosen sections are kept verbatim, in document order, up to `AGENT_FULL_DOC_CHARS`; sections holding retrieved chunks go first and are kept when a window's call fails.
+
+   The documents move to the top of the context, marked `complete="true"`, and the chunk selection is redone once. A document that can't be fetched keeps its retrieved chunks. For an anonymized document, a section's `text_anonymized` is cut from the anonymized text at the same relative position, never from the de-anonymized one. The `summary` strategy used to pass `forceRag` to `search()`, which disabled its full-document mode, so it returned plain chunks; it now retrieves chunks to find the documents and always reads them whole.
+
+   In the chat's context sources (`SourceCard` in `modules/search/Message.tsx`), a document with `full_docs` is labelled *Full document · n sections* instead of *n relevant passages*, and expanding it shows those sections, so the text the answer was written from can be checked. (It used to show only the words "Full document".)
+6. **Answer Generator.** It leads with the shortest answer of the type the Query Analyzer classified (`answerType`: a date, a name, yes/no, a clause...; see [Chat modes](./chat-modes#answer-type-conditioning)), and the Answer Evaluator doesn't ask for longer answers to single-fact questions. The evaluator judges the draft against the same context the generator wrote it from; with only the first 3,000 characters it took facts found further down (such as most dates of a document) for invented, and the rewrite removed them. It is told that, when the question names a document (a contract and its parties, an article), it must answer from that document's chunks and ignore similar clauses of other documents. Only from a `complete="true"` block may it conclude that a document lacks something; from excerpts it says the information was not found in them.
+
+7. **Citations.** The generator is asked to cite every chunk supporting a statement (`[2][5]`), including the one holding the clause or sentence it paraphrases. The citation check (`verifyCitations` in `lib/agentCore.ts`) judges each `[n]` against the part of the chunk that matches the sentence (`previewForQuery`, 800 characters), not its first 400 characters: with passages of 1-3k characters the support was often further down, and valid citations were removed.
+
+Document ids go into the sentinel exactly as stored (`buildContextSentinel` in `lib/agentCore.ts`): they are hex hashes, and the source links of the chat open `/documents/<id>` with them.
+
+The DAVE_CTX sentinel also carries `answerChunks`: the numbers of the chunks in the context the answer was written from. The RAG benchmark scores context recall on those and the other metrics on the cited chunks.
+Without a selection, the context is cut at `AGENT_ANSWER_CONTEXT_CHARS`.
+
+The earlier limits (300-character previews without document names, a 12,000-character listing and an 8,000-character answer context) were sized for 500-character chunks. With widened passages they dropped the chunk holding the answer: a LegalBench governing-law question was answered with another contract's clause.
+
+## Settings
+
+Set them in `.env`. `docker-compose.yml` and `docker-compose-dev.yml` pass them to the frontend container with these defaults.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `RAG_TOP_K` | 10 | chunks returned when the caller gives no `topK` (max 50) |
+| `RAG_MAX_CHUNKS_PER_DOC` | 5 | chunks per document |
+| `RAG_RRF_K` | 60 | RRF constant |
+| `RAG_RRF_DENSE_WEIGHT` / `RAG_RRF_FULLTEXT_WEIGHT` | 1 / 1 | weight of each ranking in the fusion |
+| `RAG_RERANK_POOL` | 50 | fused chunks sent to the reranker (0 = no reranking) |
+| `RAG_NAME_BOOST` | 2 | boost of a query match on the document title |
+| `RAG_DOC_SCOPE_PASS` | true | document-scoped second search for queries that name a document |
+| `RAG_DOC_SCOPE_MIN_RATIO` | 1.5 | how much the best title (or whole-document) match must beat the runner-up |
+| `RAG_DOC_LEVEL_PASS` | true | when no title stands out, find the named document by a whole-document BM25 search |
+| `RAG_DOC_SCOPE_RARE_DF` | 0.02 | share of the collection's documents a query word may appear in and still count as naming the document (removed before the in-document search) |
+| `RAG_NEIGHBOR_CHARS` | 400 | characters of surrounding text added on each side of a chunk (0 = merge only) |
+| `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | 1000 / 150 | chunking of newly indexed documents |
+| `AGENT_ANSWER_CONTEXT_CHARS` | 30000 | agent mode: answer context without a chunk selection |
+| `AGENT_SELECTED_CONTEXT_CHARS` | 60000 | agent mode: safety limit on the chunks the Context Selector kept |
+| `AGENT_SELECTOR_PREVIEW_CHARS` / `AGENT_SELECTOR_LISTING_CHARS` | 800 / 40000 | agent mode: what the Context Selector sees per chunk / in total |
+| `AGENT_DOCUMENT_SCOPE` | true | agent mode: single-document check for questions that name a document (`false` disables it) |
+| `AGENT_DOCUMENT_SCOPE_OPENING_CHARS` | 1500 | agent mode: opening of the candidate document shown to the single-document check |
+| `AGENT_FULL_DOCS_MAX` | 3 | agent mode: documents read whole per question |
+| `AGENT_FULL_DOCS_TOTAL_CHARS` | 120000 | agent mode: text of whole documents in all (added to the answer context) |
+| `AGENT_FULL_DOC_CHARS` | 60000 | agent mode: largest document put in whole; a longer one keeps only its relevant sections, up to this |
+| `AGENT_FULL_DOC_SECTION_CHARS` / `AGENT_FULL_DOC_WINDOW_CHARS` | 3000 / 24000 | agent mode: section size, and text per LLM call when reading a long document |
+| `AGENT_FULL_DOC_CONCURRENCY` | 4 | agent mode: parallel LLM calls when reading a long document |
+| `RERANKER_MODEL` (qavectorizer) | `BAAI/bge-reranker-v2-m3` in `.env.sample` | multilingual cross-encoder; empty disables reranking |
+
+## Tests
+
+`lib/tests/chunkSpans.unit.ts` covers the text helpers (chunk offsets, title stripping, widening, span merging, merging overlapping retrieved chunks, question-focused previews, the rare-word split used by the whole-document lookup). `lib/tests/documentScope.unit.ts` covers the single-document check's decision and parsing. `lib/tests/fullDocuments.unit.ts` covers the whole-document reader (sections, windows, budget, failed windows, anonymized text). Run them with `npm run test:unit` in `frontend/`.
