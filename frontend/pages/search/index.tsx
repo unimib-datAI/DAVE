@@ -452,7 +452,7 @@ const Search = () => {
       {/* the screen below the toolbar, which the layout already leaves room
           for: h-screen pushed the bottom of both columns off the screen */}
       <div className="flex flex-col h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
-        <div className="flex flex-col py-6 mt-16 px-24">
+        <div className="flex flex-col py-6 mt-16 pl-24 pr-[max(1rem,calc(6rem-var(--chat-width,0px)))]">
           <form
             id="search-form"
             onSubmit={onSubmit(handleSubmit)}
@@ -471,7 +471,8 @@ const Search = () => {
         <motion.div
           id="search-main"
           style={{ ...(isFetching && { pointerEvents: 'none' }) }}
-          className="flex relative px-24 flex-1 overflow-hidden"
+          // the wide right margin gives way to the docked chat panel
+          className="flex relative pl-24 pr-[max(1rem,calc(6rem-var(--chat-width,0px)))] flex-1 overflow-hidden"
           variants={variants}
           animate={isFetching ? 'isFetching' : 'isNotFetching'}
           transition={{ duration: 0.5 }}
@@ -506,7 +507,7 @@ const Search = () => {
             ref={setResultsScrollEl}
             // no top padding: the sticky header below would stop that far from
             // the top, with the cards showing through the gap
-            className="flex-grow flex flex-col gap-4 px-6 pb-6 overflow-y-auto overscroll-contain h-full"
+            className="flex-grow flex flex-col gap-4 pl-6 pr-2 pb-6 overflow-y-auto overscroll-contain h-full"
             style={{ zIndex: 5 }}
           >
             {/* top-0, not top-16: this header sticks relative to the

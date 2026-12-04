@@ -33,6 +33,8 @@ Documents uploaded before `features.anonymizeTypes` existed are still handled th
 
 ## Facet filters on the search page
 
+The result count and filter chips stay fixed at the top of the results column while the cards scroll beneath them. The column has no top padding, so no cards show above that header. The page's right margin shrinks from 6rem to 1rem while the docked chat panel is open (`--chat-width`), leaving more room for the cards.
+
 While any facet filter is active, **Clear all filters** appears at the top of the filter panel (`modules/search/Facets.tsx`) and after the filter chips above the result cards. It unchecks every facet and removes facet parameters from the URL; the search text is kept. The handler is `clearAllFilters` in `pages/search/index.tsx`.
 
 Each entity type in the search page's filter panel (`modules/search/FacetFilter.tsx`) receives all its values and shows the first 20. The blue **Load More** button below the list reveals 20 more per click, and **Show less** goes back to 20. While you type in a type's search box, all matches are shown.
