@@ -38,3 +38,5 @@ Each entity type in the search page's filter panel (`modules/search/FacetFilter.
 ## Entities page
 
 The page (`pages/collections/[id]/clusters.tsx`) lists the collection's documents only once the access token is there. The query cache leaves the token out of its keys (`pages/_app.tsx`), so every query that sends a token must be disabled until it has one: a request sent without it fails and is not repeated.
+
+Picking another collection in the toolbar while on the page opens that collection's entities page, with nothing selected. Loading states use HeroUI's default `Spinner`; its `spinner` variant did not animate here.

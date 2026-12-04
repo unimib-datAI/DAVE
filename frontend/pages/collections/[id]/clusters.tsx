@@ -3,7 +3,7 @@ import { GetServerSideProps, NextPage } from 'next';
 import { useQuery } from '@/utils/trpc';
 import { useSession, getSession } from 'next-auth/react';
 import styled from '@emotion/styled';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { useAtom } from 'jotai';
@@ -60,6 +60,19 @@ const ClustersPage: NextPage = () => {
     typeof router.query.id === 'string' ? router.query.id : activeCollection?.id;
   const { data: session } = useSession();
 
+  // Picking another collection in the toolbar opens its entities page. Only a
+  // change counts: opening the URL of a collection other than the selected one
+  // must keep showing the URL's.
+  const selectedId = activeCollection?.id;
+  const previousSelectedId = useRef(selectedId);
+  useEffect(() => {
+    const previous = previousSelectedId.current;
+    previousSelectedId.current = selectedId;
+    if (previous && selectedId && selectedId !== previous) {
+      router.replace(`/collections/${selectedId}/clusters`);
+    }
+  }, [selectedId]);
+
   // Use this to open the merge drawer
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
@@ -78,10 +91,10 @@ const ClustersPage: NextPage = () => {
   // restored would fail and never be repeated.
   const token = (session as any)?.accessToken as string | undefined;
   const authDisabled = process.env.NEXT_PUBLIC_USE_AUTH === 'false';
-  const { data: docsInfo } = useQuery(
+  const { data: docsInfo, isLoading: docsLoading } = useQuery(
     ['collection.getCollectionInfo', { id: collectionId ?? '', token }],
     { enabled: !!collectionId && (authDisabled || !!token) }
-  ) as { data: collectionDocInfo[] };
+  ) as { data: collectionDocInfo[]; isLoading: boolean };
 
   return (
     <ToolbarLayout
@@ -103,6 +116,9 @@ const ClustersPage: NextPage = () => {
       <PageContainer>
         {selectedMode === Mode.document && (
           <DocumentClusterBrowser
+            // nothing selected carries over to another collection
+            key={collectionId}
+            docsLoading={docsLoading}
             docsInfo={docsInfo}
             collectionId={collectionId}
             isDrawerOpen={isOpen}

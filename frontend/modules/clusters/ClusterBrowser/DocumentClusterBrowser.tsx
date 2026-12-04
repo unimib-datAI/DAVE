@@ -15,6 +15,7 @@ import useDocumentClusters from './useDocumentClusters';
 
 type DocumentClusterBrowserProps = {
   docsInfo: collectionDocInfo[];
+  docsLoading?: boolean;
   collectionId: string | undefined;
   isDrawerOpen: boolean;
   onDrawerChange: () => void;
@@ -23,6 +24,7 @@ type DocumentClusterBrowserProps = {
 
 export function DocumentClusterBrowser({
   docsInfo,
+  docsLoading,
   collectionId,
   isDrawerOpen,
   onDrawerChange,
@@ -162,6 +164,7 @@ export function DocumentClusterBrowser({
           selectedDocId={selectedDoc?.id}
           onDocumentSelection={handleDocumentSelection}
           docsInfo={docsInfo}
+          isLoading={docsLoading}
         />
         <EntityTypesList
           isEmpty={!selectedDoc?.id || Object.keys(clusterGroups).length === 0}

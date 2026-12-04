@@ -9,6 +9,7 @@ import { ListPane } from '../ui/ListPane';
 type DocumentListProps = {
   selectedDocId: string | undefined;
   docsInfo: collectionDocInfo[];
+  isLoading?: boolean;
   onDocumentSelection: (doc: collectionDocInfo) => void;
 };
 
@@ -16,6 +17,7 @@ export function DocumentList({
   selectedDocId,
   onDocumentSelection,
   docsInfo,
+  isLoading,
 }: DocumentListProps) {
   const t = useText('clusters');
 
@@ -23,6 +25,7 @@ export function DocumentList({
     <ListPane
       title={t('documents')}
       icon={FiFolder}
+      isLoading={isLoading}
       isEmpty={docsInfo?.length == 0}
       emptyMessage={t('collectionEmpty')}
     >

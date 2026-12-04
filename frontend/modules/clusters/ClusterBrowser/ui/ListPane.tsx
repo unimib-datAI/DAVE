@@ -27,7 +27,7 @@ export function ListPane({
     <Pane title={title} icon={icon} actions={actions}>
       {isLoading ? (
         <LoadingContainer>
-          <Spinner variant="spinner" />
+          <Spinner />
         </LoadingContainer>
       ) : isEmpty ? (
         <Message>{emptyMessage}</Message>

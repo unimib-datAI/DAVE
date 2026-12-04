@@ -70,7 +70,7 @@ export default function SuggestionsList({
   if (suggestions === undefined || isLoadingSuggestions) {
     return (
       <SuggestionsFeedback>
-        <Spinner variant="spinner" />
+        <Spinner />
       </SuggestionsFeedback>
     );
   }
