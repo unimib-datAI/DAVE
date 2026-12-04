@@ -2272,22 +2272,7 @@ export const documents = createRouter()
                 error: error instanceof Error ? error.message : String(error),
               });
             }
-          };
-          const worker = async () => {
-            while (nextFileIndex < files.length) {
-              if (cancelledUploadJobIds.has(jobId)) {
-                wasCancelled = true;
-                return;
-              }
-              await processFile(nextFileIndex++);
-            }
-          };
-          await Promise.all(
-            Array.from(
-              { length: Math.min(UPLOAD_FILE_CONCURRENCY, files.length) },
-              worker
-            )
-          );
+          }
 
           // If cancelled, the 'cancelled' status was already set by
           // `cancelUploadJob` - don't overwrite it with completed/failed.
