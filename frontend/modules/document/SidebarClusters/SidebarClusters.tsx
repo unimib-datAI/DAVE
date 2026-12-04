@@ -13,6 +13,14 @@ const Container = styled.div({
   flexDirection: 'column',
   gap: '10px',
   height: '100%',
+  minHeight: 0,
+});
+
+// Only the list scrolls: the "Edit clusters" button below it stays in view
+// however many clusters are expanded
+const ScrollingList = styled.div({
+  flex: 1,
+  minHeight: 0,
   overflowY: 'auto',
   '::-webkit-scrollbar': {
     height: '4px',
@@ -56,7 +64,9 @@ const SidebarClusters = () => {
       </ContentTitle>
       {clusterGroupsState && (
         <>
-          <ClusterList clusterGroups={clusterGroupsState} />
+          <ScrollingList>
+            <ClusterList clusterGroups={clusterGroupsState} />
+          </ScrollingList>
 
           <EditClusters
             // @ts-ignore

@@ -3,6 +3,7 @@ import { getAllNodeData, mapEntityType } from '@/components/Tree';
 import { EntityAnnotation, SectionAnnotation } from '@/server/routers/document';
 import { FlattenedTaxonomy } from '@/modules/document/DocumentProvider/types';
 import useNER from '@/lib/ner/core/use-ner';
+import { chunkContentNodes, getChunkBoundaries } from '@/lib/ner/core/chunk';
 import styled from '@emotion/styled';
 import {
   useCallback,
@@ -15,6 +16,8 @@ import {
   memo,
 } from 'react';
 import EntityNode from './EntityNode';
+import { scrollUntilCentered } from './scrollUntilCentered';
+import { getSelectedOffsets } from './selectedOffsets';
 import { NERContext } from './nerContext';
 import Section from './Section';
 import TextNode, { SelectionNode } from './TextNode';
@@ -31,10 +34,7 @@ type VirtualizedNERProps = {
   renderContentHover?: (annotation: EntityAnnotation) => ReactNode;
   onTagClick?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTagDelete?: (event: MouseEvent, annotation: EntityAnnotation) => void;
-  onTextSelection?: (
-    selection: SelectionNode,
-    event: MouseEvent<HTMLDivElement>
-  ) => void;
+  onTextSelection?: (selection: SelectionNode) => void;
 };
 
 const Container = styled.div({
@@ -47,7 +47,6 @@ const VirtualContainer = styled.div({
   width: '100%',
   height: '100%',
   overflow: 'auto',
-  scrollBehavior: 'smooth',
 });
 
 const VirtualContent = styled.div({
@@ -120,68 +119,31 @@ const VirtualizedNER = memo(
       sections: sectionAnnotations,
     });
 
-    // Group nodes into logical chunks (by paragraphs/sections)
-    const virtualizedChunks = useMemo(() => {
-      const chunks: any[] = [];
-      let currentChunk: any[] = [];
+    // Cut positions depend on the text only, so annotating never moves them
+    const chunkBoundaries = useMemo(
+      () => getChunkBoundaries(Array.from(text)),
+      [text]
+    );
 
-      allNodes.forEach((node: any, index: number) => {
-        if (node.type === 'section') {
-          // Sections are their own chunks
-          if (currentChunk.length > 0) {
-            chunks.push(currentChunk);
-            currentChunk = [];
-          }
-          chunks.push([node]);
-        } else {
-          // Group text and entity nodes together until we hit a natural break
-          currentChunk.push(node);
-
-          // Check if this node ends with a paragraph break or significant whitespace
-          const nodeText = node.type === 'text' ? node.text : '';
-
-          // Break on paragraph boundaries or line breaks
-          if (nodeText.includes('\n\n') || nodeText.endsWith('\n')) {
-            chunks.push(currentChunk);
-            currentChunk = [];
-          }
-
-          // Also break chunks if they get too large (prevent oversized chunks)
-          if (currentChunk.length > 20) {
-            // Reduced to create smaller chunks for better performance
-            chunks.push(currentChunk);
-            currentChunk = [];
-          }
-
-          // Break on very long text content
-          const totalTextLength = currentChunk.reduce((sum, chunkNode) => {
-            if (chunkNode.type === 'text') {
-              return sum + (chunkNode.text?.length || 0);
-            }
-            return sum + 10; // Approximate entity length
-          }, 0);
-
-          if (totalTextLength > 500) {
-            // Break if chunk gets too text-heavy (reduced from 800)
-            chunks.push(currentChunk);
-            currentChunk = [];
-          }
-        }
-      });
-
-      // Add any remaining nodes
-      if (currentChunk.length > 0) {
-        chunks.push(currentChunk);
+    // Group nodes into blocks; sections are their own blocks
+    const virtualizedChunks = useMemo<any[][]>(() => {
+      if (allNodes.some((node: any) => node.type === 'section')) {
+        return allNodes.map((node: any) => [node]);
       }
-
-      return chunks;
-    }, [allNodes]);
+      return chunkContentNodes(allNodes as any[], chunkBoundaries);
+    }, [allNodes, chunkBoundaries]);
 
     // Create virtualizer for the chunks
     const virtualizer = useVirtualizer({
       count: virtualizedChunks.length,
       getScrollElement: () => containerRef.current,
       estimateSize: () => 80, // Simple base estimate, will be measured dynamically
+      // Measured heights are cached per key: key blocks by their position in
+      // the text, which survives annotating, not by their index
+      getItemKey: (index) => {
+        const first = virtualizedChunks[index]?.[0];
+        return first && first.type !== 'section' ? first.start : `i${index}`;
+      },
       overscan: 5, // Increased overscan to reduce visible loading
       // Enable dynamic sizing - each item will be measured after rendering
       measureElement: (element) => {
@@ -200,18 +162,52 @@ const VirtualizedNER = memo(
       [taxonomy]
     );
 
+    // The annotation last clicked in the document itself
+    const clickedTagRef = useRef<number | null>(null);
+
     // Transform event handlers to match NERContext interface
-    const handleTextSelection = useCallback(
-      (event: MouseEvent, node: SelectionNode) => {
-        if (onTextSelection) {
-          onTextSelection(node, event as MouseEvent<HTMLDivElement>);
+    // Listen on the whole page: a drag may end on another block, on an
+    // annotation or in the margin, not only on the text it started on
+    useEffect(() => {
+      if (!isAddMode || !onTextSelection) return;
+
+      const handleMouseUp = (event: globalThis.MouseEvent) => {
+        const selection = window.getSelection();
+        if (event.button !== 0 || !containerRef.current) return;
+        if (!selection || selection.isCollapsed) return;
+        const offsets = getSelectedOffsets(
+          containerRef.current,
+          selection.getRangeAt(0)
+        );
+        if (!offsets) return;
+        // used up: a later click must not annotate it again
+        selection.removeAllRanges();
+        onTextSelection({
+          ...offsets,
+          text: text.slice(offsets.start, offsets.end),
+        });
+      };
+
+      // Dragging from text that is still selected would move the text instead
+      // of selecting, and then no mouseup ever arrives
+      const preventDrag = (event: DragEvent) => {
+        if (containerRef.current?.contains(event.target as Node)) {
+          event.preventDefault();
         }
-      },
-      [onTextSelection]
-    );
+      };
+
+      // capture phase: nothing on the way can swallow the events
+      document.addEventListener('mouseup', handleMouseUp, true);
+      document.addEventListener('dragstart', preventDrag, true);
+      return () => {
+        document.removeEventListener('mouseup', handleMouseUp, true);
+        document.removeEventListener('dragstart', preventDrag, true);
+      };
+    }, [isAddMode, onTextSelection, text]);
 
     const handleTagClick = useCallback(
       (event: MouseEvent, annotation: EntityAnnotation) => {
+        clickedTagRef.current = annotation.id;
         if (onTagClick) {
           onTagClick(event, annotation);
         }
@@ -236,7 +232,6 @@ const VirtualizedNER = memo(
         addSelectionColor,
         showAnnotationDelete,
         renderContentHover,
-        onTextSelection: handleTextSelection,
         onTagClick: handleTagClick,
         onTagDelete: handleTagDelete,
       }),
@@ -247,42 +242,50 @@ const VirtualizedNER = memo(
         addSelectionColor,
         showAnnotationDelete,
         renderContentHover,
-        handleTextSelection,
         handleTagClick,
         handleTagDelete,
       ]
     );
 
-    // Scroll to annotation when highlighted
+    // The highlighted annotation already scrolled to
+    const scrolledToRef = useRef<number | null>(null);
+
+    // Scroll to annotation when highlighted. Only once per highlight: this also
+    // runs when annotations change, which must not move the document
     useEffect(() => {
-      if (highlightAnnotation === null || !containerRef.current) return;
+      if (highlightAnnotation == null || highlightAnnotation === -1) {
+        scrolledToRef.current = null;
+        clickedTagRef.current = null;
+        return;
+      }
+      if (scrolledToRef.current === highlightAnnotation) return;
+      // Clicked in the document: it is already under the pointer
+      if (clickedTagRef.current === highlightAnnotation) {
+        scrolledToRef.current = highlightAnnotation;
+        clickedTagRef.current = null;
+        return;
+      }
 
-      const handleHighlight = () => {
-        // Find the chunk index that contains this annotation
-        const chunkIndex = virtualizedChunks.findIndex((chunk: any[]) => {
-          return chunk.some((node: any) => {
-            if (node.type === 'entity') {
-              return node.annotation?.id === highlightAnnotation;
-            }
-            if (node.type === 'section') {
-              return node.contentNodes?.some(
-                (contentNode: any) =>
-                  contentNode.type === 'entity' &&
-                  contentNode.annotation?.id === highlightAnnotation
-              );
-            }
-            return false;
-          });
-        });
+      const hasIt = (node: any): boolean =>
+        node.type === 'section'
+          ? node.contentNodes?.some(hasIt)
+          : node.type === 'entity' &&
+            node.annotation?.id === highlightAnnotation;
+      const chunkIndex = virtualizedChunks.findIndex((chunk) =>
+        chunk.some(hasIt)
+      );
+      // Not there (e.g. filtered out): retry when the blocks change
+      if (chunkIndex < 0) return;
 
-        if (chunkIndex >= 0) {
-          virtualizer.scrollToIndex(chunkIndex, { align: 'center' });
-        }
-      };
-
-      // Small delay to ensure content is rendered
-      const timeoutId = setTimeout(handleHighlight, 100);
-      return () => clearTimeout(timeoutId);
+      return scrollUntilCentered({
+        getContainer: () => containerRef.current,
+        selector: `#entity-tag-${highlightAnnotation}`,
+        estimateOffset: () =>
+          virtualizer.getOffsetForIndex(chunkIndex, 'center')?.[0],
+        onDone: () => {
+          scrolledToRef.current = highlightAnnotation;
+        },
+      });
     }, [highlightAnnotation, virtualizedChunks, virtualizer]);
 
     // Render a single node
@@ -413,6 +416,8 @@ const VirtualizedNER = memo(
             annotationSignature(nextProps.entityAnnotations[i])
       ) &&
       prevProps.taxonomy === nextProps.taxonomy &&
+      // it closes over the type to annotate with
+      prevProps.onTextSelection === nextProps.onTextSelection &&
       prevProps.highlightAnnotation === nextProps.highlightAnnotation;
 
     // For text, we only care if it's the same reference since text rarely changes
