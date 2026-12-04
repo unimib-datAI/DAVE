@@ -6,7 +6,7 @@ import { Option } from 'lucide-react';
 import { Link, Link2, SearchIcon } from 'lucide-react';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
-import { useRef, useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useAtom } from 'jotai';
 import { facetsDocumentsAtom } from '@/utils/atoms';
 import { activeCollectionAtom } from '@/atoms/collection';
@@ -37,8 +37,8 @@ const normalizeChild = (child: any) => {
 };
 const childIdentity = (child: any) => `${child.key}\u0000${child.display_name}`;
 
-// Items shown per facet before "show more" (the backend pages by 20 too).
-const MAX_VISIBLE_CHILDREN = 20;
+// Items shown per facet at first, and added by each "load more".
+const VISIBLE_STEP = 20;
 
 type FacetFilterProps = {
   facet: Facet;
@@ -87,8 +87,7 @@ const FacetFilter = ({
   const getDocsByIdsMutation = useMutation(['document.fetchFacetDocuments']);
   const [fetching, setFetching] = useState(false);
 
-  const [page, setPage] = useState(1);
-  const [accumulatedChildren, setAccumulatedChildren] = useState<any[]>([]);
+  const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP);
   const token = (session as any)?.accessToken;
   const [collection] = useAtom(activeCollectionAtom);
 
@@ -97,7 +96,7 @@ const FacetFilter = ({
   });
 
   // Search query when user types in the search box
-  const { data: searchData, isLoading: isSearching } = useQuery(
+  const { data: searchData } = useQuery(
     [
       'collection.facetsCacheSearch',
       {
@@ -114,55 +113,12 @@ const FacetFilter = ({
     }
   );
 
-  // Fetch more items when user clicks "show more" (without search filter)
-  const { data: paginatedData, isLoading: isLoadingMore } = useQuery(
-    [
-      'collection.facetsCacheSearch',
-      {
-        id: collection?.id || '',
-        key: facet.key,
-        query: '', // Empty query matches all
-        page,
-        limit: 20,
-        token,
-      },
-    ],
-    {
-      enabled: page > 1 && !!collection?.id && value.filter.trim().length === 0,
-    }
-  );
-
-  // Accumulate raw "show more" pages. Grouping/decryption happens below
-  // over everything loaded, so paged items are merged and de-anonymized
-  // like the first page instead of being appended as-is.
-  useEffect(() => {
-    if (page === 1) {
-      setAccumulatedChildren([]);
-      return;
-    }
-    const pageChildren = (paginatedData?.facets || []).map(normalizeChild);
-    if (pageChildren.length === 0) return;
-    setAccumulatedChildren((prev: any[]) => {
-      const seen = new Set(prev.map(childIdentity));
-      const next = [...prev];
-      pageChildren.forEach((child: any) => {
-        const id = childIdentity(child);
-        if (!seen.has(id)) {
-          seen.add(id);
-          next.push(child);
-        }
-      });
-      return next;
-    });
-  }, [paginatedData, page]);
-
-  // Everything loaded for this facet: the initial page, "show more" pages
-  // and (while typing in the search box) the backend search results.
+  // The facet arrives with all its values; while typing in the search box
+  // the backend search results are added to them.
   const searchQuery = value.filter.trim();
   const loadedChildren = useMemo(() => {
     const pool = [
       ...facet.children.map(normalizeChild),
-      ...accumulatedChildren,
       ...(searchQuery ? (searchData?.facets || []).map(normalizeChild) : []),
     ];
     const seen = new Set<string>();
@@ -172,7 +128,7 @@ const FacetFilter = ({
       seen.add(id);
       return true;
     });
-  }, [facet.children, accumulatedChildren, searchData, searchQuery]);
+  }, [facet.children, searchData, searchQuery]);
 
   const resolveName = useDeanonymizedFacetNames(
     useMemo(() => loadedChildren.map((child) => child.display_name), [loadedChildren])
@@ -206,22 +162,23 @@ const FacetFilter = ({
     return Object.values(groups);
   }, [loadedChildren, resolveName]);
 
-  const children = useMemo(() => {
+  const matchingChildren = useMemo(() => {
     const q = searchQuery.toLowerCase();
-    const visible = groupedArray
+    return groupedArray
       .filter((item) => !q || (item.display_name || item.key || '').toLowerCase().includes(q))
       // Filter out anonymous personas
       .filter((item) => item.display_name !== '[ANONYMOUS PERSONA]')
       .sort((a, b) =>
         (a.display_name || a.key || '').localeCompare(b.display_name || b.key || '')
       );
-    // First page shows at most MAX_VISIBLE_CHILDREN; "show more" reveals
-    // everything loaded so far.
-    return page === 1 && !q ? visible.slice(0, MAX_VISIBLE_CHILDREN) : visible;
-  }, [groupedArray, searchQuery, page]);
+  }, [groupedArray, searchQuery]);
 
-  // Raw (ungrouped) rows loaded - what `n_children` counts.
-  const loadedRawCount = facet.children.length + accumulatedChildren.length;
+  // A search shows all its matches; otherwise "load more" reveals them in steps.
+  const children = searchQuery
+    ? matchingChildren
+    : matchingChildren.slice(0, visibleCount);
+  const hasMore = children.length < matchingChildren.length;
+  const canShowLess = !searchQuery && visibleCount > VISIBLE_STEP;
 
   const handleChecked = (
     checked: boolean,
@@ -404,26 +361,26 @@ const FacetFilter = ({
       </div>
 
 
-      {facet.n_children > MAX_VISIBLE_CHILDREN ? (
-        <div className="flex flex-row justify-between">
-          {page > 1 ? (
+      {hasMore || canShowLess ? (
+        <div className="flex flex-row gap-4">
+          {canShowLess ? (
             <button
               id={`facet-${facet.key}-show-less`}
-              onClick={() => setPage(1)}
-              className="text-xs border-none bg-transparent flex justify-start m-0 p-0 font-semibold underline cursor-pointer"
-              disabled={isLoadingMore || isSearching}
+              type="button"
+              onClick={() => setVisibleCount(VISIBLE_STEP)}
+              className="text-xs border-none bg-transparent flex justify-start m-0 p-0 font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
             >
               {t('showLess')}
             </button>
           ) : null}
-          {loadedRawCount < facet.n_children ? (
+          {hasMore ? (
             <button
               id={`facet-${facet.key}-show-more`}
-              onClick={() => setPage((p) => p + 1)}
-              className="text-xs border-none bg-transparent flex justify-start m-0 p-0 font-semibold underline cursor-pointer disabled:opacity-50"
-              disabled={isLoadingMore || isSearching}
+              type="button"
+              onClick={() => setVisibleCount((n) => n + VISIBLE_STEP)}
+              className="text-xs border-none bg-transparent flex justify-start m-0 p-0 font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
             >
-              {(isLoadingMore || isSearching) ? 'Loading...' : t('showMore', { count: MAX_VISIBLE_CHILDREN })}
+              {t('loadMore')}
             </button>
           ) : null}
         </div>
