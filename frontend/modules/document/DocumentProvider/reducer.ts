@@ -318,7 +318,11 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
     });
     state.data.annotation_sets[activeAnnotationSet].annotations =
       newAnnotations;
-    state.ui.views[viewIndex].typeFilter = getTypeFilter(newAnnotations);
+    // Show the type just given, leaving the other filters as the user set them
+    const { typeFilter } = state.ui.views[viewIndex];
+    if (!typeFilter.includes(types[0])) {
+      typeFilter.push(types[0]);
+    }
   },
   deleteAnnotation: (state, payload) => {
     const { views } = state.ui;
@@ -337,7 +341,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
       ];
       state.data.annotation_sets[activeAnnotationSet].annotations =
         newAnnotations;
-      state.ui.views[viewIndex].typeFilter = getTypeFilter(newAnnotations);
 
       if (
         state.data.features.clusters &&

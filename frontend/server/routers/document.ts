@@ -1,3 +1,4 @@
+import { moveMentions } from '@/lib/clusterMoves';
 import { z } from 'zod';
 import {
   UploadFileFeed,
@@ -809,58 +810,87 @@ const getDocuments = async (
   return DocumentController.findAll(q, limit, cursor);
 };
 /**
- *
+ * Move mentions between two clusters of a document
  * @param id Document ID
- * @param entities ids of entities to be moved
- * @param sourceCluster previous cluster containing the entities
- * @param destinationCluster new cluster containing the entities
- * @returns
+ * @param entities mentions moved from the source to the destination cluster
+ * @param entitiesToSource mentions moved the other way
+ * @param collectionId which copy of the document, if it is in several collections
  */
-const moveEntitiesToCluster = async (
-  id: string,
-  entities: number[],
-  annotationSet: string,
-  sourceCluster: number,
-  destinationCluster: number,
-  token?: string
-) => {
+const moveEntitiesToCluster = async ({
+  id,
+  entities,
+  entitiesToSource,
+  annotationSet,
+  sourceCluster,
+  destinationCluster,
+  collectionId,
+  deAnonimize,
+  token,
+}: {
+  id: string;
+  entities: number[];
+  entitiesToSource: number[];
+  annotationSet: string;
+  sourceCluster: number;
+  destinationCluster: number;
+  collectionId?: string;
+  deAnonimize: boolean;
+  token?: string;
+}) => {
   const user = await getRequestUser(token);
   await requirePermission(user, 'document', 'update');
 
-  const document: any = await DocumentController.getFullDocById(
+  if (sourceCluster === destinationCluster) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'Source and destination cluster must differ.',
+    });
+  }
+
+  // Full document, cluster centers included: all of it is saved back
+  const doc: any = await DocumentController.getFullDocById(
     id,
     false,
+    true,
     false,
     false,
-    true
+    collectionId
   );
 
-  // find and remove source and destination clusters
-  const source = document.features.clusters[annotationSet].find(
-    (cluster: any) => cluster.id === sourceCluster
-  );
-  document.features.clusters[annotationSet] = document.features.clusters[
-    annotationSet
-  ].filter((cluster: any) => cluster.id !== sourceCluster);
-  const dest = document.features.clusters[annotationSet].find(
-    (cluster: any) => cluster.id === destinationCluster
-  );
-  document.features.clusters[annotationSet] = document.features.clusters[
-    annotationSet
-  ].filter((cluster: any) => cluster.id !== destinationCluster);
-  // move entities
-  const entObjects = source.mentions.filter((mention: any) =>
-    entities.includes(mention.id)
-  );
-  source.mentions = source.mentions.filter(
-    (mention: any) => !entities.includes(mention.id)
-  );
-  dest.mentions = dest.mentions.concat(entObjects);
-  const clusters = [...document.features.clusters[annotationSet], source, dest];
+  const clusters: any[] = doc.features?.clusters?.[annotationSet] ?? [];
+  const source = clusters.find((c) => c.id === sourceCluster);
+  const destination = clusters.find((c) => c.id === destinationCluster);
+  const annotations: any[] = doc.annotation_sets[annotationSet]?.annotations;
 
-  await DocumentController.updateClusters(id, annotationSet, clusters);
+  if (!source || !destination || !annotations) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'Cluster not found.' });
+  }
 
-  return DocumentController.getFullDocById(id, false, false, false, true);
+  moveMentions(source, destination, entities, entitiesToSource);
+
+  // Moved annotations must reference their new cluster
+  annotations.forEach((annotation) => {
+    const target = entities.includes(annotation.id)
+      ? destination
+      : entitiesToSource.includes(annotation.id)
+      ? source
+      : null;
+    if (target) {
+      annotation.features.cluster = target.id;
+      annotation.features.title = target.title;
+    }
+  });
+
+  await runSave({
+    docId: id,
+    annotationSets: doc.annotation_sets,
+    features: doc.features,
+    collectionId: doc.collectionId,
+    token,
+    elasticIndex: process.env.ELASTIC_INDEX,
+  });
+
+  return getDocumentById(id as any, deAnonimize, doc.collectionId);
 };
 
 const mergeClusters = async (
@@ -1680,37 +1710,25 @@ export const documents = createRouter()
       id: z.string(),
       annotationSet: z.string(),
       entities: z.array(z.number()),
+      entitiesToSource: z.array(z.number()).default([]),
       sourceCluster: z.number(),
       destinationCluster: z.number(),
+      collectionId: z.string().optional(),
+      deAnonimize: z.boolean().default(false),
       token: z.string().optional(),
     }),
     resolve: async ({ input }) => {
-      const {
-        id,
-        annotationSet,
-        entities,
-        sourceCluster,
-        destinationCluster,
-        token,
-      } = input;
       try {
-        const moveRes = await moveEntitiesToCluster(
-          id,
-          entities,
-          annotationSet,
-          sourceCluster,
-          destinationCluster,
-          token
-        );
-        return moveRes;
+        return await moveEntitiesToCluster(input);
       } catch (error: any) {
         if (error instanceof PermissionDeniedError) {
           throw new TRPCError({ code: 'FORBIDDEN', message: error.message });
         }
+        if (error instanceof TRPCError) throw error;
         console.error(error);
         throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: `Document with id '${id}' not found.`,
+          code: 'INTERNAL_SERVER_ERROR',
+          message: `Could not update the clusters of document '${input.id}'.`,
         });
       }
     },

@@ -64,10 +64,8 @@ export function DocumentClusterBrowser({
     for that specific entity
   */
 
-  const { documentData, taxonomy, annotations, clusters } = useDocumentClusters(
-    selectedDoc?.id,
-    collectionId
-  );
+  const { documentData, taxonomy, annotations, clusters, isLoading } =
+    useDocumentClusters(selectedDoc?.id, collectionId);
 
   // Group entities by type
   const clusterGroups: Record<string, Cluster[]> = groupBy(

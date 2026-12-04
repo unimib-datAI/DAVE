@@ -1,10 +1,15 @@
-// import { Select } from "@/components";
 import { useText } from '@/components';
-import { BaseSelect, Option } from '@/components/BaseSelect';
-import { useForm } from '@/hooks';
+import {
+  Button,
+  Input,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@heroui/react';
 import styled from '@emotion/styled';
-import { Button, Checkbox, FormElement, Input, Modal } from '@heroui/react';
-import { ChangeEvent, MouseEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import {
   selectDocumentTaxonomy,
   useDocumentDispatch,
@@ -12,236 +17,111 @@ import {
 } from '../DocumentProvider/selectors';
 import { ascend, ParentNode } from '../../../components/Tree';
 
-type SelectColorProps = {
-  value: string;
-  onChange: (value: string) => void;
-};
+const DEFAULT_COLOR = '#AA9CFC';
 
-const Row = styled.div({
+const Field = styled.label({
   display: 'flex',
-  flexDirection: 'row',
-  gap: '10px',
-});
-
-const SelectContainer = styled.div({
-  flexGrow: 1,
-});
-
-const ContainerSelectColor = styled.div({
-  display: 'flex',
-  flexDirection: 'row',
-  gap: '10px',
   alignItems: 'center',
-});
-
-const ColorSquare = styled.div<{ color: string }>(({ color }) => ({
-  width: '30px',
-  height: '30px',
-  borderRadius: '4px',
-  background: color,
-  border: '2px solid rgba(0,0,0,0.1)',
-}));
-
-/**
- * Select color form
- */
-const SelectColor = ({ onChange, value }: SelectColorProps) => {
-  const handleChange = (event: ChangeEvent<FormElement>) => {
-    onChange(event.target.value);
-  };
-
-  return (
-    <ContainerSelectColor>
-      <ColorSquare color={value} />
-      <SelectContainer>
-        <Input
-          aria-label="Type color"
-          fullWidth
-          bordered
-          value={value}
-          onChange={handleChange}
-          shadow={false}
-        />
-      </SelectContainer>
-    </ContainerSelectColor>
-  );
-};
-
-type SelectTypeProps = {
-  value: string;
-  onChange: (value: string) => void;
-};
-
-const ContainerSelectType = styled.div({
-  display: 'flex',
-  flexDirection: 'row',
   gap: '10px',
-  alignItems: 'center',
-});
-
-/**
- * Select type form
- */
-const SelectType = ({ onChange, value: valueProp }: SelectTypeProps) => {
-  const t = useText('document');
-  const [value, setValue] = useState(valueProp);
-  const [checked, setChecked] = useState(false);
-  const taxonomy = useSelector(selectDocumentTaxonomy);
-
-  const handleOnChange = (event: MouseEvent, value: string | string[]) => {
-    if (Array.isArray(value)) {
-      return;
-    }
-    setValue(value);
-    onChange(value);
-  };
-
-  const handleCheck = () => {
-    setChecked((s) => {
-      const newState = !s;
-      if (!newState) {
-        setValue('');
-        onChange('');
-      }
-      return newState;
-    });
-  };
-
-  return (
-    <ContainerSelectType>
-      <Checkbox
-        aria-label="Enable sub-type"
-        isSelected={checked}
-        onChange={handleCheck}
-      />
-      <span style={{ margin: 0, flexShrink: 0 }}>
-        {t('modals.addType.subClassOf')}
-      </span>
-      <SelectContainer>
-        <BaseSelect
-          value={value}
-          onChange={handleOnChange}
-          onTop
-          inputProps={{
-            'aria-label': 'Type color',
-            placeholder: t('modals.addType.parentTypeInput'),
-            shadow: false,
-            bordered: true,
-            disabled: !checked,
-          }}
-        >
-          {Object.values(taxonomy).map((type) => (
-            <Option key={type.key} value={type.key} label={type.label}>
-              {type.label}
-            </Option>
-          ))}
-        </BaseSelect>
-      </SelectContainer>
-    </ContainerSelectType>
-  );
-};
-
-type FormProps = {
-  onClose: () => void;
-};
-
-type FormState = {
-  label: string;
-  key: string;
-  parent: string;
-  color: string;
-};
-
-const FormContainer = styled.form({
-  display: 'flex',
-  flexDirection: 'column',
-});
-
-const HeaderLeft = styled.div({
-  textAlign: 'left',
+  fontSize: '14px',
+  '> select': {
+    flex: 1,
+    padding: '8px',
+    borderRadius: '8px',
+    border: '1px solid #e5e7eb',
+    background: '#fff',
+  },
 });
 
 /**
  * Form to add an annotation type
  */
-const Form = ({ onClose }: FormProps) => {
+const Form = ({ onClose }: { onClose: () => void }) => {
   const t = useText('document');
-  const { value, register, onSubmit, setValue } = useForm<FormState>({
-    label: '',
-    key: '',
-    parent: '',
-    color: '#AA9CFC',
-  });
   const taxonomy = useSelector(selectDocumentTaxonomy);
   const dispatch = useDocumentDispatch();
 
-  const { label, key, parent } = value;
+  const [label, setLabel] = useState('');
+  // follows the name until typed by hand
+  const [customKey, setCustomKey] = useState<string | null>(null);
+  const [parent, setParent] = useState('');
+  const [color, setColor] = useState(DEFAULT_COLOR);
 
-  useEffect(() => {
-    if (!parent) return;
-    const parentNode = ascend(taxonomy, parent) as ParentNode;
-    setValue({
-      color: parentNode.color,
-    });
-  }, [taxonomy, parent, dispatch]);
+  // Annotations show their type's tag, so by default it is the whole name
+  const key = customKey ?? label.trim().toUpperCase().replace(/\s+/g, '_');
+  const exists = key in taxonomy;
+  const canSubmit = label.trim() !== '' && key !== '' && !exists;
+  // a sub-type has the color of its top type
+  const shownColor = parent
+    ? (ascend(taxonomy, parent) as ParentNode).color
+    : color;
 
-  const handleOnBlurName = () => {
-    if (label === '') return;
-    if (key !== '') return;
-    const typeKey = label.slice(0, 3).toUpperCase();
-    setValue({ key: typeKey });
-  };
-
-  const handleForm = (data: FormState) => {
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit) return;
     dispatch({
       type: 'addTaxonomyType',
-      payload: { type: data },
+      payload: {
+        type: { key, label: label.trim(), parent, color: shownColor },
+      },
     });
+    // ready to annotate with it
+    dispatch({ type: 'changeActionData', payload: { data: key } });
     onClose();
   };
 
   return (
-    <FormContainer onSubmit={onSubmit(handleForm)}>
-      <Modal.Header>
-        <HeaderLeft>
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-            {t('modals.addType.title')}
-          </h3>
-          <p style={{ color: 'rgba(0,0,0,0.5)', lineHeight: 1.1, margin: 0 }}>
-            {t('modals.addType.description')}
-          </p>
-        </HeaderLeft>
-      </Modal.Header>
-      <Modal.Body>
-        <Row>
-          <Input
-            aria-label="Name of the type"
-            bordered
-            placeholder={t('modals.addType.typeNameInput')}
-            shadow={false}
-            onBlur={handleOnBlurName}
-            {...register('label')}
+    <form onSubmit={handleSubmit}>
+      <ModalHeader className="flex flex-col gap-1">
+        {t('modals.addType.title')}
+        <span className="text-sm font-normal text-gray-500">
+          {t('modals.addType.description')}
+        </span>
+      </ModalHeader>
+      <ModalBody>
+        <Input
+          autoFocus
+          label={t('modals.addType.typeNameInput')}
+          value={label}
+          onValueChange={setLabel}
+        />
+        <Input
+          label={t('modals.addType.tagInput')}
+          value={key}
+          onValueChange={setCustomKey}
+          isInvalid={exists}
+          errorMessage={t('modals.addType.alreadyExists')}
+        />
+        <Field>
+          {t('modals.addType.subClassOf')}
+          <select value={parent} onChange={(e) => setParent(e.target.value)}>
+            <option value="">-</option>
+            {Object.values(taxonomy).map((type) => (
+              <option key={type.key} value={type.key}>
+                {type.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field>
+          {t('modals.addType.colorInput')}
+          <input
+            type="color"
+            value={shownColor}
+            disabled={!!parent}
+            onChange={(e) => setColor(e.target.value)}
           />
-          <Input
-            aria-label="Tag of the type"
-            bordered
-            placeholder={t('tag')}
-            shadow={false}
-            {...register('key')}
-          />
-        </Row>
-        <SelectType {...register('parent')} />
-        <SelectColor {...register('color')} />
-      </Modal.Body>
-      <Modal.Footer>
-        <Button auto flat onClick={onClose}>
+        </Field>
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="flat" onPress={onClose}>
           {t('modals.addType.btnCancel')}
         </Button>
-        <Button auto type="submit">
+        <Button color="primary" type="submit" isDisabled={!canSubmit}>
           {t('modals.addType.btnConfirm')}
         </Button>
-      </Modal.Footer>
-    </FormContainer>
+      </ModalFooter>
+    </form>
   );
 };
 
@@ -255,8 +135,10 @@ type AddAnnotationModalProps = {
  */
 const AddAnnotationModal = ({ open, onClose }: AddAnnotationModalProps) => {
   return (
-    <Modal aria-labelledby="modal-title" open={open} onClose={onClose}>
-      <Form onClose={onClose} />
+    <Modal isOpen={open} onClose={onClose}>
+      <ModalContent>
+        <Form onClose={onClose} />
+      </ModalContent>
     </Modal>
   );
 };

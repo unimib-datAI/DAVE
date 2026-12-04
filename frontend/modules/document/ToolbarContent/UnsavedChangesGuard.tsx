@@ -74,7 +74,8 @@ const UnsavedChangesGuard = ({ dirty, onSave, saveFailed }: Props) => {
     const onRouteChangeStart = (url: string) => {
       if (!blocks(url)) return;
       setPendingUrl(withoutBasePath(url));
-      router.events.emit('routeChangeError');
+      // Same arguments Next.js passes: other listeners (the progress bar) read them.
+      router.events.emit('routeChangeError', ABORT, url, { shallow: false });
       throw ABORT;
     };
 

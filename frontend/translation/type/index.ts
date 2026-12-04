@@ -238,6 +238,8 @@ export type Translation = {
     notAuthorized: string;
     noLinks: string;
     clustersUpdated: string;
+    clustersUpdateFailed: string;
+    selectionOverlaps: string;
     swapClusters: string;
     candidateAdded: string;
     resourceLinkPlaceholder: string;
@@ -327,6 +329,8 @@ export type Translation = {
         typeNameInput: string;
         tagInput: string;
         subClassOf: string;
+        alreadyExists: string;
+        colorInput: string;
         parentTypeInput: string;
         btnConfirm: string;
         btnCancel: string;
