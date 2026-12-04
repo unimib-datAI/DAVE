@@ -7,7 +7,7 @@ The upload dialog (`frontend/components/UploadDocumentsModal/UploadDocumentsModa
 
 ## Destination collection
 
-Every upload needs a collection. The dialog has a **Collection** select (`CollectionPicker.tsx`, next to the modal), preselected with the collection of the page it was opened from, otherwise the active collection. Only a collection returned by `collection.getAll` counts, so a deleted collection still stored in the browser is not used. Without one, the upload button is disabled and the dialog says why. Users with the `collections.create` permission can also create a collection there (**New collection**); it is selected right away. Sharing it is done from the collections page. `document.createUploadJob` rejects an empty `collectionId`. Once the files have been sent, the destination becomes the active collection.
+Files go to the collection of the page the upload dialog was opened from, otherwise to the active collection. Without one, uploading shows an error and nothing is sent; `document.createUploadJob` also rejects an empty `collectionId`. Once the files have been sent, the destination becomes the active collection.
 
 ## Submitting: one job, one raw request per file
 

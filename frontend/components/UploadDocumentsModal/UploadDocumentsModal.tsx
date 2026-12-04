@@ -23,7 +23,6 @@ import { activeCollectionAtom } from '@/atoms/collection';
 import { message, Select, Progress as AntProgress } from 'antd';
 import { useSession } from 'next-auth/react';
 import { useText } from '@/components/TranslationProvider';
-import CollectionPicker from './CollectionPicker';
 
 const UploadContainer = styled.div({
   display: 'flex',
@@ -201,23 +200,11 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   const tokenForApi = token ?? '';
   const refreshTokenForApi = refreshToken ?? '';
 
-  // Destination collection: the user's pick, else the page's collection, else
-  // the active one. Only a collection in the fetched list counts, so a stale
-  // active collection kept in localStorage (e.g. deleted) is not used.
-  const [pickedCollectionId, setPickedCollectionId] = useState<string | null>(
-    null
-  );
-  const { data: collections = [], isLoading: collectionsLoading } = useQuery(
+  // Once files are sent, the collection they went to becomes the active one.
+  const { data: collections = [] } = useQuery(
     ['collection.getAll', { token }],
     { enabled: isOpen && (authDisabled || !!token) }
   );
-  const candidateId =
-    pickedCollectionId ?? collectionId ?? activeCollection?.id;
-  const targetCollectionId = collections.find(
-    (c: { id: string }) => c.id === candidateId
-  )?.id;
-
-  // Once files are sent, the collection they went to becomes the active one.
   const selectCollection = (id: string) => {
     const destination = collections.find((c: { id: string }) => c.id === id);
     if (destination) setActiveCollection(destination as any);
@@ -326,14 +313,18 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleUploadJSON = async (destinationId: string) => {
+  const handleUploadJSON = async () => {
     if (selectedFiles.length === 0) return;
+    if (activeCollection === undefined || activeCollection === null) {
+      message.error('No active collection to upload the documents to');
+      return;
+    }
 
     try {
       // One job; contents sent in size-bounded requests, see submitUploadFiles.
       const files = selectedFiles;
       await submitUploadFiles({
-        collectionId: destinationId,
+        collectionId: collectionId || activeCollection.id,
         uploadType: 'json',
         files,
         token: tokenForApi,
@@ -341,7 +332,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
         toAnonymize,
         anonymizeTypes: anonymizeTypes.length > 0 ? anonymizeTypes : undefined,
       });
-      selectCollection(destinationId);
+      selectCollection(collectionId || activeCollection.id);
 
       message.success(
         `Upload started in the background (${files.length} file${
@@ -357,8 +348,14 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     }
   };
 
-  const handleUploadTXT = async (destinationId: string) => {
+  const handleUploadTXT = async () => {
     if (selectedFiles.length === 0) return;
+
+    const destinationId = collectionId || activeCollection?.id;
+    if (!destinationId) {
+      message.error('No active collection to upload the documents to');
+      return;
+    }
 
     try {
       // One job; contents sent in size-bounded requests, see submitUploadFiles.
@@ -389,11 +386,10 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   };
 
   const handleUpload = () => {
-    if (!targetCollectionId) return;
     if (activeTab === 'json') {
-      handleUploadJSON(targetCollectionId);
+      handleUploadJSON();
     } else {
-      handleUploadTXT(targetCollectionId);
+      handleUploadTXT();
     }
   };
 
@@ -406,7 +402,6 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     // never has to wait for anything — the job keeps going either way.
     setIsOpen(false);
     setSelectedFiles([]);
-    setPickedCollectionId(null);
     setToAnonymize(false);
     setAnonymizeTypes([]);
     setAnonymizeTypesInput('');
@@ -445,13 +440,6 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
               <strong style={{ fontSize: 18 }}>{t('header')}</strong>
             </ModalHeader>
             <ModalBody>
-              <CollectionPicker
-                collections={collections}
-                isLoading={collectionsLoading}
-                value={targetCollectionId}
-                onChange={setPickedCollectionId}
-                token={token}
-              />
               <div style={{ marginBottom: '1rem' }}>
                 <Checkbox
                   checked={toAnonymize}
@@ -801,7 +789,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
                 <Button
                   id="submitUploadButton"
                   onPress={handleUpload}
-                  isDisabled={isSubmitting || !targetCollectionId}
+                  isDisabled={isSubmitting}
                 >
                   {isSubmitting
                     ? t('buttons.uploading')

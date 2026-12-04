@@ -20,18 +20,6 @@ export type Translation = {
     anonymizeTypesLabel: string;
     anonymizeTypesPlaceholder: string;
     anonymizeTypesHelp: string;
-    collection: {
-      label: string;
-      placeholder: string;
-      new: string;
-      namePlaceholder: string;
-      create: string;
-      cancel: string;
-      createFailed: string;
-      required: string;
-      emptyCanCreate: string;
-      emptyNoPermission: string;
-    };
     tabs: {
       json: string;
       txt: string;
@@ -250,7 +238,6 @@ export type Translation = {
     notAuthorized: string;
     noLinks: string;
     clustersUpdated: string;
-    clustersUpdateFailed: string;
     selectionOverlaps: string;
     swapClusters: string;
     candidateAdded: string;
@@ -341,8 +328,6 @@ export type Translation = {
         typeNameInput: string;
         tagInput: string;
         subClassOf: string;
-        alreadyExists: string;
-        colorInput: string;
         parentTypeInput: string;
         btnConfirm: string;
         btnCancel: string;

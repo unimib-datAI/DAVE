@@ -16,12 +16,6 @@ In add mode, a selection can start and end anywhere in the document. Surrounding
 
 Adding, editing or deleting an annotation keeps the type filter as the user set it; the type just used is switched on.
 
-**Add new type** creates a type in the open document's state. It is stored only through the annotations that use it.
-
-## Edit clusters
-
-The sidebar's **Edit clusters** moves mentions between two clusters, in either direction (`lib/clusterMoves.ts`, `document.moveEntitiesToCluster`). It saves immediately, to the copy of the document in its collection, and updates the moved annotations' cluster.
-
 ## Unsaved changes
 
 The document state has a `dirty` flag (`frontend/modules/document/DocumentProvider`). The reducer sets it for the actions that change the document - adding, editing or deleting annotations, annotation sets or types (`DIRTYING_ACTIONS` in `reducer.ts`) - and clears it when a save succeeds (`markSaved`). The toolbar's save button and status indicator show it.

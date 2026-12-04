@@ -33,7 +33,6 @@ import { getClustersGroups, groupBy } from '@/utils/shared';
 import { CheckboxChangeEvent } from 'antd/es/checkbox';
 import { useText } from '@/components';
 import { useDocumentPermissions } from '@/hooks';
-import { getClusterMoves } from '@/lib/clusterMoves';
 
 interface EditClustersProps {
   onEdit: Function;
@@ -161,6 +160,8 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
   const [sourceList, setSourceList] = useState<Item[]>([]); //list used to populate the source column
   const [destList, setDestList] = useState<Item[]>([]); //list used to populate the destination column
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set()); //list of selected items
+  const [movedEntities, setMovedEntities] = useState<Number[]>([]); //list of moved entities, passed to the api
+  const [editedClusters, setEditedClusters] = useState<boolean>(false); //flag to check if clusters have been edited
   const taxonomy = useSelector(selectDocumentTaxonomy); //taxonomy of the document
   const docId = useSelector(selectDocumentId);
   const annSetName = useSelector(selectCurrentAnnotationSetName);
@@ -172,18 +173,6 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
   ]);
   const t = useText('document');
   const { canUpdate } = useDocumentPermissions();
-  // What changed with respect to the clusters the lists were filled from
-  const moves =
-    sourceCluster && dest
-      ? getClusterMoves(
-          sourceCluster,
-          dest,
-          sourceList.map((item) => Number(item.id)),
-          destList.map((item) => Number(item.id))
-        )
-      : { toDestination: [], toSource: [] };
-  const editedClusters =
-    moves.toDestination.length > 0 || moves.toSource.length > 0;
 
   useEffect(() => {
     if (sourceCluster && dest) {
@@ -289,6 +278,10 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
             source.filter((item) => !selectedItemsArray.includes(item.id))
           );
           setDestinationList([...destinationList, ...moved]);
+          setMovedEntities((prev) => [
+            ...prev,
+            ...moved.map((item) => Number(item.id.valueOf())),
+          ]);
         }
       } else {
         const moved = source.find((item) => item.id === active.id);
@@ -298,11 +291,13 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
 
           // Add item to the destination list
           setDestinationList([...destinationList, moved]);
+          setMovedEntities((prev) => [...prev, Number(active.id.valueOf())]);
         }
       }
     }
 
     setActive([]);
+    setEditedClusters(true);
   }
 
   function handleDragStart(event: DragStartEvent) {
@@ -329,37 +324,46 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
   }
 
   async function handleSave() {
-    if (!sourceCluster || !dest || !annSetName) return;
+    let success = false;
     setIsSaving(true);
     try {
-      const data = await moveEntitiesToClusters.mutateAsync({
-        id: String(docId),
-        entities: moves.toDestination,
-        entitiesToSource: moves.toSource,
-        sourceCluster: sourceCluster.id,
-        annotationSet: annSetName,
-        destinationCluster: dest.id,
-        collectionId: (context.data as any)?.collectionId || undefined,
-        deAnonimize: !!context.deAnonimize,
-        token,
-      });
-      onEdit(getClustersGroups(data as any, annSetName));
-      context.updateData(data);
-      message.success(t('clustersUpdated'));
-      // Reset and close only after a successful save, so that a failed one
-      // can be retried
-      setIsOpen(false);
+      let updatedDoc = moveEntitiesToClusters.mutate(
+        {
+          id: docId,
+          entities: Array.from(new Set(movedEntities)) as number[],
+          sourceCluster: sourceCluster?.id as number,
+          annotationSet: annSetName as string,
+          destinationCluster: dest?.id as number,
+          token,
+        },
+        {
+          onSuccess: (data) => {
+            if (annSetName) {
+              let clusterGroups = getClustersGroups(data, annSetName);
+
+              onEdit(clusterGroups);
+              context.updateData(data);
+              message.success(t('clustersUpdated'));
+              success = true;
+              // Close drawer only after successful save
+              setIsOpen(false);
+            }
+          },
+        }
+      );
+      // context?.updateData(updatedDoc);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsSaving(false);
       setSourceCluster(null);
       setDestCluster(null);
       setSourceList([]);
       setDestList([]);
       setSelectedItems(new Set());
+      setMovedEntities([]);
+      setEditedClusters(false);
       setActive([]);
-    } catch (error) {
-      console.error(error);
-      message.error(t('clustersUpdateFailed'));
-    } finally {
-      setIsSaving(false);
     }
   }
   return (
