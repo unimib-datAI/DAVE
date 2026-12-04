@@ -477,7 +477,7 @@ const Search = () => {
       {/* the screen below the toolbar, which the layout already leaves room
           for: h-screen pushed the bottom of both columns off the screen */}
       <div className="flex flex-col h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
-        <div className="flex flex-col py-6 mt-16 pl-24 pr-[max(1rem,calc(6rem-var(--chat-width,0px)))]">
+        <div className="flex flex-col py-6 mt-16 px-[max(1rem,calc(6rem-var(--chat-width,0px)))]">
           <form
             id="search-form"
             onSubmit={onSubmit(handleSubmit)}
@@ -514,8 +514,8 @@ const Search = () => {
           ref={setSearchMainEl}
           id="search-main"
           style={{ ...(isFetching && { pointerEvents: 'none' }) }}
-          // the wide right margin gives way to the docked chat panel
-          className="flex relative pl-24 pr-[max(1rem,calc(6rem-var(--chat-width,0px)))] flex-1 overflow-hidden"
+          // the wide side margins give way to the docked chat panel
+          className="flex relative px-[max(1rem,calc(6rem-var(--chat-width,0px)))] flex-1 overflow-hidden"
           variants={variants}
           animate={isFetching ? 'isFetching' : 'isNotFetching'}
           transition={{ duration: 0.5 }}
