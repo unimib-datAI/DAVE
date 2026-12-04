@@ -58,6 +58,12 @@ export class Evidence {
     return n;
   }
 
+  /** Marks a document as coming from outside the archive. */
+  markExternal(docId: string) {
+    const doc = this.byDoc.get(docId);
+    if (doc) doc.external = true;
+  }
+
   /** Marks a document as read whole (complete="true" for the writer). */
   markComplete(docId: string) {
     const doc = this.byDoc.get(docId);

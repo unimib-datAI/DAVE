@@ -1,0 +1,52 @@
+---
+title: Compliance advisor (LLAC) mode
+description: DAVE as the chat front end of the LLM Advisor for Compliance.
+---
+
+The chat mode `llac` forwards the question to a running [LLAC](https://github.com/E3-JSI/JSI-LLAC) instance. Retrieval, guardrail and answer generation all happen in LLAC with its own models; DAVE's LLM settings and the active collection are not used.
+
+## Flow
+
+`pages/api/generate.ts` calls `executeLlac` (`lib/llacChat.ts`):
+
+1. `GET /api/ground/sources`: the knowledge graphs of one folder are selected (`selectKgIds`).
+2. `POST /api/advisor/ask` with the latest user message. A guardrail refusal is shown as the answer.
+3. `POST /api/ground`: used only to label the cited sentences with regulation and article. Sentences it does not return are listed under "Regulation text".
+4. The citations and knowledge-graph triples are sent to the sources panel in the `DAVE_CTX` sentinel. These entries are marked `external`, so they do not link to a DAVE document.
+
+The pure helpers are in `lib/llacUtils.ts`, tested by `lib/tests/llacUtils.unit.ts`.
+
+## LLAC inside the agent modes
+
+Separately from the `llac` mode, two server-side modes can use LLAC as an extra source (`lib/llacSearch.ts`). Only retrieval is used (`POST /api/ground`); DAVE's own model writes and cites the answer.
+
+| Mode | How LLAC is called |
+|---|---|
+| `agent` | the Query Analyzer fills `regulationQuery` when the question needs EU data or AI law. After the archive retrieval, `RegulationPlanner` (`lib/regulationPlanner.ts`) reads the retrieved excerpts and writes up to `LLAC_MAX_QUERIES` abstract lookups, one per legal issue, each for one regulation and without names. They run in parallel (step `LLAC`) and are fused with the archive results; the context selector is then skipped: the writer gets the archive excerpts (up to `AGENT_ANSWER_CONTEXT_CHARS`) and every regulation passage, because a relevance filter drops the documents being assessed |
+| `tools` | the model gets the tool `search_regulations` (query and regulation) and is told to look at the documents first, then call it once per legal issue |
+
+- Regulation passages appear as documents titled `LLAC · <regulation> · <article>`, marked `external` (no link in the sources panel).
+- Both modes normally answer only about the archive. The analyzer / tool prompts widen that to the regulations, and when the context holds LLAC passages the writer gets `REGULATION_ANSWER_RULES` (`lib/llacUtils.ts`) instead of the archive-only grounding and scope rules: it applies the cited rules to the documents (data found, obligations, allowed / not allowed, sharing, points to verify).
+- A failing LLAC is skipped, never fatal. LLAC's guardrail does not screen `/api/ground`.
+- `auto` mode's router and `deep` research are unchanged: a question about the law alone may be rejected there as out of scope.
+
+In `agent` mode the Answer Evaluator is also skipped when LLAC passages are in the context: it sees only the first 3000 characters, so it rejected correct drafts as invented law.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLAC_URL` | `http://host.docker.internal:8200` in compose, `http://localhost:8200` otherwise | LLAC base URL, as seen from the DAVE server |
+| `LLAC_ADVISOR` | `auto` | `auto`, `rag` or `structured` |
+| `LLAC_FOLDER` | LLAC's default folder | knowledge base folder |
+| `LLAC_TIMEOUT_MS` | `300000` | time limit for one question |
+| `LLAC_AGENT_TOOL` | `true` (needs `LLAC_URL`) | `false` removes LLAC from the agent modes |
+| `LLAC_TOP_K` | `6` | passages per lookup in the agent modes |
+| `LLAC_MAX_QUERIES` | `7` | legal lookups per question in `agent` mode |
+
+## Limits
+
+- Each question is answered on its own: LLAC receives no chat history.
+- The answer arrives in one piece, not streamed.
+- Answers have no inline `[n]` citation markers.
+- The compliance assessment endpoint of LLAC is not used.

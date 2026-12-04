@@ -7,6 +7,7 @@
     "entity-types",
     "retrieval",
     "chat-modes",
+    "llac",
     "knowledge-services",
     "session-refresh",
     "uploads"

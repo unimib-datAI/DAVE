@@ -6,6 +6,7 @@ import { executeMultiAgent } from '@/lib/multiAgent';
 import { executeDeepResearch } from '@/lib/deepResearch';
 import { executeToolAgent } from '@/lib/toolAgent';
 import { executeAuto } from '@/lib/chatRouter';
+import { executeLlac } from '@/lib/llacChat';
 import { parseChatMode } from '@/lib/chatMode';
 import { withScopeRule } from '@/lib/chatScope';
 
@@ -142,7 +143,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       filterIds: Array.isArray(filterIds) ? filterIds : undefined,
     };
 
-    if (mode === 'auto') {
+    if (mode === 'llac') {
+      console.log('[API] Forwarding the question to LLAC');
+      await executeLlac(chatMessages, { signal: abort.signal }, streamToClient);
+      res.end();
+    } else if (mode === 'auto') {
       console.log('[API] Using auto mode (router)');
       await executeAuto(chatMessages, { ...serverSideOptions, signal: abort.signal }, streamToClient);
       res.end();

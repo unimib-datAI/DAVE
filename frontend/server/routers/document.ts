@@ -2032,7 +2032,7 @@ export const documents = createRouter()
   })
   .mutation('createUploadJob', {
     input: z.object({
-      collectionId: z.string(),
+      collectionId: z.string().min(1, 'A collection is required'),
       uploadType: z.enum(['json', 'txt']),
       // File contents sent inline (small uploads, scripts). The browser
       // sends none: it lists the names in `fileNames` and then uploads each

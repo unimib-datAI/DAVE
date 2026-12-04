@@ -4,7 +4,7 @@
 // passages unfold, the cited one is scrolled into view and highlighted.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, FileText, X } from 'lucide-react';
+import { ChevronDown, FileText, Share2, X } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useText } from '@/components/TranslationProvider';
@@ -62,13 +62,19 @@ function SourceCard({
       <div className="flex flex-col gap-1 px-3 pt-3 pb-2">
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
           <FileText size={11} />
-          <span className="truncate">{doc.id ? `documents › ${doc.id}` : ''}</span>
+          <span className="truncate">{doc.external ? 'LLAC' : doc.id ? `documents › ${doc.id}` : ''}</span>
         </div>
-        <Link href={`/documents/${doc.id || ''}`} className="block min-w-0">
-          <span className="block text-sm font-semibold text-blue-700 hover:underline leading-snug [overflow-wrap:anywhere]">
-            {doc.title || t('document')}
+        {doc.external ? (
+          <span className="block text-sm font-semibold text-slate-800 leading-snug [overflow-wrap:anywhere]">
+            {doc.title}
           </span>
-        </Link>
+        ) : (
+          <Link href={`/documents/${doc.id || ''}`} className="block min-w-0">
+            <span className="block text-sm font-semibold text-blue-700 hover:underline leading-snug [overflow-wrap:anywhere]">
+              {doc.title || t('document')}
+            </span>
+          </Link>
+        )}
         {doc.preview && (
           <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">{doc.preview}</p>
         )}
@@ -154,6 +160,7 @@ function SourceCard({
 export function SourcesPanel({
   question,
   docs,
+  graphFacts,
   chunkIndexMap,
   focusChunkId,
   focusNonce,
@@ -162,6 +169,7 @@ export function SourcesPanel({
 }: {
   question?: string;
   docs: DocumentWithChunk[];
+  graphFacts?: string[];
   chunkIndexMap?: { [chunkId: string]: number };
   focusChunkId?: string;
   focusNonce: number;
@@ -191,8 +199,21 @@ export function SourcesPanel({
         </button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-2">
+        {graphFacts && graphFacts.length > 0 && (
+          <div className="flex flex-col flex-shrink-0 gap-1 bg-white rounded-xl border border-violet-100 px-3 py-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <Share2 size={12} className="text-violet-600" />
+              {t('graphFactsTitle')}
+            </div>
+            <ul className="list-disc pl-5 text-xs text-slate-600 leading-relaxed">
+              {graphFacts.map((f, fi) => (
+                <li key={fi}>{f}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {docs.length === 0 ? (
-          <p className="text-xs text-slate-400 px-1">{t('noSources')}</p>
+          <p className="text-xs text-slate-400 px-1">{question ? t('noSources') : t('noSourcesYet')}</p>
         ) : (
           docs.map((doc, i) => (
             <SourceCard

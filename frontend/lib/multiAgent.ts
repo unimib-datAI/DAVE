@@ -7,6 +7,8 @@ import {
   queryLegalAssistant,
 } from './legalAssistant';
 import { searchKnowledgeServices } from './knowledgeServices/chat';
+import { llacSearchEnabled, searchLlac } from './llacSearch';
+import { planRegulationQueries } from './regulationPlanner';
 import {
   contextChunkNumbers,
   findCitedSentences,
@@ -121,6 +123,8 @@ interface QueryAnalysis {
   answerType: AnswerType;
   /** Not a question about the documents' content: answered with the fixed reply (lib/chatScope.ts). */
   outOfScope: boolean;
+  /** What to look up in EU regulation through LLAC; '' when the question doesn't need it. */
+  regulationQuery: string;
 }
 
 interface OrchestratorDecision {
@@ -200,6 +204,11 @@ interface AgentState {
   /** Passages from registered knowledge services (lib/knowledgeServices). */
   knowledgeResults: RetrievedDocument[][];
   knowledgeLookupDone: boolean;
+  /** Regulation passages from LLAC (lib/llacSearch.ts). */
+  llacResults: RetrievedDocument[];
+  llacLookupDone: boolean;
+  /** Legally relevant kinds of data seen in the archive passages (RegulationPlanner). */
+  dataFound: string[];
   // step 5
   fusedResults: RetrievedDocument[];
   // step 6
@@ -328,6 +337,7 @@ const QueryAnalysisSchema = z.object({
   needVariants: z.array(z.string()).catch([]),
   answerType: z.preprocess(parseAnswerType, z.enum(ANSWER_TYPES)).catch('explanation'),
   outOfScope: z.boolean().catch(false),
+  regulationQuery: z.string().catch(''),
 });
 
 const QueriesSchema = z.array(z.string());
@@ -456,6 +466,9 @@ class MultiAgentSystem {
         legalLookupDone: false,
         knowledgeResults: [],
         knowledgeLookupDone: false,
+        llacResults: [],
+        llacLookupDone: false,
+        dataFound: [],
         fusedResults: [],
         isContextSufficient: false,
         coverageIssues: [],
@@ -759,6 +772,57 @@ class MultiAgentSystem {
           }
         }
 
+        // ── LLAC regulation passages (once, when the analyzer asked) ─────────
+        // Kept even when the search is limited to one document: checking that
+        // document against a regulation needs both.
+        const regulationQuery = state.queryAnalysis?.regulationQuery.trim();
+        if (llacSearchEnabled() && regulationQuery) {
+          if (!state.llacLookupDone) {
+            state.llacLookupDone = true;
+            // What the archive passages show decides which legal issues to look up.
+            const evidence = state.fusedResults
+              .slice(0, 12)
+              .map((d) => `${d.title}: ${d.chunks.slice(0, 2).map((c) => c.text).join(' … ').slice(0, 700)}`);
+            let lookups = [{ query: regulationQuery, regulation: 'GDPR' }];
+            await this.runStep(
+              state,
+              'RegulationPlanner',
+              'Identifying the legal issues the documents raise',
+              async () => {
+                const plan = await planRegulationQueries({
+                  llm: this.llm,
+                  question: state.searchQuery,
+                  fallbackQuery: regulationQuery,
+                  evidence,
+                });
+                lookups = plan.queries;
+                state.dataFound = plan.dataFound;
+                return plan;
+              }
+            ).catch((err) => {
+              console.warn('[MultiAgent][RegulationPlanner] failed:', err);
+            });
+            await this.runStep(
+              state,
+              'LLAC',
+              `Looking up ${lookups.length} legal issues in LLAC`,
+              async () => {
+                const results = await Promise.allSettled(
+                  lookups.map((l) => searchLlac(l.query, l.regulation))
+                );
+                const lists = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+                const failed = results.find((r) => r.status === 'rejected');
+                if (failed) console.warn('[MultiAgent][LLAC] a lookup failed:', failed);
+                state.llacResults = reciprocalRankFusion(lists);
+                return { lookups, documents: state.llacResults.length };
+              }
+            );
+          }
+          if (state.llacResults.length) {
+            state.fusedResults = reciprocalRankFusion([state.fusedResults, state.llacResults]);
+          }
+        }
+
         // ── 6 + 7. Coverage check ∥ context selection ────────────────────────
         // Selecting the chunks does not depend on the verdict: it runs while the
         // coverage check is thinking, and is simply redone on the next round
@@ -836,10 +900,14 @@ class MultiAgentSystem {
 
         // A simple factual question answered from sufficient context on the
         // first retrieval pass does not need a second LLM judging the answer.
+        // Legal assessments are not judged either: the evaluator reads only the
+        // start of the context, so it takes the cited law for invented and the
+        // rewrite it asks for ends in a refusal.
         const skipEvaluation =
-          state.queryAnalysis?.queryType === 'factual' &&
-          state.isContextSufficient &&
-          state.retrievalIteration === 1;
+          state.fusedResults.some((d) => d.external) ||
+          (state.queryAnalysis?.queryType === 'factual' &&
+            state.isContextSufficient &&
+            state.retrievalIteration === 1);
 
         if (skipEvaluation) {
           state.citedAnswer = await verification;
@@ -974,7 +1042,8 @@ Analyse the user's latest message, using the earlier conversation only to unders
   "informationNeed": "<when documentReference is set: what to look for inside that document, without the document's name, e.g. 'governing law'; otherwise ''>",
   "answerType": "<the shape of the expected answer, one of: ${ANSWER_TYPE_GUIDE}>",
   "outOfScope": ${OUT_OF_SCOPE_FIELD},
-  "needVariants": ["<when documentReference is set: 2-4 rewordings of informationNeed using the words such a document would itself use for it: its usual clause headings, defined terms and synonyms, e.g. for 'minimum commitment' in an endorsement contract: 'guaranteed fee', 'minimum payment', 'compensation'; for 'shareholder meeting covenant': 'stockholder approval', 'stockholders meeting', 'company meeting'. Without the document's name. Otherwise []>"]
+ ${llacSearchEnabled() ? `"regulationQuery": "<only when answering needs the text of EU data or AI law (GDPR, AI Act, Data Act, Data Governance Act): questions about those laws, or whether something in the documents complies with them: what to look up there, as a self-contained phrase in English; otherwise ''. When it is not '', outOfScope must be false>",
+  ` : ''}"needVariants": ["<when documentReference is set: 2-4 rewordings of informationNeed using the words such a document would itself use for it: its usual clause headings, defined terms and synonyms, e.g. for 'minimum commitment' in an endorsement contract: 'guaranteed fee', 'minimum payment', 'compensation'; for 'shareholder meeting covenant': 'stockholder approval', 'stockholders meeting', 'company meeting'. Without the document's name. Otherwise []>"]
 }
 RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
 
@@ -994,6 +1063,7 @@ RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
       needVariants: [],
       answerType: 'explanation',
       outOfScope: false,
+      regulationQuery: '',
     };
 
     const analysis = await this.askJSON<QueryAnalysis>({
@@ -1009,6 +1079,8 @@ RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
     // The model may leave these empty: keep the original wording usable.
     return {
       ...analysis,
+      // A question LLAC can answer is not out of scope.
+      outOfScope: analysis.outOfScope && !(llacSearchEnabled() && analysis.regulationQuery.trim()),
       documentScope: analysis.requiresFullDocument ? 'whole_document' : analysis.documentScope,
       standaloneQuery: analysis.standaloneQuery.trim() || state.originalQuery,
       keyTopics: analysis.keyTopics.length
@@ -1115,7 +1187,11 @@ Rules:
 - Vary vocabulary: include synonyms, related technical terms, broader/narrower formulations
 - Always include the original query as one entry
 - Do NOT add queries that are completely unrelated to the original intent
-RESPOND ONLY WITH A JSON ARRAY OF STRINGS: ["q1", "q2", "q3"]`;
+${
+  llacSearchEnabled() && analysis.regulationQuery.trim()
+    ? '- The legal text is looked up separately. These queries search the documents: aim them at the data in them that matters legally (people named, victims, witnesses, defendants, health, offences and trials, minors, political or religious affiliation), not at the law\n'
+    : ''
+}RESPOND ONLY WITH A JSON ARRAY OF STRINGS: ["q1", "q2", "q3"]`;
 
     const queries = await this.askJSON<string[]>({
       agent: 'QueryRewriter',
@@ -1430,6 +1506,11 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
    * the generator can cite the chunk numbers inline.
    */
   private async contextSelector(state: AgentState): Promise<string> {
+    // Applying a regulation to the archive: its excerpts are the subject being
+    // assessed, though none "answers" the legal question, so a relevance filter
+    // would drop them. No selection: both sides go to the writer.
+    if (state.fusedResults.some((d) => d.external)) return this.assessmentContext(state);
+
     const all = buildNumberedContext(
       state.fusedResults,
       state.chunkIndexMap,
@@ -1545,13 +1626,19 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
         }"); the context comes from that document alone. Answer about that document.`
       : '';
 
+    const context = this.answerContextFor(state);
+
     const system = groundedAnswerSystemPrompt({
       language: lang,
       answerType: state.queryAnalysis?.answerType,
-      extra: scopeNote + correctionNote,
+      context,
+      extra:
+        scopeNote +
+        (state.dataFound.length
+          ? `\n\nKinds of data noticed in the archive's documents (check them against the context): ${state.dataFound.join('; ')}.`
+          : '') +
+        correctionNote,
     });
-
-    const context = this.answerContextFor(state);
 
     const stream = await this.withRetry(() =>
       this.openai.chat.completions.create({
@@ -1832,6 +1919,24 @@ RULES — read carefully:
       .slice(0, FULL_DOCS_MAX)
       .map((id) => byId.get(id)!)
       .filter((d) => !d.full_docs);
+  }
+
+  /**
+   * The context of a legal assessment: the archive's excerpts (best first, with
+   * their own budget) followed by every regulation passage.
+   */
+  private assessmentContext(state: AgentState): string {
+    const part = (external: boolean, maxChars: number) =>
+      buildNumberedContext(
+        state.fusedResults.filter((d) => Boolean(d.external) === external),
+        state.chunkIndexMap,
+        null,
+        maxChars
+      );
+    const budget =
+      ANSWER_CONTEXT_MAX_CHARS +
+      (state.fusedResults.some((d) => d.full_docs) ? FULL_DOCS_TOTAL_CHARS : 0);
+    return [part(false, budget), part(true, Number.POSITIVE_INFINITY)].filter(Boolean).join('\n\n');
   }
 
   /** The numbered context the answer is written from: the selection, else the first chunks. */

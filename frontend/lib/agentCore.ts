@@ -62,6 +62,8 @@ export interface RetrievedDocument {
   preview: string;
   chunks: DocumentChunk[];
   full_docs?: boolean;
+  /** Not a DAVE document (LLAC passages): the sources panel shows no link. */
+  external?: boolean;
 }
 
 // Raw shape returned by the indexer backend
@@ -218,6 +220,7 @@ export function buildContextSentinel(
         metadata: c.metadata,
       })),
       full_docs: doc.full_docs ?? false,
+      ...(doc.external ? { external: true } : {}),
     })),
     chunkMap,
     chunkIndexMap,

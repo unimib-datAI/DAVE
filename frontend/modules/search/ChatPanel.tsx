@@ -10,7 +10,7 @@ import {
   useChat,
   Message as ChatMessage,
 } from '@/hooks/use-chat';
-import { FileText, RotateCcw, Lock } from 'lucide-react';
+import { FileText, RotateCcw, Lock, PanelRightOpen } from 'lucide-react';
 import { ScrollArea } from '@/components/ScrollArea';
 import { Checkbox } from '@/components/Checkbox';
 import { useMutation } from '@/utils/trpc';
@@ -158,7 +158,6 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   const { data: session } = useSession();
   const token = (session as any)?.accessToken as string | undefined;
   const [isAnonymized] = useAtom(globalAnonymizationAtom);
-
   const { register, value, onSubmit, setValue } = useForm<Form>({
     temperature: llmSettings.defaultTemperature ?? 0.7,
     max_new_tokens: llmSettings.defaultMaxTokens ?? 8192,
@@ -360,6 +359,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
     agent: t('modeHelpAgent'),
     tools: t('modeHelpTools'),
     deep: t('modeHelpDeep'),
+    llac: t('modeHelpLlac'),
   };
   const modeLabel: Record<ChatMode, string> = {
     standard: t('modeStandard'),
@@ -367,6 +367,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
     agent: t('modeAgent'),
     tools: t('modeTools'),
     deep: t('modeDeep'),
+    llac: t('modeLlac'),
   };
 
   // Show the indicator from submit until the first assistant token arrives
@@ -479,13 +480,16 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                     getPopupContainer={(trigger) => trigger.parentElement || document.body}
                     placement="topLeft"
                     popupMatchSelectWidth={340}
+                    // Native scrolling: the virtual list assumes short rows of
+                    // equal height and stutters with these multi-line options.
+                    virtual={false}
                     labelRender={(o) => (
                       <span className="font-medium text-slate-800">
                         {modeLabel[o.value as ChatMode] ?? o.label}
                       </span>
                     )}
                     options={(
-                      ['standard', 'auto', 'agent', 'tools', 'deep'] as ChatMode[]
+                      ['standard', 'auto', 'agent', 'tools', 'deep', 'llac'] as ChatMode[]
                     ).map((m) => {
                       return {
                         value: m,
@@ -539,7 +543,8 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                 </div>
               </Tooltip>
 
-              {pageScope && (
+              {/* LLAC answers from its own regulations, not from DAVE documents */}
+              {pageScope && value.mode !== 'llac' && (
                 <Tooltip
                   content={
                     !value.useCurrentDocumentContext
@@ -613,7 +618,8 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
           </form>
         </div>
       </div>
-      {sourcesOpen && sources && sourcesDocs.length > 0 && (
+      {/* Shown even without sources; only the user closes it */}
+      {sourcesOpen ? (
         <div className="relative flex-shrink-0 h-full min-h-0" style={{ width: sourcesWidth }}>
           {/* Drag (or arrow keys) to resize; double-click resets the width */}
           <div
@@ -642,13 +648,25 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
           <SourcesPanel
             question={sourcesMessage?.content}
             docs={sourcesDocs}
+            graphFacts={sourcesMessage?.graphFacts}
             chunkIndexMap={sourcesAnswer?.role === 'assistant' ? sourcesAnswer.chunkIndexMap : undefined}
-            focusChunkId={sources.chunkId}
-            focusNonce={sources.nonce}
+            focusChunkId={sources?.chunkId}
+            focusNonce={sources?.nonce ?? 0}
             effectiveAnonymization={sourcesMessage?.wasAnonymized ?? isAnonymized}
             onClose={() => setSourcesOpen(false)}
           />
         </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setSourcesOpen(true)}
+          aria-label={t('openSources')}
+          title={t('openSources')}
+          className="flex-shrink-0 flex flex-col items-center gap-2 w-9 h-full pt-4 border-l border-orange-200 bg-orange-50 text-orange-500 hover:text-orange-700 hover:bg-orange-100 cursor-pointer"
+        >
+          <PanelRightOpen size={16} />
+          <span className="text-xs font-medium [writing-mode:vertical-rl]">{t('sourcesPanelTitle')}</span>
+        </button>
       )}
       <AnimatePresence>
         {devMode && (

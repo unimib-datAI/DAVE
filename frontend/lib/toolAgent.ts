@@ -10,6 +10,7 @@
 //   grep                 every literal occurrence of a word or phrase
 //   read_document        a document's outline, then its numbered sections
 //   documents_mentioning the documents annotated with the named entities
+//   search_regulations   EU regulation passages from LLAC (only when configured)
 //   answer               stop and name the passages the answer rests on
 //
 // Every passage a tool returns gets a global [n] number that stays valid for
@@ -41,6 +42,8 @@ import { ANSWER_TYPES, parseAnswerType, type AnswerType } from './answerFormat';
 import { previewForQuery } from './chunkSpans';
 import { getElasticClient } from './elasticClient';
 import { findEntityDocuments } from './entityLookup';
+import { llacSearchEnabled, searchLlac } from './llacSearch';
+import { REGULATIONS } from './llacUtils';
 import { splitSections } from './fullDocuments';
 import {
   finishWithCitations,
@@ -174,7 +177,25 @@ const TOOLS: { name: string; description: string; parameters: Record<string, unk
   },
 ];
 
-const TOOL_NAMES = TOOLS.map((t) => t.name);
+// Offered only when an LLAC instance is configured (lib/llacSearch.ts).
+const REGULATION_TOOL: (typeof TOOLS)[number] = {
+  name: 'search_regulations',
+  description:
+    'Searches the text of EU data and AI law (GDPR, AI Act, Data Act, Data Governance Act), which is NOT in the archive. Returns passages numbered [n], titled by regulation and article. Use it only for questions about those laws, or to check something found in the documents against them. One legal issue per call, in generic legal wording without names or case details, e.g. "processing of personal data relating to criminal convictions and offences".',
+  parameters: {
+    type: 'object',
+    properties: {
+      query: { type: 'string', description: 'One legal issue, in English.' },
+      regulation: { type: 'string', enum: REGULATIONS, description: 'Default GDPR.' },
+    },
+    required: ['query'],
+  },
+};
+
+/** The tools of this run. */
+const availableTools = () =>
+  llacSearchEnabled() ? [...TOOLS.slice(0, -1), REGULATION_TOOL, TOOLS[TOOLS.length - 1]] : TOOLS;
+const toolNames = () => availableTools().map((t) => t.name);
 
 // The JSON protocol's reply.
 const ActionSchema = z.object({
@@ -183,10 +204,11 @@ const ActionSchema = z.object({
   args: z.record(z.string(), z.unknown()).catch({}),
 });
 
-const NATIVE_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = TOOLS.map((t) => ({
-  type: 'function',
-  function: { name: t.name, description: t.description, parameters: t.parameters },
-}));
+const nativeTools = (): OpenAI.Chat.Completions.ChatCompletionTool[] =>
+  availableTools().map((t) => ({
+    type: 'function',
+    function: { name: t.name, description: t.description, parameters: t.parameters },
+  }));
 
 function systemPrompt(maxRounds: number, protocol: Protocol): string {
   const base = `You are a research agent answering a question from a private document archive. You cannot see the archive: use the tools to find the passages that answer the question, then call "answer".
@@ -202,9 +224,14 @@ How to work:
     protocol === 'native' ? `, up to ${CALLS_PER_ROUND} calls per round (independent calls go in the same round)` : ''
   }.
 - Finish with "answer", listing the [n] passages the answer rests on.
+${
+  llacSearchEnabled()
+    ? '\n- Questions about EU data or AI law, and about whether something in the documents complies with it, are in scope: first use the other tools to see what data the documents hold (people, health, offences, trials, minors...), then call "search_regulations" once for EACH legal issue that data raises (lawful basis, special categories, criminal-offence data, rights, archiving and research, disclosure to third parties...), several in the same round.'
+    : ''
+}
 - You only answer questions about the content of the archive's documents. When the question is about something else - how to use this application (DAVE), general knowledge, coding help, chit-chat - call "answer" at once with out_of_scope true and no searches.`;
   if (protocol === 'native') return base;
-  const listing = TOOLS.map(
+  const listing = availableTools().map(
     (t) => `- ${t.name}: ${t.description}\n  args: ${JSON.stringify((t.parameters as any).properties)}`
   ).join('\n');
   return `${base}
@@ -387,7 +414,7 @@ class ToolAgent {
       'You have no tool calls left. Call "answer" now, listing the [n] passages the answer rests on.';
     try {
       if (this.protocol === 'native') {
-        const answerTool = NATIVE_TOOLS.filter((t: any) => t.function?.name === 'answer');
+        const answerTool = nativeTools().filter((t: any) => t.function?.name === 'answer');
         const resp = await this.step('ToolAgent', 'Choosing the passages to answer from', () =>
           this.llm.withRetry(() =>
             this.llm.openai.chat.completions.create({
@@ -440,7 +467,7 @@ class ToolAgent {
             this.llm.openai.chat.completions.create({
               model: this.options.model,
               messages,
-              tools: NATIVE_TOOLS,
+              tools: nativeTools(),
               tool_choice: 'auto',
               temperature: 0.2,
               max_tokens: DECISION_TOKENS,
@@ -477,7 +504,7 @@ class ToolAgent {
     }
 
     // No tool call: some servers return the call as text (no tool parser).
-    const fromText = parseToolAction(message?.content ?? '', TOOL_NAMES);
+    const fromText = parseToolAction(message?.content ?? '', toolNames());
     if (fromText) {
       if (this.configured === 'auto') this.protocol = 'json';
       return [fromText];
@@ -532,7 +559,7 @@ class ToolAgent {
       return { tool: 'search', args: { query: this.question } };
     }
     const tool = action.tool.trim();
-    return TOOL_NAMES.includes(tool)
+    return toolNames().includes(tool)
       ? { tool, args: action.args }
       : { tool: 'answer', args: {} };
   }
@@ -556,15 +583,18 @@ class ToolAgent {
             return await this.toolReadDocument(args);
           case 'documents_mentioning':
             return await this.toolDocumentsMentioning(args);
+          case 'search_regulations':
+            if (!llacSearchEnabled()) return 'Error: the regulation search is not configured.';
+            return await this.toolSearchRegulations(args);
           default:
-            return `Error: unknown tool "${tool}". Tools: ${TOOL_NAMES.join(', ')}.`;
+            return `Error: unknown tool "${tool}". Tools: ${toolNames().join(', ')}.`;
         }
       } catch (err) {
         console.warn(`[ToolAgent][${tool}] failed`, err);
         return `Error: ${tool} failed (${err instanceof Error ? err.message : String(err)}).`;
       }
     };
-    const agent = { search: 'Search', find_document: 'FindDocument', grep: 'Grep', read_document: 'ReadDocument', documents_mentioning: 'EntityRetriever' }[tool] ?? tool;
+    const agent = { search: 'Search', find_document: 'FindDocument', grep: 'Grep', read_document: 'ReadDocument', documents_mentioning: 'EntityRetriever', search_regulations: 'LLAC' }[tool] ?? tool;
     const result = await this.step(agent, label, run, (r) => shorten(r, 400));
     return shorten(result, RESULT_CHARS);
   }
@@ -602,6 +632,23 @@ class ToolAgent {
       if (lines.length) blocks.push(`<document id="${doc.id}" name="${doc.title}">\n${lines.join('\n')}\n</document>`);
     }
     return blocks.join('\n\n');
+  }
+
+  private async toolSearchRegulations(args: Record<string, unknown>): Promise<string> {
+    const query = String(args.query ?? '').trim();
+    if (!query) return 'Error: "query" is required.';
+    const docs = await searchLlac(query, String(args.regulation ?? '').trim() || 'GDPR');
+    if (!docs.length) return `No regulation passages found for "${query}".`;
+    return docs
+      .map((doc) => {
+        const lines = doc.chunks.map((chunk) => {
+          const n = this.evidence.add(doc.id, doc.title, chunk);
+          return `[${n}] ${chunk.text}`;
+        });
+        this.evidence.markExternal(doc.id);
+        return `<document name="${doc.title}">\n${lines.join('\n')}\n</document>`;
+      })
+      .join('\n\n');
   }
 
   private async toolFindDocument(args: Record<string, unknown>): Promise<string> {

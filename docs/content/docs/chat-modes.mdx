@@ -12,6 +12,7 @@ The chat's **answer mode** (`frontend/lib/chatMode.ts`, the select next to the c
 | `agent` | server | the multi-agent pipeline: fixed steps, the LLM fills in decisions | `lib/multiAgent.ts`, [RAG retrieval](./retrieval) |
 | `tools` | server | the tool agent: the LLM calls search / grep / read tools itself | `lib/toolAgent.ts` |
 | `deep` | server | deep research: a long cited report | `lib/deepResearch.ts` |
+| `llac` | external service | the LLAC compliance advisor answers from EU regulations | [LLAC mode](./llac), `lib/llacChat.ts` |
 
 The server-side modes (`isServerSideMode`) run in `pages/api/generate.ts` and stream the same protocol: answer text, `DAVE_STEP` progress events (shown by `modules/search/AgentStepProgress.tsx`), `DAVE_RESET` when the streamed text is replaced, and `DAVE_CTX` with the documents, the `[n]` chunk numbering and `answerChunks` at the end (see `lib/agentCore.ts`).
 
@@ -113,10 +114,10 @@ The RAG benchmark (`rag-benchmark`) can score these modes: Setup → DAVE Retrie
 
 ## Chat panel
 
-- **Toolbar** (`modules/search/ChatPanel.tsx`): above the input, one row of compact controls, each showing its name: answer mode (its dropdown describes every mode), reasoning (dimmed in server-side modes, which ignore it) and, on a document or search page, the "Only this document" / "Only the documents shown" switch. Hovering a control explains its current choice. The switch is on by default on a document page, and on the search page once an actual search is done (text typed or a facet filter applied, `searchNarrowedAtom` set by `pages/search/index.tsx`), not for the plain listing of every document; the user can still change it.
+- **Toolbar** (`modules/search/ChatPanel.tsx`): above the input, one row of compact controls, each showing its name: answer mode (its dropdown describes every mode; it scrolls natively, `virtual={false}`, because antd's virtual list stutters with the multi-line options), reasoning (dimmed in server-side modes, which ignore it) and, on a document or search page, the "Only this document" / "Only the documents shown" switch. Hovering a control explains its current choice. The switch is on by default on a document page, and on the search page once an actual search is done (text typed or a facet filter applied, `searchNarrowedAtom` set by `pages/search/index.tsx`), not for the plain listing of every document; the user can still change it.
 - **Empty chat**: a shaded hint says the chat answers questions about the documents' content, not about how to use DAVE.
 - **Agent steps** (`AgentStepProgress.tsx`): shown under the latest question, so the answer streams below them; open while they run, folded into a one-line summary when done, and clickable to unfold.
-- **Sources panel** (`SourcesPanel.tsx`): the documents and passages of one question, on the right. It follows the latest question; a question's "N sources" button opens that question's sources. A citation `[n]` in an answer opens the panel on its passage: the document unfolds, the passage scrolls into view, labelled `[n]` and highlighted. Hovering a citation still shows the passage in a tooltip. The panel gets the numbering from the answer's `chunkIndexMap`, whose chunk ids are those of the question's `context` (use-chat back-fills it from `DAVE_CTX` in server-side modes).
+- **Sources panel** (`SourcesPanel.tsx`): the documents and passages of one question, on the right. It is shown even before there are sources (with a placeholder text); closing it leaves a narrow *Sources* strip that reopens it. It follows the latest question; a question's "N sources" button opens that question's sources. A citation `[n]` in an answer opens the panel on its passage: the document unfolds, the passage scrolls into view, labelled `[n]` and highlighted. Hovering a citation still shows the passage in a tooltip. The panel gets the numbering from the answer's `chunkIndexMap`, whose chunk ids are those of the question's `context` (use-chat back-fills it from `DAVE_CTX` in server-side modes).
 
 ## Documents-only scope
 

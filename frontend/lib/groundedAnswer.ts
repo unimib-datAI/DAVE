@@ -14,6 +14,7 @@ import {
 import { findCitedSentences } from './agentUtils';
 import { answerFormatInstruction, type AnswerType } from './answerFormat';
 import { SCOPE_RULE } from './chatScope';
+import { REGULATION_ANSWER_RULES, hasRegulationContext } from './llacUtils';
 
 /** How to use the <document> blocks: the named document only, and what excerpts can't prove. */
 export const USE_CONTEXT_ONLY = 'Use ONLY the provided context to answer the question.';
@@ -38,7 +39,16 @@ export function groundedAnswerSystemPrompt(params: {
   language?: string;
   answerType?: AnswerType;
   extra?: string;
+  /** The context the answer is written from: LLAC passages in it change the rules. */
+  context?: string;
 }): string {
+  if (params.context && hasRegulationContext(params.context)) {
+    return `You are a data-protection and EU-law analyst. ${languageInstruction(params.language)}
+
+${REGULATION_ANSWER_RULES}
+
+${CITATION_RULES}${params.extra ?? ''}`;
+  }
   return `You are an expert knowledge-base assistant. ${languageInstruction(params.language)}
 
 ${USE_CONTEXT_ONLY}
@@ -72,6 +82,7 @@ export async function streamGroundedAnswer(params: {
           content: groundedAnswerSystemPrompt({
             language: params.language,
             answerType: params.answerType,
+            context: params.context,
           }),
         },
         {

@@ -102,6 +102,8 @@ export type DocumentWithChunk = {
   preview: string;
   chunks: DocumentChunk[];
   full_docs?: boolean;
+  /** Evidence from another system (chat mode 'llac'): there is no DAVE document to open. */
+  external?: boolean;
 };
 
 export const processResponseMostSImilartDocuments = (

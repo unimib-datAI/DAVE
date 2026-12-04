@@ -42,6 +42,8 @@ const AGENT_LABELS: Record<string, string> = {
   FindDocument: 'Document Lookup',
   Grep: 'Exact-text Search',
   ReadDocument: 'Document Reading',
+  LLAC: 'Compliance Advisor (LLAC)',
+  RegulationPlanner: 'Legal Issue Spotting',
 };
 
 function formatMs(ms: number): string {

@@ -164,6 +164,15 @@ services:
       # Send the chat request with thinking/reasoning enabled unless the client overrides it
       CHAT_LLM_THINKING: ${CHAT_LLM_THINKING:-false}
       UPLOAD_FILE_CONCURRENCY: ${UPLOAD_FILE_CONCURRENCY:-4}
+      # Chat mode 'llac' (lib/llacChat.ts): where the LLAC advisor is reached
+      LLAC_URL: ${LLAC_URL:-http://host.docker.internal:8200}
+      LLAC_ADVISOR: ${LLAC_ADVISOR:-auto}
+      LLAC_FOLDER: ${LLAC_FOLDER:-}
+      LLAC_TIMEOUT_MS: ${LLAC_TIMEOUT_MS:-300000}
+      # LLAC as a source in the agent and tool agent modes (lib/llacSearch.ts)
+      LLAC_AGENT_TOOL: ${LLAC_AGENT_TOOL:-true}
+      LLAC_TOP_K: ${LLAC_TOP_K:-6}
+      LLAC_MAX_QUERIES: ${LLAC_MAX_QUERIES:-7}
       # RAG retrieval tuning (lib/vectorSearch.ts) and chunking (lib/documentIndexer.ts)
       RAG_TOP_K: ${RAG_TOP_K:-10}
       RAG_MAX_CHUNKS_PER_DOC: ${RAG_MAX_CHUNKS_PER_DOC:-5}

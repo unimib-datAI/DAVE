@@ -28,6 +28,8 @@ export type Message = {
   content: string;
   usrMessage?: string; // Original user message without system prompt
   context?: DocumentWithChunk[];
+  /** Knowledge-graph facts returned with the answer (mode 'llac'), shown with the sources. */
+  graphFacts?: string[];
   isDoneStreaming?: boolean;
   devPrompt?: string; // Full prompt with context, question and instructions (for dev mode)
   wasAnonymized?: boolean; // Tracks if anonymization was enabled when this message was generated
@@ -418,6 +420,7 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
       // stripped during the loop). Parse and remove it, then set assistantContent.
       assistantContent = rawAccumulator;
       let multiAgentDocs: typeof context | undefined;
+      let multiAgentFacts: string[] | undefined;
       let multiAgentChunkMap: { [id: string]: string } | undefined;
       let multiAgentChunkIndexMap: { [id: string]: number } | undefined;
       const CTX_RE = /\x02DAVE_CTX\x1E([\s\S]*?)\x03/;
@@ -430,6 +433,7 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
             multiAgentDocs = payload;
           } else {
             multiAgentDocs = payload.docs;
+            multiAgentFacts = payload.graphFacts;
             multiAgentChunkMap = payload.chunkMap;
             multiAgentChunkIndexMap = payload.chunkIndexMap;
           }
@@ -536,6 +540,7 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
             newMessages[userIdx] = {
               ...newMessages[userIdx],
               context: multiAgentDocs,
+              graphFacts: multiAgentFacts ?? newMessages[userIdx].graphFacts,
             };
           }
         }

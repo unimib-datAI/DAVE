@@ -20,6 +20,18 @@ export type Translation = {
     anonymizeTypesLabel: string;
     anonymizeTypesPlaceholder: string;
     anonymizeTypesHelp: string;
+    collection: {
+      label: string;
+      placeholder: string;
+      new: string;
+      namePlaceholder: string;
+      create: string;
+      cancel: string;
+      createFailed: string;
+      required: string;
+      emptyCanCreate: string;
+      emptyNoPermission: string;
+    };
     tabs: {
       json: string;
       txt: string;
@@ -156,15 +168,19 @@ export type Translation = {
     mode: string;
     modeTooltip: string;
     modeStandard: string;
+    graphFactsTitle: string;
     modeAgent: string;
     modeDeep: string;
     modeAuto: string;
     modeTools: string;
+    modeLlac: string;
     sourcesPanelTitle: string;
     passages: string;
     showSources: string;
     closeSources: string;
     noSources: string;
+    noSourcesYet: string;
+    openSources: string;
     emptyChatTitle: string;
     emptyChatHint: string;
     reasoning: string;
@@ -172,6 +188,7 @@ export type Translation = {
     modeHelpAuto: string;
     modeHelpAgent: string;
     modeHelpTools: string;
+    modeHelpLlac: string;
     modeHelpDeep: string;
     reasoningHelp: string;
     reasoningHelpAgent: string;
@@ -358,6 +375,22 @@ export type Translation = {
         btnCancel: string;
       };
     };
+    editClusters: string;
+    modifyClusters: string;
+    sourceCluster: string;
+    selectCluster: string;
+    destinationCluster: string;
+    selectAll: string;
+    save: string;
+    cancel: string;
+    create: string;
+    emptyPreset: string;
+    linksInfo: string;
+    otherCandidates: string;
+    newEntityMessage: string;
+    tag: string;
+    deleteTypeConfirmation: string;
+    search: string;
     noUpdatePermission: string;
   };
   search: {
