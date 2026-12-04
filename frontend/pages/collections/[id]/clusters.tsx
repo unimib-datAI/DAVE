@@ -73,11 +73,15 @@ const ClustersPage: NextPage = () => {
   ];
   const [selectedMode, setSelectedMode] = useState<string>(modes[0].key);
 
-  // Get document IDs and names in the collection
-  const { data: docsInfo } = useQuery([
-    'collection.getCollectionInfo',
-    { id: collectionId ?? '', token: session?.accessToken },
-  ]) as { data: collectionDocInfo[] };
+  // Get document IDs and names in the collection. Wait for the token: the query
+  // cache ignores it (see _app.tsx), so a request sent before sign-in is
+  // restored would fail and never be repeated.
+  const token = (session as any)?.accessToken as string | undefined;
+  const authDisabled = process.env.NEXT_PUBLIC_USE_AUTH === 'false';
+  const { data: docsInfo } = useQuery(
+    ['collection.getCollectionInfo', { id: collectionId ?? '', token }],
+    { enabled: !!collectionId && (authDisabled || !!token) }
+  ) as { data: collectionDocInfo[] };
 
   return (
     <ToolbarLayout

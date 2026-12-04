@@ -34,3 +34,7 @@ Documents uploaded before `features.anonymizeTypes` existed are still handled th
 ## Facet filters on the search page
 
 Each entity type in the search page's filter panel (`modules/search/FacetFilter.tsx`) receives all its values and shows the first 20. The blue **Load More** button below the list reveals 20 more per click, and **Show less** goes back to 20. While you type in a type's search box, all matches are shown.
+
+## Entities page
+
+The page (`pages/collections/[id]/clusters.tsx`) lists the collection's documents only once the access token is there. The query cache leaves the token out of its keys (`pages/_app.tsx`), so every query that sends a token must be disabled until it has one: a request sent without it fails and is not repeated.
