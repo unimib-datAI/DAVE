@@ -1,0 +1,258 @@
+---
+title: HippoRAG graph
+description: How DAVE builds, stores, queries and displays a HippoRAG graph for a collection.
+---
+
+DAVE can build a **HippoRAG** graph for each collection. It is a native TypeScript implementation of the HippoRAG 2 algorithm inside the Next.js backend (no extra service, no new infrastructure). It reuses what DAVE already computed:
+
+- the **entities** come from the `entities_` annotations (NER + linking) already stored with every document, so normally no NER pass runs. If the collection has **no entity annotations at all**, the LLM finds them first (see *LLM NER for collections without entities*) and they are saved on the documents;
+- the **passages and their embeddings** are the chunks already indexed in Elasticsearch.
+
+Normally only the relation extraction (OpenIE) and its cleanup need the LLM at build time.
+
+### Relation to HippoRAG 2
+
+The pipeline follows HippoRAG 2. Some steps are swapped for something DAVE already has, and a few are extra:
+
+| HippoRAG 2 | DAVE |
+| --- | --- |
+| Offline: LLM NER on each passage | Reuses the `entities_` annotations. Falls back to **LLM NER per passage** (`ner.ts`) when the collection has none |
+| Offline: OpenIE triples conditioned on the NER entities | Same (`openie.ts`); subject and object must be entities of the passage |
+| Entity nodes, passage nodes, fact edges, passage-entity edges | Same. Passage-entity (`contains`) edges cover every entity the passage mentions |
+| Synonym edges from entity-embedding similarity | Same, with stricter rules (same type, names that look alike, a cap per entity) |
+| Online: query-to-triple matching (min-max normalized scores) | Same (`retrieve.ts`) |
+| Online: recognition memory (LLM filter of the top facts) | Same (`recognition.ts`) |
+| Seed entity weight = fact score / passages containing the entity | Same (an entity in several facts keeps its best score) |
+| Dense passage prior x 0.05, Personalized PageRank with damping 0.5 | Same |
+| No relevant fact -> dense passage retrieval | Same |
+| *(extra)* | Fact de-duplication (`dedupe.ts`) and LLM pruning of unsupported relations (`cleanup.ts`) |
+
+## Availability
+
+HippoRAG is **hidden in production**. `GRAPH_ENABLED` (`frontend/lib/chatMode.ts`) is false when `NODE_ENV` is `production`, i.e. in `next build` / `next start`, which is what `docker-compose.yml` runs. There the graph chat modes are not listed (a request naming one is answered in standard mode), the collection page has no graph button, `/collections/[id]/graph` returns 404 and every `hippo.*` procedure returns `NOT_FOUND`. In development (`pnpm dev`, `docker-compose-dev.yml`) everything is available. Stored graphs are kept, and deleting a collection still removes its graph.
+
+## Using it
+
+On a collection page (`/collections/<id>`):
+
+1. Click **Create graph** (needs the `collections.update` permission). The build runs in the background; a progress bar shows the stage.
+2. When it finishes, **View graph** opens `/collections/<id>/graph`, an interactive force-directed view. Entities are coloured by type, click a node to inspect it, and toggle **Show passages** to see which chunks mention them.
+3. The button becomes **Rebuild graph**; a rebuild replaces the previous graph.
+4. While a build runs, **Stop** cancels it (needs the same permission). See *Stopping a build* below.
+
+### Progress indicator
+
+While a build runs, the collection page shows a panel (`components/HippoGraphPanel.tsx`) polling `hippo.status` every 1.5 s:
+
+- an **overall percentage**, weighted by stage (loading 12, LLM NER 20 when it runs, relation extraction 48, cleanup 14, embedding 13, linking 8, saving 5; the LLM stages dominate the real time);
+- a **stage stepper** (done / active / to do) with `done/total` for the active stage: documents read, passages processed, texts embedded, entities linked, save steps. The *Finding entities with the LLM* step is listed only when that stage runs;
+- **elapsed time** and, during LLM NER and relation extraction, an **ETA** extrapolated from the stage's speed so far (cached passages are left out of the estimate);
+- **live counters**: entities and facts found so far, passages whose extraction failed (the build only aborts if every passage fails), and how many documents received LLM entities.
+
+The server writes this to `hippoGraphStatus` (`stage`, `done`, `total`, `counts`, `startedAt`) from `lib/hippoRag/build.ts`.
+
+## Build pipeline (`frontend/lib/hippoRag/build.ts`)
+
+| Stage | What happens |
+| --- | --- |
+| `loading` | For each document: read annotations from Mongo, chunks + embeddings from Elasticsearch (falls back to chunking and embedding the text if the document is not indexed). Entities are matched to passages by case-insensitive **whole-word** text match. Every annotated entity gets a node; optional exclusions are listed below. |
+| `ner` | **Only if no document of the collection has an entity annotation.** The LLM finds the entities of each passage (`ner.ts`), and they are saved on the documents as `entities_` annotations (`storeEntities.ts`). See below. |
+| `openie` | The LLM relates the entities of each passage (`openie.ts`). Consecutive passages of a document share one call; the answer is one compact line per triple (`P2\|1\|works for\|3`, entities by number), with reasoning switched off. Triples naming entities a passage doesn't have are dropped. Results are cached per passage (see below). |
+| `cleanup` | Redundant facts are merged (see below), then the LLM prunes relations the source passage does not really state (see below), before anything is embedded. |
+| `embedding` | Entity names and fact texts are embedded with the main embedding model. |
+| `linking` | `fact` edges (entity to entity, weight = number of supporting triples), `contains` edges (passage to entity) and `synonym` edges (same-type entities with near-identical names, see *Synonym edges*). |
+| `saving` | The graph replaces the previous one in MongoDB. |
+
+### LLM NER for collections without entities (`ner.ts`, `storeEntities.ts`)
+
+A collection can have no entity annotations, for example when NER was off at upload or the documents were imported without them. Without entities OpenIE has nothing to relate, so the graph would contain passages only. In that case the build adds a `ner` stage, which is HippoRAG 2's own first indexing step.
+
+It is triggered when **no document** has an `entities_` annotation. A collection whose annotations exist but are all removed by `HIPPO_EXCLUDED_ENTITY_TYPES` and the other exclusions is left alone, because that is a configuration choice. `HIPPO_LLM_NER=off` disables the stage.
+
+It is kept light, the same way as relation extraction:
+
+- reasoning is off, the temperature is 0, and the answer is streamed (`hippoComplete`);
+- the answer is compact: one `P1|PER|Mario Rossi` line per entity and nothing else. The types are a short closed list (`PER`, `ORG`, `LOC`, `MISC`), and dates and numbers are skipped;
+- `HIPPO_NER_BATCH` passages share one call (up to `HIPPO_OPENIE_MAX_CHARS` characters), and `HIPPO_LLM_CONCURRENCY` calls run in parallel;
+- a name is kept only if it appears **verbatim, as a whole word** in its passage. Invented, translated or paraphrased names are dropped, and at most `HIPPO_MAX_ENTITIES_PER_PASSAGE` are kept per passage;
+- results are cached per passage in `hippoNerCache` (key: NER prompt version + passage text, `NER_PROMPT_VERSION` in `ner.ts`). The cache is written after every call, so an interrupted build resumes;
+- a failed call only loses its passages, which are retried on the next build. The build aborts only if every call fails.
+
+The entities found then go through the same path as annotations. An unlinked entity's key is its normalized name, and a name found in one chunk is matched (whole word) in **every chunk of its document**, so chunks where the model missed it are still linked. Relation extraction then runs as usual.
+
+**Storing the entities.** Once the stage ends, each document's entities are saved on the document (`storeDocumentEntities`), unless `HIPPO_NER_STORE=false`:
+
+- an `entities_` annotation set with one annotation per whole-word occurrence in the full text (on overlaps the longer name wins), marked unlinked (`linking.is_nil: true`) and `features.ner.source: 'llm'`, plus one cluster per entity in `features.clusters.entities_`. The document view shows them like any other annotation;
+- the collection's facets cache and type colours are updated, and the mentions are written to Elasticsearch with the same `id_ER` scheme as a manual save (`<docId>_<mention>`), so facet filters find them;
+- only documents with no entity annotation are written, so existing NER and linking results are never overwritten or mixed. **Anonymized documents are skipped**, because their entities would have to be encrypted, which only the upload pipeline does;
+- a document is stored only if NER succeeded on **all** its passages. Otherwise the next build still sees it as unannotated and retries the failed passages first.
+
+After that, the collection has annotations, so later builds read them directly and run no NER.
+
+### Why relation extraction is fast (and how to make it faster)
+
+The LLM is the slow stage, and decode time dominates, so `openie.ts`:
+
+- turns **reasoning off** for these calls (`lib/llmParams.ts`), which matters a lot for thinking models;
+- asks for **compact output**: entities are numbered in the prompt and referenced by number, so the model never repeats names, and a malformed or cut-off line only loses that line;
+- sends the static instructions as the **system message**, so servers with prefix caching (llama.cpp, vLLM) reuse them;
+- **batches** `HIPPO_OPENIE_BATCH` consecutive passages (same document, up to `HIPPO_OPENIE_MAX_CHARS` characters) into one call;
+- runs `HIPPO_LLM_CONCURRENCY` calls in parallel. Match it to the server's parallel slots (llama.cpp `--parallel`, vLLM `--max-num-seqs`); more than that only queues.
+
+Every graph-build LLM call (relation extraction and cleanup) goes through `hippoComplete` in `llmCall.ts`, which **streams** the answer. Some models reason for a minute or more even with reasoning off, and a non-streamed response sends nothing until it is complete. A proxy in front of the LLM then drops the idle connection: Cloudflare tunnels after about 100 s, nginx after 60 s by default. The server cancels the generation and the SDK silently retries it. Streaming keeps data flowing, so long calls finish.
+
+### Entities and mention matching
+
+Every annotated entity gets a node - numbers, dates and amounts included, they are legitimate entities. What matters is that they do not collect relationships they do not deserve (see *Synonym edges* below). Three optional settings let you exclude some anyway: `HIPPO_EXCLUDED_ENTITY_TYPES` (e.g. `DATE,CARDINAL`), `HIPPO_MIN_MENTION_LENGTH` and `HIPPO_SKIP_NUMERIC_MENTIONS=true`. All are off by default.
+
+A mention is matched to a passage only as a **whole word** (`containsWord` in `build.ts`): `Rossi` does not match inside `Rossini`, and `2423` does not match inside `12423`.
+
+### Synonym edges (`synonyms.ts`)
+
+A synonym edge links two entities that are probably the same thing written differently (`Richard H. Burr III` / `Richard H. Burr, III`, `the Mid-Kansas Cooperative Association` / `Mid-Kansas Cooperative Association`).
+
+Embedding similarity alone is NOT a good test: short names embed close together whatever they mean. In a real collection it linked every number and legal citation to hundreds of others (one entity had 214 "similar name" links; 34,571 synonym edges against 939 fact edges). A pair must now pass all of:
+
+1. same entity type;
+2. neither name is mostly digits (a number only equals itself);
+3. embedding similarity >= `HIPPO_SYNONYM_THRESHOLD` (default 0.9);
+4. the names also look alike as **text**: shared words, one contained in the other, or a small edit distance - and any numbers inside the names must be identical (so `October 27, 1995` and `October 20, 1995` stay apart);
+
+and each entity keeps at most `HIPPO_SYNONYM_MAX_PER_ENTITY` (default 3) synonym edges, its best ones, so none can become a hub through this step. On that collection the rules reduce the 34,571 edges to about 120, all genuine spelling variants.
+
+### De-duplicating relations (`dedupe.ts`)
+
+The LLM produces many redundant facts: the same relation in several passages (overlapping chunks, repeated statements) and in different wordings ("is the CEO of" / "CEO of"). `mergeFacts` collapses them into **one fact per (subject, object, meaning)** that remembers every supporting passage (`passageKeys`, `support`, `variants`). Facts to embed drop, the top facts of a query are no longer near-copies, and the edge weight is the total number of supporting passages.
+
+It is cheap and needs no embeddings or LLM: facts are grouped by their directed (subject, object) pair and predicates are compared only inside a group.
+
+1. exact merge on a canonical key (lower-case, no accents, articles and auxiliaries such as *is/the/of/è/il/di* dropped);
+2. paraphrase merge: predicates sharing most of their words (Jaccard >= 0.6, or one is the other plus at most two extra words).
+
+It is deliberately conservative. Predicates are never merged when only one has a negation (*not*, *non*...) or only one has the passive marker *by/da* (so "founded" and "was founded by" stay apart), nor across different entity pairs or directions. A wrongly merged relation loses information, a kept paraphrase only costs a little redundancy.
+
+### Pruning bad relations with the LLM (`cleanup.ts`)
+
+A local model sometimes extracts nonsense: `Defendant — is → Court`, `Defendant — is motion of → Court`. There are deliberately **no hand-written rules** about what a bad relation looks like. Every relation is shown to the LLM next to the passage it was extracted from, and the LLM decides whether the passage clearly states it. Vague or empty predicates, roles mixed up with each other, invented or reversed relations are all judged the way a person reading the passage would.
+
+- relations extracted from the same passage are judged together: the passage is sent once and the answer is one short line per relation (`1:Y`, `2:N`);
+- a relation supported by several passages is dropped only if it fails on two of them (it gets a second chance on its next passage);
+- **conservative on failure**: if the LLM call fails or its answer cannot be read, the relation is kept (losing a good relation is worse than keeping a bad one);
+- verdicts are cached in `hippoCleanupCache` (key: prompt version + relation + passage text), so a rebuild only judges relations it has not seen. `CLEANUP_VERSION` in `cleanup.ts` is bumped when the prompt changes;
+- the panel shows how many relations were removed. Set `HIPPO_VERIFY_FACTS=false` to skip the stage (faster, but nonsense relations stay).
+
+The check is only as good as the model: a very small model may let some nonsense through or reject a good relation. Check a sample of the removed and kept relations after a build.
+
+### Stopping a build
+
+**Stop** calls `hippo.cancel`, which aborts the build's `AbortController` (`cancelBuild` in `build.ts`):
+
+- no new work is started, and LLM requests already in flight are cancelled, so it ends within moments;
+- the build is checked for cancellation at every progress report, between LLM batches and between embedding batches;
+- the old graph is only replaced in the very last step (*saving*), which is deliberately **not** cancellable (stopping half way would leave a half-written graph). Stopping earlier leaves the previous graph untouched and searchable; the panel goes back to showing it. If there was no previous graph the state becomes `cancelled`;
+- everything already extracted (`hippoOpenIeCache`, `hippoCleanupCache`) is kept, so starting again resumes where it left off;
+- if the server restarted and the status still says `running` (no build exists in the process), Stop simply resets the status.
+
+### Incremental rebuilds and resuming
+
+Each passage's extraction is stored in `hippoOpenIeCache`, keyed by a hash of the passage text, its entities and the prompt version (`PROMPT_VERSION` in `openie.ts`: bump it when the prompt changes). A rebuild calls the LLM only for passages whose hash changed, so adding a few documents to a big collection costs only those documents. The cache is written after every call, so a build that is interrupted resumes where it stopped. Entries of deleted passages are removed at the end of a build.
+
+The progress panel shows the average time and output tokens per LLM call and how many passages were reused.
+
+Linked entities (with a knowledge-base URL) merge across documents by that URL; unlinked ones merge by normalized mention text.
+
+## Retrieval (`retrieve.ts`, `recognition.ts`, `ppr.ts`)
+
+`hippo.search` follows HippoRAG 2's online retrieval:
+
+1. **Query-to-triple.** The query is embedded and matched against the embedded facts. Scores are min-max normalized over all facts, and the top `HIPPO_TOP_FACTS` are kept.
+2. **Recognition memory** (`recognition.ts`). One short LLM call (reasoning off, the answer is just fact numbers) keeps only the facts that are relevant to the question. If the call fails or the answer is unreadable, all facts are kept. `HIPPO_RECOGNITION_MEMORY=false` skips this step, which saves one LLM call per search.
+3. **No relevant fact left** (or a graph without facts): the search returns plain **dense passage retrieval**, as HippoRAG 2 does.
+4. Otherwise the entities of the kept facts are the seeds, each weighted by its fact score divided by the number of passages it appears in. Passages also get a small dense-similarity prior (min-max normalized x `HIPPO_PASSAGE_NODE_WEIGHT`). **Personalized PageRank** (damping 0.5) spreads that mass over the graph, and passages are ranked by the mass they receive.
+
+It returns the passages, the facts that cued the walk and the seed entities. The loaded graph is cached in memory until it is rebuilt.
+
+Retrieval is exposed through the API only; the chat does not use it yet.
+
+### Chat mode "Standard + Graph RAG" (`chatContext.ts`)
+
+The chat's mode selector (`modules/search/ChatPanel.tsx`) offers **Standard + Graph RAG** (`ChatMode` `'graph'`, `lib/chatMode.ts`) once the active collection's graph is built (`hippo.status` is `done`). Until then the option is disabled. If the user switches to a collection without a graph while it is selected, the chat falls back to Standard.
+
+One `hippo.chatContext` call builds the context:
+
+1. **Standard retrieval**, the same as `search.mostSimilarDocuments` (same retrieval method, document filter and `force_rag`).
+2. **Graph retrieval:** `hippoSearch` returns the top `HIPPO_CHAT_TOP_K` passages. A passage already found in step 1 is not repeated: graph passages get the same chunk id (`<docId>_<sha256(text)>`) as standard chunks, and a passage contained in a standard chunk of the same document (standard retrieval widens and merges chunks, see [RAG retrieval](/docs/retrieval)) is skipped too. The others are added to their document's chunk list, or as a new document. They are numbered and citable like any chunk.
+3. **Facts:** the facts that cued the walk go into the prompt as a `<knowledge_graph_facts>` block after the documents (`hooks/use-chat.ts`). They help the model connect passages, but they cannot be cited.
+
+**GraphRAG only** (`ChatMode` `'graphOnly'`) works the same way without step 1: `hippo.chatContext` is called with `graphOnly: true`. The context is then the top `HIPPO_CHAT_ONLY_TOP_K` graph passages plus the facts, and every source carries the graph badge. It is offered under the same condition (graph built) and falls back to Standard the same way. With a document filter, either mode ranks 5× more graph passages and keeps the first K from the filtered documents, so the filter does not leave the context empty.
+
+**In the sources panel** (`modules/search/Message.tsx`), passages the graph added carry `source: 'graph'`, and documents only the graph found carry `fromGraph: true`. Both are shown with a *Knowledge graph* badge. The header counts them ("· N from the knowledge graph"), and the facts given to the model are listed at the top. The count can be 0: the graph's best passages were all already found by standard retrieval. Every call logs what the graph contributed on the server (`[hippoRag] chat context for …: graph returned X passage(s), Y already in standard retrieval, Z added; W fact(s)`).
+
+When anonymization is on, graph passages use their anonymized text from Elasticsearch (`chunks.vectors.text_anonymized`). A passage without one is skipped, and the facts are left out, since they carry entity names. Answer generation then runs exactly as in Standard mode.
+
+## Storage (`frontend/lib/db/models/HippoGraph.ts`)
+
+MongoDB collections: `hippoGraphStatus` (one build-state row per collection), `hippoNodes` (entity and passage nodes; embeddings are not selected by default), `hippoEdges`, `hippoFacts` (de-duplicated, with the supporting passages), `hippoOpenIeCache` (extraction results per passage), `hippoNerCache` (LLM NER results per passage, only for collections without entity annotations), `hippoCleanupCache` (LLM verdicts on relations). LLM entities saved on documents are ordinary annotations (`annotationSets`/`annotations`), not graph data, so they are kept when the graph is deleted. Everything is deleted with the collection.
+
+## API (`frontend/server/routers/hippo.ts`)
+
+All procedures take `{ id, token }`; `view` needs `collections.view`, `build` needs `collections.update`, plus access to the collection.
+
+| Procedure | Purpose |
+| --- | --- |
+| `hippo.status` (query) | Build state, stage, progress, stats. A `running` build whose heartbeat stopped for `HIPPO_STALE_MS` (e.g. the container was stopped) is reported as interrupted after about 45 s, so it can be started again; the OpenIE cache means it resumes quickly. |
+| `hippo.build` (mutation) | Starts a background build; `CONFLICT` if one is already running. It writes the `running` status before returning, so the UI's first status fetch already sees the build and starts polling (which shows the progress panel). |
+| `hippo.cancel` (mutation) | Stops the running build (`collections.update` permission). Returns `cancelling`, `reset` or `none`. |
+| `hippo.graph` (query) | Most connected `maxEntities` entities, links between them, optionally their passages. |
+| `hippo.node` (query) | Everything connected to one node: each neighbour with every relation (fact with direction, similar name, mention). Not limited to the drawn graph. |
+| `hippo.search` (query) | HippoRAG retrieval: `{ query, topK }`. |
+| `hippo.chatContext` (mutation) | Context for the graph chat modes: standard retrieval plus graph passages and facts, or with `graphOnly: true` the graph's passages and facts alone (`PRECONDITION_FAILED` without a built graph). Returns `{ documents, facts, addedPassages, graphUsed }`. Without a built graph it returns the standard context alone (`graphUsed: false`). |
+
+## UI
+
+- `components/HippoGraphPanel.tsx`: the button, progress and link, used in `pages/collections/[id]/index.tsx`.
+- `pages/collections/[id]/graph.tsx`: the graph page (HeroUI toolbar, type legend, filters, side panel). It renders `components/HippoGraphCanvas.tsx`, a client-only wrapper around `components/HippoSigmaGraph.tsx`, which draws the graph with **Sigma.js** (WebGL, `sigma` 3.x + `graphology`). `components/graphColors.ts` holds the entity-type colours.
+
+  How it stays readable:
+  - the layout is **ForceAtlas2** (`graphology-layout-forceatlas2`) computed once up front with the library's inferred settings. Hand-tuned settings were measured to blur communities into one blob; the inferred ones separate them;
+  - Sigma draws a label only if it does not collide with a bigger one, and small nodes get labelled as you zoom in;
+  - hovering or selecting a node dims everything not connected to it;
+  - edges are drawn faint; a node's own edges turn dark when it is hovered or selected;
+  - filters in the toolbar remove clutter: the number of entities (50-600, default 100), a **minimum connections** slider (default 1 hides entities linked to no other entity), a switch for similar-name links (off by default), a switch for passages (optional small grey dots with no label), and clickable type chips in the legend that hide/show a whole entity type;
+  - +, - and fit-to-screen buttons sit at the top right of the graph.
+- `components/HippoNodePanel.tsx`: the side panel opened by clicking a node. It shows the node's type, whether it is linked to a knowledge base and in how many documents it appears, then HeroUI accordions with **everything connected to it** - connected entities (expand one to read each relationship, e.g. `Mario Rossi — is CEO of → Acme`, or a similar-name link) and the passages that mention it (expand to read the text). **Show in graph** on an item selects that node. The list comes from `hippo.node`, so it is complete even for neighbours not currently drawn.
+- Strings are in the `collections` namespace of `translation/eng.ts` and `ita.ts`.
+
+## Configuration
+
+The LLM is the app-wide one (see [LLM endpoint](/docs/llm-settings)): the same URL, key and model as the chat, from Settings > LLM or `API_LLM` / `LLM_KEY` / `LLM_NAME`. Embeddings use `API_INDEXER`, and chunks are read from `ELASTIC_INDEX`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `HIPPO_LLM_CONCURRENCY` | 8 | LLM calls in parallel |
+| `HIPPO_OPENIE_BATCH` | 3 | Passages per LLM call (1 = one per call) |
+| `HIPPO_OPENIE_MAX_CHARS` | 3000 | Max characters of passage text per LLM call |
+| `HIPPO_OPENIE_MAX_TOKENS` | 200 | Output token budget per passage in a call |
+| `HIPPO_REASONING_TOKENS` | 4096 | Extra output tokens per LLM call (NER, relation extraction, cleanup, recognition memory) for models that reason even with thinking off. Their reasoning counts against `max_tokens`; too small a budget leaves the answer empty. A call cut off before any relation counts as a failure and is not cached, so the next build retries it. |
+| `HIPPO_MAX_TRIPLES_PER_PASSAGE` | 12 | Triples kept per passage |
+| `HIPPO_MAX_ENTITIES_PER_PASSAGE` | 15 | Entities listed to the LLM per passage |
+| `HIPPO_LLM_NER` | auto | `auto`: run LLM NER when the collection has no entity annotations; `off`: never (graph of passages only) |
+| `HIPPO_NER_BATCH` | 4 | Passages per LLM NER call |
+| `HIPPO_NER_MAX_TOKENS` | 150 | Output token budget per passage in a NER call |
+| `HIPPO_NER_STORE` | true | Save the LLM entities on the documents as `entities_` annotations |
+| `HIPPO_RECOGNITION_MEMORY` | true | LLM filter of the top facts at query time (HippoRAG 2 recognition memory) |
+| `HIPPO_VERIFY_FACTS` | true | LLM check of every relation against its source passage |
+| `HIPPO_VERIFY_BATCH` | 8 | Relations judged per LLM call |
+| `HIPPO_EXCLUDED_ENTITY_TYPES` | empty | Comma-separated annotation types that never become entities |
+| `HIPPO_MIN_MENTION_LENGTH` | 1 | Shorter mentions are ignored |
+| `HIPPO_SKIP_NUMERIC_MENTIONS` | false | Ignore mentions with no letter at all |
+| `HIPPO_SYNONYM_THRESHOLD` | 0.9 | Minimum embedding similarity for a synonym edge (names must also look alike) |
+| `HIPPO_SYNONYM_MAX_PER_ENTITY` | 3 | Max synonym edges per entity |
+| `HIPPO_SYNONYM_MAX_ENTITIES` | 5000 | Above this, synonym edges are skipped (quadratic scan) |
+| `HIPPO_EMBED_BATCH` | 64 | Texts per embedding request |
+| `HIPPO_TOP_FACTS` | 5 | Facts that seed the PageRank |
+| `HIPPO_CHAT_ONLY_TOP_K` | 10 | Graph passages in the context of the GraphRAG only chat mode |
+| `HIPPO_CHAT_TOP_K` | 5 | Graph passages added to the standard context in the Standard + Graph RAG chat mode (passages standard retrieval already found are not repeated) |
+| `HIPPO_DAMPING` | 0.5 | PageRank damping |
+| `HIPPO_PASSAGE_NODE_WEIGHT` | 0.05 | Weight of the dense passage prior |
+| `HIPPO_STALE_MS` | 45000 | A running build silent for this long (it writes a heartbeat every few seconds) is reported as interrupted |

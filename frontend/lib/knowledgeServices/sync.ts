@@ -18,7 +18,7 @@ import { runCreateDocument, runDeleteDocument } from '@/server/routers/document'
 import { exportDocuments, supports } from './client';
 import type { KnowledgeExportRecord } from './types';
 
-// Running syncs, by "serviceId:collectionId". In-process.
+// Running syncs, by "serviceId:collectionId". In-process, like the HippoRAG build.
 const running = new Map<string, AbortController>();
 const key = (serviceId: string, collectionId: string) =>
   `${serviceId}:${collectionId}`;

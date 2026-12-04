@@ -95,7 +95,7 @@ Set them in `.env`. `docker-compose.yml` and `docker-compose-dev.yml` pass them 
 | `RAG_DOC_LEVEL_PASS` | true | when no title stands out, find the named document by a whole-document BM25 search |
 | `RAG_DOC_SCOPE_RARE_DF` | 0.02 | share of the collection's documents a query word may appear in and still count as naming the document (removed before the in-document search) |
 | `RAG_NEIGHBOR_CHARS` | 400 | characters of surrounding text added on each side of a chunk (0 = merge only) |
-| `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | 1000 / 150 | chunking of newly indexed documents |
+| `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | 1000 / 150 | chunking of newly indexed documents (also HippoRAG's fallback split) |
 | `AGENT_ANSWER_CONTEXT_CHARS` | 30000 | agent mode: answer context without a chunk selection |
 | `AGENT_SELECTED_CONTEXT_CHARS` | 60000 | agent mode: safety limit on the chunks the Context Selector kept |
 | `AGENT_SELECTOR_PREVIEW_CHARS` / `AGENT_SELECTOR_LISTING_CHARS` | 800 / 40000 | agent mode: what the Context Selector sees per chunk / in total |

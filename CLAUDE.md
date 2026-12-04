@@ -12,3 +12,4 @@ Every project must keep documentation of all its code, using **FumaDocs** (https
 
 - The app is the Next.js project in `frontend/` (pages router, tRPC v9, Mongo via mongoose). Backend logic that used to live in `backend/documents` and most of `backend/qavectorizer` now lives in `frontend/lib` and `frontend/server/routers`; qavectorizer only serves embeddings/reranking.
 - `frontend/pages/collections/[id].tsx` is a stale duplicate of `frontend/pages/collections/[id]/index.tsx`; edit the latter.
+- HippoRAG graph: see `docs/content/docs/hipporag.mdx` (`frontend/lib/hippoRag/`).

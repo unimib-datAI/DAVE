@@ -94,6 +94,8 @@ export type DocumentChunk = {
   };
   text: string;
   text_anonymized?: string;
+  /** Set on passages added by the knowledge graph (chat mode 'graph'). */
+  source?: 'graph';
 };
 
 export type DocumentWithChunk = {
@@ -104,6 +106,8 @@ export type DocumentWithChunk = {
   full_docs?: boolean;
   /** Evidence from another system (chat mode 'llac'): there is no DAVE document to open. */
   external?: boolean;
+  /** The whole document was brought in by the knowledge graph (chat mode 'graph'). */
+  fromGraph?: boolean;
 };
 
 export const processResponseMostSImilartDocuments = (

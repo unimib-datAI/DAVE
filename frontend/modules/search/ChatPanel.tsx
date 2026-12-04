@@ -13,7 +13,7 @@ import {
 import { FileText, RotateCcw, Lock, PanelRightOpen } from 'lucide-react';
 import { ScrollArea } from '@/components/ScrollArea';
 import { Checkbox } from '@/components/Checkbox';
-import { useMutation } from '@/utils/trpc';
+import { useMutation, useQuery } from '@/utils/trpc';
 import { useSession } from 'next-auth/react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/Tabs';
 import { MostSimilarDocumentsListSkeleton } from './MostSimilarDocumentsListSkeleton';
@@ -40,7 +40,13 @@ import { activeCollectionAtom } from '@/atoms/collection';
 import { llmSettingsAtom, DEFAULT_SYSTEM_PROMPT } from '@/atoms/llmSettings';
 import { Fragment, useCallback, useRef, useState, useEffect } from 'react';
 import { SourcesPanel, SourcesPanelContext } from './SourcesPanel';
-import { isServerSideMode, type ChatMode } from '@/lib/chatMode';
+import {
+  CHAT_MODES,
+  GRAPH_ENABLED,
+  isGraphMode,
+  isServerSideMode,
+  type ChatMode,
+} from '@/lib/chatMode';
 
 type Form = GenerateOptions & {
   message: string;
@@ -155,9 +161,19 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   const mostSimilarDocumentsMutation = useMutation([
     'search.mostSimilarDocuments',
   ]);
+  const graphContextMutation = useMutation(['hippo.chatContext']);
   const { data: session } = useSession();
   const token = (session as any)?.accessToken as string | undefined;
   const [isAnonymized] = useAtom(globalAnonymizationAtom);
+  // The "Standard + Graph RAG" mode is offered only once the active
+  // collection's graph is built.
+  const collectionId = activeCollection?.id;
+  const { data: graphStatus } = useQuery(
+    ['hippo.status', { id: collectionId ?? '', token }],
+    { enabled: GRAPH_ENABLED && Boolean(collectionId), refetchOnWindowFocus: false }
+  );
+  const graphReady = graphStatus?.state === 'done';
+
   const { register, value, onSubmit, setValue } = useForm<Form>({
     temperature: llmSettings.defaultTemperature ?? 0.7,
     max_new_tokens: llmSettings.defaultMaxTokens ?? 8192,
@@ -189,6 +205,14 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   const useCurrentDocumentContext = register('useCurrentDocumentContext');
   const fieldForceRag = register('force_rag');
 
+  // Switched to a collection without a built graph: fall back to standard RAG
+  // visibly, rather than silently answering without the graph.
+  useEffect(() => {
+    if (isGraphMode(value.mode) && graphStatus && !graphReady) {
+      setValue({ mode: 'standard' });
+    }
+  }, [value.mode, graphStatus, graphReady, setValue]);
+
   const handleFormSubmit = async (formValues: Form) => {
     if (formValues.message === '') {
       return;
@@ -219,8 +243,24 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
     // internally (dense / fulltext / hybrid / summary). We skip the pre-fetch
     // here and instead pass filterIds so the pipeline can scope results.
     let context;
+    let graphFacts: string[] | undefined;
     if (isServerSideMode(formValues.mode)) {
       context = undefined; // agent and deep research fetch their own context
+    } else if (useDocumentContext && isGraphMode(formValues.mode) && graphReady && collectionId) {
+      // 'graph': standard retrieval + the graph's passages and facts, in one
+      // call. 'graphOnly': the graph's passages and facts alone.
+      const res = await graphContextMutation.mutateAsync({
+        id: collectionId,
+        token,
+        query: formValues.message,
+        filter_ids: filterIds,
+        retrievalMethod: formValues.retrievalMethod,
+        force_rag: formValues.force_rag,
+        anonymized: isAnonymized,
+        graphOnly: formValues.mode === 'graphOnly',
+      });
+      context = res.documents;
+      graphFacts = res.facts;
     } else if (useDocumentContext) {
       context = await mostSimilarDocumentsMutation.mutateAsync({
         query: formValues.message,
@@ -234,6 +274,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
     appendMessage({
       ...formValues,
       context,
+      graphFacts,
       devMode,
       // Always pass filterIds – use-chat will forward them to the API
       filterIds: filterIds.length > 0 ? filterIds : undefined,
@@ -355,6 +396,8 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
 
   const modeHelp: Record<ChatMode, string> = {
     standard: t('modeHelpStandard'),
+    graph: t('modeHelpGraph'),
+    graphOnly: t('modeHelpGraphOnly'),
     auto: t('modeHelpAuto'),
     agent: t('modeHelpAgent'),
     tools: t('modeHelpTools'),
@@ -363,6 +406,8 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   };
   const modeLabel: Record<ChatMode, string> = {
     standard: t('modeStandard'),
+    graph: t('modeGraph'),
+    graphOnly: t('modeGraphOnly'),
     auto: t('modeAuto'),
     agent: t('modeAgent'),
     tools: t('modeTools'),
@@ -380,7 +425,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
         lastMessage.content === ''));
 
   const chatState =
-    mostSimilarDocumentsMutation.isLoading
+    mostSimilarDocumentsMutation.isLoading || graphContextMutation.isLoading
     ? 'searching'
     : isStreaming
     ? 'generating'
@@ -489,15 +534,17 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                       </span>
                     )}
                     options={(
-                      ['standard', 'auto', 'agent', 'tools', 'deep', 'llac'] as ChatMode[]
-                    ).map((m) => {
+                      ['standard', 'graph', 'graphOnly', 'auto', 'agent', 'tools', 'deep', 'llac'] as ChatMode[]
+                    ).filter((m) => CHAT_MODES.includes(m)).map((m) => {
+                      const needsGraph = m === 'graph' || m === 'graphOnly';
                       return {
                         value: m,
+                        disabled: needsGraph && !graphReady,
                         label: (
                           <div className="flex flex-col py-0.5 whitespace-normal">
                             <span className="text-sm font-medium">{modeLabel[m]}</span>
                             <span className="text-[11px] leading-snug text-slate-500">
-                              {modeHelp[m]}
+                              {needsGraph && !graphReady ? t('modeGraphUnavailable') : modeHelp[m]}
                             </span>
                           </div>
                         ),

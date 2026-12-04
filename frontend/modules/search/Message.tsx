@@ -25,6 +25,7 @@ type MessageProps = {
   content: string;
   isDoneStreaming?: boolean;
   context?: DocumentWithChunk[];
+  graphFacts?: string[]; // knowledge-graph facts given to the model (mode 'graph')
   usrMessage?: string; // For backward compatibility
   wasAnonymized?: boolean; // Anonymization state at generation time
   devPrompt?: string; // Full prompt with context for dev mode
@@ -250,6 +251,7 @@ const Message = ({
   role,
   content,
   context,
+  graphFacts,
   isDoneStreaming,
   usrMessage,
   wasAnonymized,

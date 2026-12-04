@@ -10,6 +10,7 @@ import { taxonomy } from './taxonomy';
 import { wikipedia } from './wikipedia';
 import { users } from './user';
 import { similarity } from './similarity';
+import { hippo } from './hippo';
 import { llm } from './llm';
 import { knowledge } from './knowledge';
 
@@ -28,5 +29,6 @@ export const appRouter = createRouter()
   .merge('user.', users)
   .merge('permission.', permissions)
   .merge('similarity.', similarity)
+  .merge('hippo.', hippo)
   .merge('llm.', llm)
   .merge('knowledge.', knowledge);

@@ -17,6 +17,17 @@ export const SourcesPanelContext = createContext<OpenSources | null>(null);
 
 export const useOpenSources = () => useContext(SourcesPanelContext);
 
+// Marks a source that the knowledge graph (chat mode 'graph') added.
+export function GraphBadge() {
+  const t = useText('chat');
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 text-violet-700 px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap">
+      <Share2 size={9} />
+      {t('graphSourceBadge')}
+    </span>
+  );
+}
+
 function SourceCard({
   doc,
   effectiveAnonymization,
@@ -35,6 +46,7 @@ function SourceCard({
   const holdsFocus = !!focusChunkId && chunks.some((c) => c.id === focusChunkId);
   const [chunksOpen, setChunksOpen] = useState(holdsFocus);
   const focusRef = useRef<HTMLDivElement | null>(null);
+  const graphChunks = chunks.filter((c) => c.source === 'graph').length;
 
   // A citation pointing into this document: unfold it and bring the passage into view.
   useEffect(() => {
@@ -63,6 +75,11 @@ function SourceCard({
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
           <FileText size={11} />
           <span className="truncate">{doc.external ? 'LLAC' : doc.id ? `documents › ${doc.id}` : ''}</span>
+          {(doc.fromGraph || graphChunks > 0) && (
+            <span className="ml-auto">
+              <GraphBadge />
+            </span>
+          )}
         </div>
         {doc.external ? (
           <span className="block text-sm font-semibold text-slate-800 leading-snug [overflow-wrap:anywhere]">
@@ -126,10 +143,12 @@ function SourceCard({
                           'text-xs text-slate-700 leading-relaxed rounded-lg px-2.5 py-2 border whitespace-pre-wrap break-words transition-colors',
                           focused
                             ? 'bg-amber-100 border-amber-400 ring-2 ring-amber-200'
+                            : chunk.source === 'graph'
+                            ? 'bg-violet-50/60 border-violet-100'
                             : 'bg-orange-50/60 border-orange-100'
                         )}
                       >
-                        {n !== undefined && (
+                        {(n !== undefined || chunk.source === 'graph') && (
                           <div className="flex items-center gap-1.5 mb-1">
                             {n !== undefined && (
                               <span
@@ -141,6 +160,7 @@ function SourceCard({
                                 [{n}]
                               </span>
                             )}
+                            {chunk.source === 'graph' && <GraphBadge />}
                           </div>
                         )}
                         {textOf(chunk) || 'No content available'}

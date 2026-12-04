@@ -20,6 +20,7 @@ A save takes effect immediately in the process that handled it, and within 5 sec
 | Caller | Where |
 | --- | --- |
 | Chat (every mode: standard, auto, agent, tools, deep research) | `pages/api/generate.ts` |
+| HippoRAG graph build (relation extraction) | `lib/hippoRag/openie.ts` |
 
 Any new feature that calls an LLM must use `getLlmClient()` / `getLlmConfig()`; never read `API_LLM`, `LLM_KEY` or `LLM_NAME` directly.
 
@@ -27,7 +28,7 @@ The chat no longer sends the endpoint with each request. The one exception is th
 
 Generation defaults (temperature, max tokens, system prompt...) are still stored per browser.
 
-The chat has several **modes** (`frontend/lib/chatMode.ts`): `standard` (retrieval in the browser and one LLM call), `auto` (a router picks per question), `agent` (the multi-agent pipeline, `lib/multiAgent.ts`), `tools` (the tool agent) and `deep` (deep research report); see [Chat modes](./chat-modes). The chat panel starts in **agent** mode; the user can switch in the panel. A request that names no mode is still answered in standard mode by `pages/api/generate.ts`.
+The chat has several **modes** (`frontend/lib/chatMode.ts`): `standard` (retrieval in the browser and one LLM call), `graph` / `graphOnly`, `auto` (a router picks per question), `agent` (the multi-agent pipeline, `lib/multiAgent.ts`), `tools` (the tool agent) and `deep` (deep research report); see [Chat modes](./chat-modes). The chat panel starts in **agent** mode; the user can switch in the panel. A request that names no mode is still answered in standard mode by `pages/api/generate.ts`.
 
 The **default system prompt** (`DEFAULT_SYSTEM_PROMPT` in `frontend/atoms/llmSettings.ts`) asks the model to base its answer on the retrieved context, but lets it draw reasonable conclusions, answer partially when the context covers only part of the question, and say it cannot answer only when nothing relevant was found. An earlier, stricter default made some models refuse almost every question. Because the settings page stores the prompt per browser even when it was never edited, a stored prompt identical to an earlier built-in default (`PREVIOUS_DEFAULT_SYSTEM_PROMPTS`) is replaced by the current one when settings load; a customized prompt is kept. When the default changes again, add the old text to that list.
 
@@ -50,7 +51,7 @@ Servers that speak the OpenAI API do not all accept the same request fields. DAV
 400 Unrecognized request argument supplied: chat_template_kwargs
 ```
 
-Every LLM client is wrapped with `healClient` (in `getLlmClient`, the chat route `pages/api/generate.ts` and `agentCore.ts`, so the chat, the agents and deep research are all covered). When a request is rejected:
+Every LLM client is wrapped with `healClient` (in `getLlmClient`, the chat route `pages/api/generate.ts` and `agentCore.ts`, so the chat, the agents, deep research and the graph build are all covered). When a request is rejected:
 
 1. `rejectedParams` reads the error to find which parameter the server refused. It understands the common wordings: "Unrecognized request argument(s) supplied", "Unsupported parameter", "Unsupported value", "Invalid value for 'x'", "Unknown parameter", and FastAPI/pydantic "Extra inputs are not permitted" with the field in `detail[].loc`;
 2. that parameter is removed and the request is sent again (up to 4 times). `max_tokens` refused with a hint to use `max_completion_tokens` is renamed instead of dropped;

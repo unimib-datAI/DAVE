@@ -28,7 +28,7 @@ export type Message = {
   content: string;
   usrMessage?: string; // Original user message without system prompt
   context?: DocumentWithChunk[];
-  /** Knowledge-graph facts returned with the answer (mode 'llac'), shown with the sources. */
+  /** Knowledge-graph facts given to the model (mode 'graph'), shown with the sources. */
   graphFacts?: string[];
   isDoneStreaming?: boolean;
   devPrompt?: string; // Full prompt with context, question and instructions (for dev mode)
@@ -58,6 +58,8 @@ export type GenerateOptions = {
   thinking?: 'off' | 'low' | 'medium' | 'high';
   /** Document IDs to restrict retrieval to (used by the multi-agent pipeline) */
   filterIds?: string[];
+  /** Knowledge-graph facts matched to the question (mode 'graph'). */
+  graphFacts?: string[];
 };
 
 // Greetings the chat used to open with (removed): dropped from saved chats.
@@ -103,6 +105,7 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
     message,
     context,
     devMode,
+    graphFacts,
     ...options
   }: GenerateOptions & {
     message: string;
@@ -142,6 +145,15 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
           item.title
         }">\n${docContent}\n</document>\n`;
       });
+    }
+    // Mode 'graph': relations from the collection's knowledge graph that match
+    // the question. They help connect passages; they are not citable sources
+    // (no passage number), the passages above are.
+    if (graphFacts && graphFacts.length > 0) {
+      contextStr +=
+        '<knowledge_graph_facts note="Relations extracted automatically from these documents. Use them to connect information across passages; cite only the numbered passages.">\n' +
+        graphFacts.map((f) => `- ${f}`).join('\n') +
+        '\n</knowledge_graph_facts>\n';
     }
 
     // Apply generation defaults from llmSettings when options are undefined.
@@ -203,6 +215,7 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
       role: 'user',
       content: message,
       context: context,
+      graphFacts: graphFacts && graphFacts.length > 0 ? graphFacts : undefined,
       usrMessage: finalSystemPrompt, // Preserve original user message
       isDoneStreaming: true, // Mark user messages as done streaming immediately
       devPrompt: finalSystemPrompt, // Store the actual prompt that was used

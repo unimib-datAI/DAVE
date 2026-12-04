@@ -21,6 +21,8 @@ import { useAtom } from 'jotai';
 import { useCollectionPermissions } from '@/hooks';
 import { activeCollectionAtom, collectionsAtom } from '@/atoms/collection';
 import { UploadDocumentsModal } from '@/components/UploadDocumentsModal';
+import { HippoGraphPanel } from '@/components/HippoGraphPanel';
+import { GRAPH_ENABLED } from '@/lib/chatMode';
 import { uploadModalOpenAtom } from '@/atoms/upload';
 import { GetServerSideProps } from 'next';
 import {
@@ -570,6 +572,9 @@ const Collection: NextPage = () => {
         >
           {t('uploadAnnotatedDocuments')}
         </Button>
+        {GRAPH_ENABLED && (
+          <HippoGraphPanel collectionId={id} token={token} canBuild={canUpdate} />
+        )}
       </PageContainer>
     </ToolbarLayout>
   );

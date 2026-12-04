@@ -1,5 +1,6 @@
 // Request parameters that switch a model's reasoning on or off, shared by the
-// chat (pages/api/generate.ts) and background jobs.
+// chat (pages/api/generate.ts) and background jobs (HippoRAG relation
+// extraction).
 //
 // chat_template_kwargs is what llama.cpp and vLLM pass to the chat template
 // (Qwen3, Gemma, gpt-oss read enable_thinking / reasoning_effort there);

@@ -1,5 +1,14 @@
 // Ported from backend/documents/src/controllers/collection.js
 import crypto from 'crypto';
+import {
+  HippoEdgeModel,
+  HippoFactModel,
+  HippoGraphStatusModel,
+  HippoNodeModel,
+  HippoOpenIeCacheModel,
+  HippoCleanupCacheModel,
+  HippoNerCacheModel,
+} from '../db/models/HippoGraph';
 import { CollectionModel } from '../db/models/Collection';
 import { DocumentModel } from '../db/models/Document';
 import { UserModel } from '../db/models/User';
@@ -313,6 +322,20 @@ export const CollectionController = {
       await FacetEntryModel.deleteMany({ collectionId });
     } catch (error) {
       console.error(`Error deleting facet entries for collection ${collectionId}`);
+    }
+    // delete the collection's HippoRAG graph
+    try {
+      await Promise.all([
+        HippoNodeModel.deleteMany({ collectionId }),
+        HippoEdgeModel.deleteMany({ collectionId }),
+        HippoFactModel.deleteMany({ collectionId }),
+        HippoGraphStatusModel.deleteOne({ collectionId }),
+        HippoOpenIeCacheModel.deleteMany({ collectionId }),
+        HippoCleanupCacheModel.deleteMany({ collectionId }),
+        HippoNerCacheModel.deleteMany({ collectionId }),
+      ]);
+    } catch (error) {
+      console.error(`Error deleting HippoRAG graph for collection ${collectionId}`);
     }
     return collection;
   },
