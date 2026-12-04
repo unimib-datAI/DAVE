@@ -23,6 +23,18 @@ const t: Translation = {
     anonymizeTypesPlaceholder: 'e.g. persona, luogo, altro',
     anonymizeTypesHelp:
       'Comma-separated list. Leave empty to anonymize all entities.',
+    collection: {
+      label: 'Collection',
+      placeholder: 'Select a collection',
+      new: 'New collection',
+      namePlaceholder: 'Collection name',
+      create: 'Create',
+      cancel: 'Cancel',
+      createFailed: 'Failed to create collection',
+      required: 'Select a collection to upload the files.',
+      emptyCanCreate: 'You have no collections yet. Create one to upload the files.',
+      emptyNoPermission: 'You have no collections. Ask an administrator for access to one.',
+    },
     tabs: {
       json: 'JSON Documents',
       txt: 'Plain Text Documents',

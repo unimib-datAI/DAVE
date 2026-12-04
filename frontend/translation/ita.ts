@@ -23,6 +23,18 @@ const t: Translation = {
     anonymizeTypesPlaceholder: 'es. persona, luogo, altro',
     anonymizeTypesHelp:
       'Elenco separato da virgole. Lascia vuoto per anonimizzare tutte le entità.',
+    collection: {
+      label: 'Collezione',
+      placeholder: 'Seleziona una collezione',
+      new: 'Nuova collezione',
+      namePlaceholder: 'Nome della collezione',
+      create: 'Crea',
+      cancel: 'Annulla',
+      createFailed: 'Creazione della collezione non riuscita',
+      required: 'Seleziona una collezione per caricare i file.',
+      emptyCanCreate: 'Non hai ancora collezioni. Creane una per caricare i file.',
+      emptyNoPermission: 'Non hai collezioni. Chiedi a un amministratore l’accesso a una collezione.',
+    },
     tabs: {
       json: 'Documenti JSON',
       txt: 'Documenti di Testo Semplice',
