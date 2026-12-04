@@ -11,6 +11,7 @@ import { FiUpload } from '@react-icons/all-files/fi/FiUpload';
 import { useEffect, useState } from 'react';
 import {
   selectDocumentActiveType,
+  selectDocumentTaxonomy,
   selectTaxonomyTree,
   useDocumentDispatch,
   useSelector,
@@ -80,6 +81,7 @@ const SidebarAddAnnotation = () => {
   // const taxonomyTree = useDocumentTaxonomyTree();
   // get currently active type
   const activeType = useSelector(selectDocumentActiveType);
+  const taxonomy = useSelector(selectDocumentTaxonomy);
 
   const { bindings: bindingsAddType, setVisible: setAddTypeVisible } =
     useModal();
@@ -90,7 +92,8 @@ const SidebarAddAnnotation = () => {
   } = useConfirmationDialog<DeleteModalProps>();
 
   useEffect(() => {
-    // set initial type
+    // set initial type, unless one that still exists is chosen
+    if (activeType && activeType in taxonomy) return;
     const initialValue = isEmptyObject(taxonomyTree) ? '' : taxonomyTree[0].key;
     dispatch({
       type: 'changeActionData',

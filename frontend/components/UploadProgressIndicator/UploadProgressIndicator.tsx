@@ -4,11 +4,12 @@ import styled from '@emotion/styled';
 import { Spinner } from '@heroui/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { isTerminalStatus } from '@/lib/upload/types';
+import { useText } from '@/components/TranslationProvider';
 
 const IndicatorContainer = styled(motion.div)({
   position: 'fixed',
   bottom: '2rem',
-  right: '2rem',
+  right: 'calc(2rem + var(--chat-width, 0px))',
   backgroundColor: 'white',
   padding: '1rem 1.5rem',
   borderRadius: '8px',
@@ -42,6 +43,7 @@ const IndicatorSubtitle = styled.span({
 });
 
 export const UploadProgressIndicator = () => {
+  const tu = useText('ui');
   const jobsMap = useAtomValue(uploadJobsMapAtom);
   const [isModalOpen, setIsModalOpen] = useAtom(uploadModalOpenAtom);
 
@@ -77,11 +79,16 @@ export const UploadProgressIndicator = () => {
           <Spinner size="sm" />
           <IndicatorText>
             <IndicatorTitle>
-              Uploading documents{activeJobs.length > 1 ? ` (${activeJobs.length} jobs)` : ''}…
+              {activeJobs.length > 1
+                ? tu('uploadingDocumentsJobs', { n: activeJobs.length })
+                : tu('uploadingDocuments')}
             </IndicatorTitle>
             <IndicatorSubtitle>
-              {totals.completed} of {totals.total} completed
-              {totals.failed > 0 && ` (${totals.failed} failed)`}
+              {tu('uploadCompleted', {
+                done: totals.completed,
+                total: totals.total,
+              })}
+              {totals.failed > 0 && ` ${tu('uploadFailedCount', { n: totals.failed })}`}
             </IndicatorSubtitle>
           </IndicatorText>
         </IndicatorContainer>

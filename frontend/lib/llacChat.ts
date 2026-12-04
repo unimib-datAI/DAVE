@@ -5,7 +5,9 @@
 //
 // Same stream protocol as the other server-side modes (STEP / CTX sentinels).
 
-import { emitStepChunk } from './agentCore';
+import { z } from 'zod';
+import { AgentLLM, emitStepChunk } from './agentCore';
+import { streamOutOfScope } from './chatScope';
 import {
   buildLlacSources,
   formatTriples,
@@ -24,15 +26,53 @@ const config = () => ({
   timeoutMs: Number(process.env.LLAC_TIMEOUT_MS) || 300_000,
 });
 
+const AppQuestionSchema = z.object({
+  aboutApp: z.boolean().catch(false),
+  language: z.string().catch('it'),
+});
+
+/**
+ * Questions on how to use DAVE are not forwarded: LLAC knows nothing about the
+ * chat's scope. If the check fails, the question goes to LLAC.
+ */
+async function checkAppQuestion(question: string, llm: LlacOptions['llm']) {
+  return new AgentLLM(llm.baseURL, llm.apiKey, llm.model, 'LLAC').askJSON({
+    agent: 'ScopeCheck',
+    system: `RESPOND ONLY WITH JSON: {"aboutApp": false, "language": "it"}
+"aboutApp": true only if the message asks how to use this application (DAVE: uploading, annotating, collections, search, chat, settings, features). false for anything else, including every question about laws, compliance, data or documents.
+"language": two-letter code of the message's language.`,
+    user: question,
+    schema: AppQuestionSchema as z.ZodType<z.infer<typeof AppQuestionSchema>>,
+    fallback: { aboutApp: false, language: 'it' },
+    maxTokens: parseInt(process.env.AGENT_JSON_MAX_TOKENS ?? '', 10) || 4000,
+    temperature: 0,
+  }).catch((error) => {
+    console.warn('[LLAC] scope check failed, forwarding the question', error);
+    return { aboutApp: false, language: 'it' };
+  });
+}
+
+interface LlacOptions {
+  signal?: AbortSignal;
+  /** DAVE's LLM, used only for the check above. */
+  llm: { baseURL: string; apiKey: string; model: string };
+}
+
 export async function executeLlac(
   messages: { role: string; content: string }[],
-  options: { signal?: AbortSignal },
+  options: LlacOptions,
   onChunk: (chunk: string) => void
 ): Promise<void> {
   const { url, advisor, folder, timeoutMs } = config();
   // The advisor takes one self-contained question, without chat history.
   const question = [...messages].reverse().find((m) => m.role === 'user')?.content.trim();
   if (!question) throw new Error('No question to send to LLAC');
+
+  const check = await checkAppQuestion(question, options.llm);
+  if (check.aboutApp) {
+    streamOutOfScope(onChunk, check.language, 'LLAC');
+    return;
+  }
 
   const timeout = AbortSignal.timeout(timeoutMs);
   const abort = new AbortController();

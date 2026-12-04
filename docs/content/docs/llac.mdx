@@ -3,7 +3,7 @@ title: Compliance advisor (LLAC) mode
 description: DAVE as the chat front end of the LLM Advisor for Compliance.
 ---
 
-The chat mode `llac` forwards the question to a running [LLAC](https://github.com/E3-JSI/JSI-LLAC) instance. Retrieval, guardrail and answer generation all happen in LLAC with its own models; DAVE's LLM settings and the active collection are not used.
+The chat mode `llac` forwards the question to a running [LLAC](https://github.com/E3-JSI/JSI-LLAC) instance. Retrieval, guardrail and answer generation all happen in LLAC with its own models; the active collection is not used. DAVE's LLM is used only to stop questions on how to use DAVE before they are forwarded (see [Chat modes](./chat-modes)); if that check fails, the question goes to LLAC.
 
 ## Flow
 

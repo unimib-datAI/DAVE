@@ -6,6 +6,7 @@ import {
   useDocumentDispatch,
   useSelector,
 } from '../DocumentProvider/selectors';
+import { useText } from '@/components/TranslationProvider';
 // import { useDocumentCurrentEntity } from "../DocumentProvider/selectors";
 
 const Container = styled.div({
@@ -27,6 +28,7 @@ const Container = styled.div({
 });
 
 const RightSidebarContent = () => {
+  const tu = useText('ui');
   const sections = useSelector(selectSectionsSidebar);
   // const activeSection = useSelector(selectDocumentActiveSection);
   const dispatch = useDocumentDispatch();
@@ -50,7 +52,7 @@ const RightSidebarContent = () => {
           fontSize: '16px',
         }}
       >
-        Document sections
+        {tu('documentSections')}
       </span>
       {/* <SectionsList sections={sections} activeSection={activeSection} onChange={handleSectionChange} /> */}
     </Container>

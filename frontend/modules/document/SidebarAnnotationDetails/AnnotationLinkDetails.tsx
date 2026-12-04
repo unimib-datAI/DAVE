@@ -142,7 +142,7 @@ const AnnotationLinkDetails = ({
         {t('linksInfo')}
       </Text>
       <Section>
-        {isNil() ? (
+        {isNil() || !annotationFeatures.url ? (
           <Text
             blockquote
             size={14}

@@ -45,7 +45,7 @@ export type Action =
       payload: {
         annotationId: number;
         types: string[];
-        topCandidate:
+        topCandidate?:
           | {
               url: string;
               title: string;
@@ -62,7 +62,10 @@ export type Action =
       payload: { viewIndex: number; annotationSet: string };
     }
   | { type: 'setView'; payload: { viewIndex: number; view: Partial<View> } }
-  | { type: 'setTypeColors'; payload: { typeColors?: Record<string, string> } }
+  | {
+      type: 'setTypeColors';
+      payload: { typeColors?: Record<string, string>; addedTypes?: string[] };
+    }
   | { type: 'addView' }
   | { type: 'removeView' }
   | { type: 'setUI'; payload: Partial<State['ui']> };

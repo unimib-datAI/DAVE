@@ -14,7 +14,6 @@ import { LLMSearch } from '@/modules/search/LLMSearch';
 import { Searchbar } from '@/modules/search/Searchbar';
 import LoadingOverlay from '@/modules/review/LoadingOverlay';
 import Link from 'next/link';
-import { LLMButton } from '@/modules/search/LLMButton';
 import { useAtom } from 'jotai';
 import {
   facetsDocumentsAtom,
@@ -345,6 +344,23 @@ const Search = () => {
     setSelectedFiltersRaw(mapped);
   };
 
+  const hasFacetFilters = (selectedFilters || []).length > 0 || urlFacetsApplied;
+
+  // Unchecks every facet (the atom) and drops facet params from the URL. The
+  // search text stays.
+  const clearAllFilters = () => {
+    setSelectedFiltersRaw([]);
+    // documents fetched only because a facet was checked
+    setFacetedDocuments([]);
+    if (urlFacetsApplied) {
+      router.push(
+        { pathname: router.pathname, query: text ? { text } : {} },
+        undefined,
+        { shallow: true }
+      );
+    }
+  };
+
   // Reorder documents based on selectedFilters
   const reorderedDocuments = useMemo(() => {
     // Merge backend hits with any documents fetched via facets (facetedDocuments)
@@ -433,7 +449,9 @@ const Search = () => {
           get their own independent overflow-y-auto region instead. Without
           this, there is no bounded scroll container for either column, so
           "scrolling the sidebar" actually just scrolls the whole page. */}
-      <div className="flex flex-col h-screen overflow-hidden">
+      {/* the screen below the toolbar, which the layout already leaves room
+          for: h-screen pushed the bottom of both columns off the screen */}
+      <div className="flex flex-col h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
         <div className="flex flex-col py-6 mt-16 px-24">
           <form
             id="search-form"
@@ -480,6 +498,7 @@ const Search = () => {
                   );
                   setSelectedFilters(validFilters, names);
                 }}
+                onClearAll={hasFacetFilters ? clearAllFilters : undefined}
               />
             </div>
           )}
@@ -492,7 +511,7 @@ const Search = () => {
                 results column's own scroll container (see overflow-y-auto
                 above), which no longer has a fixed navbar overlapping its
                 internal top edge the way the old window-level scroll did. */}
-            <div className="flex flex-col sticky top-0 bg-white py-6 z-10">
+            <div className="flex flex-col sticky top-0 bg-white pt-6 pb-2 z-10">
               <h4 id="results-count" className="text-lg font-semibold">
                 {`${data.pages[0].pagination.total_hits} ${t('results')}`}
                 {text &&
@@ -500,50 +519,62 @@ const Search = () => {
                   text.trim() !== '' &&
                   ` ${t('for')} "${text}"`}
               </h4>
-              {selectedFilters && selectedFilters.length > 0 && (
-                <div
-                  id="selected-filters"
-                  className="flex flex-row flex-wrap gap-2 mt-2"
-                >
-                  {
-                    // Group selected filters by their display_name so chips with
-                    // identical names are shown once. Clearing a grouped chip
-                    // will remove all filters having that display_name.
-                  }
-                  {Object.entries(
-                    (selectedFilters || []).reduce((acc: any, f: any) => {
-                      // Group by the resolved name: one de-anonymized person
-                      // spans many vault keys (one per mention).
-                      const name = resolveFacetName(f && f.display_name) || '';
-                      if (!acc[name]) acc[name] = [];
-                      acc[name].push(f.id_ER);
-                      return acc;
-                    }, {})
-                  ).map(([displayName, ids]) => (
-                    <FilterChip
-                      key={String(displayName) + (ids as string[]).join('-')}
-                      value={displayName}
-                      handleClear={() =>
-                        // remove all filters in this chip
-                        setSelectedFilters(
-                          (selectedFilters || [])
-                            .filter((filter) => !(ids as string[]).includes(filter.id_ER))
-                            .map((f) => f.id_ER)
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-              {(normalizedCachedFacets || (data && data.pages[0].facets)) && (
-                <ActiveFiltersList
-                  facets={normalizedCachedFacets || data.pages[0].facets}
-                />
-              )}
+              <div className="flex flex-row flex-wrap items-center gap-2 mt-2">
+                {selectedFilters && selectedFilters.length > 0 && (
+                  <div
+                    id="selected-filters"
+                    className="contents"
+                  >
+                    {
+                      // Group selected filters by their display_name so chips with
+                      // identical names are shown once. Clearing a grouped chip
+                      // will remove all filters having that display_name.
+                    }
+                    {Object.entries(
+                      (selectedFilters || []).reduce((acc: any, f: any) => {
+                        // Group by the resolved name: one de-anonymized person
+                        // spans many vault keys (one per mention).
+                        const name = resolveFacetName(f && f.display_name) || '';
+                        if (!acc[name]) acc[name] = [];
+                        acc[name].push(f.id_ER);
+                        return acc;
+                      }, {})
+                    ).map(([displayName, ids]) => (
+                      <FilterChip
+                        key={String(displayName) + (ids as string[]).join('-')}
+                        value={displayName}
+                        handleClear={() =>
+                          // remove all filters in this chip
+                          setSelectedFilters(
+                            (selectedFilters || [])
+                              .filter((filter) => !(ids as string[]).includes(filter.id_ER))
+                              .map((f) => f.id_ER)
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+                {(normalizedCachedFacets || (data && data.pages[0].facets)) && (
+                  <ActiveFiltersList
+                    facets={normalizedCachedFacets || data.pages[0].facets}
+                  />
+                )}
+                {hasFacetFilters && (
+                  <button
+                    id="results-clear-all"
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-xs border-none bg-transparent m-0 p-0 font-semibold underline cursor-pointer"
+                  >
+                    {t('clearAllFilters')}
+                  </button>
+                )}
+              </div>
             </div>
             <div
               id="documents-grid"
-              className="grid gap-x-8 gap-y-8"
+              className="grid gap-x-8 gap-y-8 pt-4"
               style={{
                 gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))',
               }}
@@ -579,7 +610,6 @@ const Search = () => {
           </div>
         </motion.div>
       </div>
-      <LLMButton />
     </ToolbarLayout>
   ) : (
     <LoadingOverlay show />

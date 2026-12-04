@@ -113,6 +113,7 @@ const Collections: NextPage = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [nameMissing, setNameMissing] = useState(false);
   const [editingCollection, setEditingCollection] = useState<Collection | null>(
     null
   );
@@ -239,6 +240,7 @@ const Collections: NextPage = () => {
     },
     onError: (err: any) => {
       console.warn('[collection.create] error', err);
+      message.error(t('saveFailed', { error: err?.message ?? String(err) }));
     },
   });
 
@@ -252,6 +254,7 @@ const Collections: NextPage = () => {
     },
     onError: (err: any) => {
       console.warn('[collection.update] error', err);
+      message.error(t('saveFailed', { error: err?.message ?? String(err) }));
     },
   });
 
@@ -433,6 +436,7 @@ const Collections: NextPage = () => {
   const handleCreate = () => {
     setEditingCollection(null);
     setFormData({ name: '', allowedUserIds: [] });
+    setNameMissing(false);
     setModalOpen(true);
   };
 
@@ -442,6 +446,7 @@ const Collections: NextPage = () => {
       name: collection.name,
       allowedUserIds: collection.allowedUserIds || [],
     });
+    setNameMissing(false);
     setModalOpen(true);
   };
 
@@ -456,9 +461,15 @@ const Collections: NextPage = () => {
 
   const handleSubmit = async () => {
     // Require a name always
-    if (!formData.name.trim()) return;
+    if (!formData.name.trim()) {
+      setNameMissing(true);
+      return;
+    }
     // Allow creating collections when auth is disabled. Otherwise require a token.
-    if (!authDisabled && !token) return;
+    if (!authDisabled && !token) {
+      message.error(t('signInRequired'));
+      return;
+    }
 
     if (editingCollection) {
       const payload = {
@@ -676,9 +687,13 @@ const Collections: NextPage = () => {
                 label={t('collectionNameLabel')}
                 placeholder={t('collectionNamePlaceholder')}
                 value={formData.name}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, name: e.target.value }))
-                }
+                isRequired
+                isInvalid={nameMissing}
+                errorMessage={t('nameRequired')}
+                onChange={(e) => {
+                  setFormData((prev) => ({ ...prev, name: e.target.value }));
+                  setNameMissing(false);
+                }}
               />
               <div style={{ height: 16 }} />
               <span style={{ fontSize: 14, fontWeight: 500 }}>

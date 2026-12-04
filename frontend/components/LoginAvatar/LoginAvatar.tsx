@@ -34,6 +34,7 @@ const LinkButton = styled.div({
 
 const LoginAvatar = () => {
   const t = useText('common');
+  const tu = useText('ui');
   const { data, status } = useSession();
 
   const handleAction = (key: string | number) => {
@@ -74,20 +75,26 @@ const LoginAvatar = () => {
         <Avatar name={avatarText} size="sm" style={{ cursor: 'pointer' }} />
       </DropdownTrigger>
       <DropdownMenu
-        aria-label="User actions"
+        aria-label={tu('userActions')}
         onAction={(key) => handleAction(key as string)}
       >
-        <DropdownItem key="collections" startContent={<FiFolder />}>
-          <Link href="/collections">
-            <span style={{ fontWeight: 700 }}>
-              {t('toolbar.manageCollections')}
-            </span>
-          </Link>
+        <DropdownItem
+          key="collections"
+          as={Link}
+          href="/collections"
+          startContent={<FiFolder />}
+        >
+          <span style={{ fontWeight: 700 }}>
+            {t('toolbar.manageCollections')}
+          </span>
         </DropdownItem>
-        <DropdownItem key="settings" startContent={<FiSettings />}>
-          <Link href="/settings">
-            <span style={{ fontWeight: 700 }}>{t('toolbar.settings')}</span>
-          </Link>
+        <DropdownItem
+          key="settings"
+          as={Link}
+          href="/settings"
+          startContent={<FiSettings />}
+        >
+          <span style={{ fontWeight: 700 }}>{t('toolbar.settings')}</span>
         </DropdownItem>
         {authEnabled && (
           <DropdownItem key="logout" color="danger">

@@ -14,6 +14,7 @@ import { useText } from '@/components';
 
 const SelectTypeFilter = () => {
   const t = useText('document');
+  const tu = useText('ui');
   const viewIndex = useViewIndex();
   const annotations = useSelector((state) =>
     selectActiveEntityAnnotations(state, viewIndex)
@@ -62,14 +63,14 @@ const SelectTypeFilter = () => {
       multiple
       inputProps={{
         labelLeft: t('subToolbar.types.label'),
-        'aria-label': 'Select type filter',
+        'aria-label': tu('selectTypeFilter'),
       }}
     >
       {items.map((item) => (
         <Option key={item.key} value={item.key} label={item.label}>
           <Checkbox
             className="pointer-events-none"
-            aria-label="Select item"
+            aria-label={tu('selectItem')}
             isSelected={selectedKeys.includes(item.key)}
           />
           {item.label}

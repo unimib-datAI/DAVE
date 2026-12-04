@@ -476,7 +476,7 @@ const LLMSettingsPage = () => {
         success: false,
         message: t('messages.testFailed', {
           error:
-            error instanceof Error ? error.message : 'Unknown error occurred',
+            error instanceof Error ? error.message : t('messages.unknownError'),
         }),
       });
     } finally {
@@ -499,24 +499,16 @@ const LLMSettingsPage = () => {
       <Container>
         <Header>
           <Breadcrumb>
-            <Link href="/settings">Settings</Link> / LLM Configuration
+            <Link href="/settings">{t('breadcrumb')}</Link> / {t('title')}
           </Breadcrumb>
-          <Title>LLM Configuration</Title>
-          <Subtitle>
-            Configure custom LLM API settings. When enabled, DAVE will use your
-            custom configuration instead of the default settings. All sensitive
-            data is encrypted before being stored in your browser.
-          </Subtitle>
+          <Title>{t('title')}</Title>
+          <Subtitle>{t('subtitle')}</Subtitle>
         </Header>
 
         <InfoBox>
           <div style={{ marginTop: '2px' }}>ℹ️</div>
           <div>
-            <strong>Encryption & Security:</strong> Your API key and other
-            settings are encrypted using AES-GCM encryption before being stored
-            in your browser&apos;s local storage. The encryption uses a
-            device-specific key, meaning your settings are tied to this browser
-            and device.
+            <strong>{t('infoBox.title')}</strong> {t('infoBox.content')}
           </div>
         </InfoBox>
 
@@ -529,11 +521,10 @@ const LLMSettingsPage = () => {
             />
             <div>
               <Label style={{ marginBottom: '4px' }}>
-                Use Custom LLM Settings
+                {t('switch.label')}
               </Label>
               <HelpText style={{ marginTop: 0 }}>
-                Enable this to use your custom API configuration. When disabled,
-                the system will use default environment settings.
+                {t('switch.help')}
               </HelpText>
             </div>
           </SwitchWrapper>
@@ -542,17 +533,13 @@ const LLMSettingsPage = () => {
             <AlertBox>
               <div style={{ marginTop: '2px' }}>⚠️</div>
               <div>
-                <strong>Important:</strong> Make sure your API endpoint is
-                OpenAI-compatible (supports the same API format). This works
-                with OpenAI, Azure OpenAI, local models via
-                text-generation-webui, LM Studio, Ollama with openai-compatible
-                endpoints, and similar services.
+                <strong>{t('alertBox.title')}</strong> {t('alertBox.content')}
               </div>
             </AlertBox>
           )}
 
           <FormGroup>
-            <Label htmlFor="baseURL">API Base URL</Label>
+            <Label htmlFor="baseURL">{t('form.baseURL.label')}</Label>
             <Input
               id="baseURL"
               placeholder="https://api.openai.com/v1"
@@ -562,18 +549,12 @@ const LLMSettingsPage = () => {
               className="w-full"
             />
             <HelpText>
-              The base URL for your LLM API endpoint. Examples:
-              <br />• OpenAI: <code>https://api.openai.com/v1</code>
-              <br />• Local server: <code>http://localhost:8000/v1</code>
-              <br />• Azure OpenAI:{' '}
-              <code>
-                https://your-resource.openai.azure.com/openai/deployments/your-deployment
-              </code>
+              <span style={{ whiteSpace: 'pre-line' }}>{t('form.baseURL.help')}</span>
             </HelpText>
           </FormGroup>
 
           <FormGroup>
-            <Label htmlFor="apiKey">API Key</Label>
+            <Label htmlFor="apiKey">{t('form.apiKey.label')}</Label>
             <PasswordInputWrapper>
               <Input
                 id="apiKey"
@@ -592,30 +573,21 @@ const LLMSettingsPage = () => {
                 {showApiKey ? '👁️' : '👁️‍🗨️'}
               </TogglePasswordButton>
             </PasswordInputWrapper>
-            <HelpText>
-              Your API key for authentication. This will be encrypted before
-              storage. For local models that don&apos;t require authentication,
-              you can use any placeholder value.
-            </HelpText>
+            <HelpText>{t('form.apiKey.help')}</HelpText>
           </FormGroup>
 
           <FormGroup>
-            <Label htmlFor="model">Model Name</Label>
+            <Label htmlFor="model">{t('form.model.label')}</Label>
             <Input
               id="model"
-              placeholder="gpt-4, phi4-mini, llama-3.1, etc."
+              placeholder={t('form.model.placeholder')}
               value={formData.model}
               onChange={(e) => handleInputChange('model', e.target.value)}
               isDisabled={!formData.useCustomSettings}
               className="w-full"
             />
             <HelpText>
-              The model identifier to use. This depends on your API provider:
-              <br />• OpenAI: <code>gpt-4</code>, <code>gpt-3.5-turbo</code>
-              <br />• Local models: <code>phi4-mini</code>,{' '}
-              <code>llama-3.1-8b</code>, etc.
-              <br />
-              Check your API provider&apos;s documentation for available models.
+              <span style={{ whiteSpace: 'pre-line' }}>{t('form.model.help')}</span>
             </HelpText>
           </FormGroup>
 
@@ -629,11 +601,10 @@ const LLMSettingsPage = () => {
               >
                 {isTesting ? (
                   <>
-                    <Spinner size="sm" className="text-white" /> Testing
-                    Connection...
+                    <Spinner size="sm" className="text-white" /> {t('test.testing')}
                   </>
                 ) : (
-                  '🔌 Test Connection'
+                  t('test.button')
                 )}
               </Button>
 
@@ -643,12 +614,12 @@ const LLMSettingsPage = () => {
                     {testResult.success ? (
                       <>
                         <FiCheckCircle size={20} color="#16A34A" />
-                        <span style={{ color: '#16A34A' }}>Success</span>
+                        <span style={{ color: '#16A34A' }}>{t('test.success')}</span>
                       </>
                     ) : (
                       <>
                         <FiXCircle size={20} color="#DC2626" />
-                        <span style={{ color: '#DC2626' }}>Failed</span>
+                        <span style={{ color: '#DC2626' }}>{t('test.failed')}</span>
                       </>
                     )}
                   </TestResultHeader>
@@ -666,7 +637,7 @@ const LLMSettingsPage = () => {
                           color: testResult.success ? '#166534' : '#991B1B',
                         }}
                       >
-                        Response:
+                        {t('test.response')}
                       </strong>
                       <TestResultContent>
                         {testResult.response}
@@ -687,7 +658,7 @@ const LLMSettingsPage = () => {
               {isSavingLLM ? (
                 <Spinner size="sm" className="text-white" />
               ) : (
-                'Save LLM Settings'
+                t('buttons.save')
               )}
             </Button>
 
@@ -697,7 +668,7 @@ const LLMSettingsPage = () => {
               onPress={handleClear}
               isDisabled={isSavingLLM}
             >
-              Clear LLM Settings
+              {t('buttons.clear')}
             </Button>
 
             {saveLLMSuccess && (
@@ -709,7 +680,7 @@ const LLMSettingsPage = () => {
                   fontWeight: 500,
                 }}
               >
-                ✓ LLM settings saved successfully!
+                {t('buttons.success')}
               </div>
             )}
           </ButtonGroup>
@@ -717,11 +688,7 @@ const LLMSettingsPage = () => {
           <InfoBox style={{ marginTop: '24px' }}>
             <div style={{ marginTop: '2px' }}>💡</div>
             <div>
-              <strong>Pro Tip:</strong> Use the &quot;Test Connection&quot;
-              button above to verify your configuration before saving. This
-              sends a simple test message to ensure your API URL, key, and model
-              are all working correctly. You can always clear settings to revert
-              to defaults if needed.
+              <strong>{t('proTip.title')}</strong> {t('proTip.content')}
             </div>
           </InfoBox>
         </FormSection>
@@ -992,10 +959,10 @@ const LLMSettingsPage = () => {
               }
               className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
             >
-              <option value="off">Off</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+              <option value="off">{t('generationDefaults.effort.off')}</option>
+              <option value="low">{t('generationDefaults.effort.low')}</option>
+              <option value="medium">{t('generationDefaults.effort.medium')}</option>
+              <option value="high">{t('generationDefaults.effort.high')}</option>
             </select>
             <HelpText>
               {t('generationDefaults.thinkingEffortHelp') ||

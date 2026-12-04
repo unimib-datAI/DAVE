@@ -172,6 +172,7 @@ const TOOLS: { name: string; description: string; parameters: Record<string, unk
         answer_type: { type: 'string', enum: [...ANSWER_TYPES], description: 'The shape of the expected answer.' },
         standalone_question: { type: 'string', description: 'The question rewritten to be understandable without the conversation.' },
         out_of_scope: { type: 'boolean', description: 'true when the question is not about the content of the archive\'s documents (how to use this application, general knowledge, coding help, chit-chat): it is then not answered.' },
+        language: { type: 'string', description: 'Two-letter code of the language of the latest question, e.g. "it" or "en". Always give it with out_of_scope.' },
       },
     },
   },
@@ -229,7 +230,7 @@ ${
     ? '\n- Questions about EU data or AI law, and about whether something in the documents complies with it, are in scope: first use the other tools to see what data the documents hold (people, health, offences, trials, minors...), then call "search_regulations" once for EACH legal issue that data raises (lawful basis, special categories, criminal-offence data, rights, archiving and research, disclosure to third parties...), several in the same round.'
     : ''
 }
-- You only answer questions about the content of the archive's documents. When the question is about something else - how to use this application (DAVE), general knowledge, coding help, chit-chat - call "answer" at once with out_of_scope true and no searches.`;
+- You only answer questions about the content of the archive's documents. When the question is about something else - how to use this application (DAVE), general knowledge, coding help, chit-chat - call "answer" at once with out_of_scope true, the question's language and no searches.`;
   if (protocol === 'native') return base;
   const listing = availableTools().map(
     (t) => `- ${t.name}: ${t.description}\n  args: ${JSON.stringify((t.parameters as any).properties)}`
@@ -263,7 +264,7 @@ export interface ToolAgentOptions {
   llm?: AgentLLM;
 }
 
-type Finish = { evidence: number[]; answerType?: AnswerType; question?: string; outOfScope?: boolean };
+type Finish = { evidence: number[]; answerType?: AnswerType; question?: string; outOfScope?: boolean; language?: string };
 
 class ToolAgent {
   private readonly llm: AgentLLM;
@@ -309,7 +310,7 @@ class ToolAgent {
     this.question = lastUserMessage(messages);
     const history = historyForPrompt(messages);
     const finish = await this.loop(history);
-    if (finish.outOfScope) return streamOutOfScope(this.onChunk, undefined, 'ToolAgent');
+    if (finish.outOfScope) return streamOutOfScope(this.onChunk, finish.language, 'ToolAgent');
 
     // A model that never searched still gets the question's own search results.
     if (!this.evidence.size) {
@@ -449,6 +450,7 @@ class ToolAgent {
       answerType: args.answer_type ? parseAnswerType(args.answer_type) : undefined,
       question: typeof args.standalone_question === 'string' ? args.standalone_question : undefined,
       outOfScope: args.out_of_scope === true || args.out_of_scope === 'true',
+      language: typeof args.language === 'string' ? args.language.trim().toLowerCase() : undefined,
     };
   }
 

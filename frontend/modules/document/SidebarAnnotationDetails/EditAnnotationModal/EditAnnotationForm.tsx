@@ -1,11 +1,11 @@
 import { Flex, useText } from '@/components';
-import { useForm, useInput } from '@/hooks';
+import { useForm } from '@/hooks';
 import { Candidate, EntityAnnotation } from '@/server/routers/document';
 import styled from '@emotion/styled';
-import { Button, Input, ModalBody, ModalFooter } from '@heroui/react';
+import { Button, ModalBody, ModalFooter } from '@heroui/react';
 import Text from '@/components/HtmlText';
-import { FiSearch } from '@react-icons/all-files/fi/FiSearch';
-import { Dispatch, SetStateAction, useMemo } from 'react';
+import { useState } from 'react';
+import { addCandidate, uniqueByUrl } from '@/lib/linkCandidates';
 import {
   selectDocumentText,
   useDocumentDispatch,
@@ -19,7 +19,6 @@ import SelectType from './SelectType';
 
 type FormProps = {
   annotation: EntityAnnotation;
-  setAnnotation: Dispatch<SetStateAction<EntityAnnotation | undefined>>;
   setVisible: (value: boolean) => void;
 };
 
@@ -42,14 +41,8 @@ const Form = styled.form({
   minWidth: 0,
 });
 
-function matchTitleContains(items: Candidate[], value: string) {
-  const regex = new RegExp(value, 'i');
-  return items.filter((cand) => cand.title.match(regex));
-}
-
 const EditAnnotationForm = ({
   annotation,
-  setAnnotation,
   setVisible,
 }: FormProps) => {
   const t = useText('document');
@@ -69,30 +62,40 @@ const EditAnnotationForm = ({
   } = annotation;
   const resolvedTypes = Array.from(new Set([type, ...(types || [])]));
 
-  const { value, register, onSubmit } = useForm<FormState>({
+  const { value, register, onSubmit, setValue } = useForm<FormState>({
     types: resolvedTypes,
     linkCandidate: { url, title },
   });
-  const { binds: searchBinds } = useInput('');
   const text = useSelector(selectDocumentText);
   const dispatch = useDocumentDispatch();
+
+  // Edited here and written to the document on confirm, with the rest
+  const [candidates, setCandidates] = useState(() =>
+    uniqueByUrl(additional_candidates ?? [])
+  );
+
+  const handleAddCandidate = (candidate: Candidate) => {
+    setCandidates((current) => addCandidate(current, candidate));
+    setValue({
+      linkCandidate: { url: candidate.url, title: candidate.title },
+    });
+  };
 
   const handleSubmit = (data: FormState) => {
     dispatch({
       type: 'editAnnotation',
       payload: {
         annotationId: annotation.id,
-        topCandidate: data.linkCandidate,
+        // only a changed link: editing the types leaves it as it was
+        ...(data.linkCandidate.url !== (url ?? '') && {
+          topCandidate: data.linkCandidate,
+        }),
+        additional_candidates: candidates,
         types: data.types,
       },
     });
     setVisible(false);
   };
-
-  const filteredCandidates = useMemo(() => {
-    if (!additional_candidates) return [];
-    return matchTitleContains(additional_candidates, searchBinds.value);
-  }, [additional_candidates, searchBinds.value]);
 
   const tempAnn = {
     ...annotation,
@@ -135,19 +138,10 @@ const EditAnnotationForm = ({
             </Text>
           </Flex>
 
-          <Input
-            aria-label="Search link"
-            placeholder={t('modals.editAnnotation.searchLink')}
-            {...searchBinds}
-            startContent={<FiSearch />}
-          />
-          <AddLinkItem
-            annotation={annotation}
-            setAnnotation={setAnnotation}
-            setVisible={setVisible}
-          />
+          <AddLinkItem onAdd={handleAddCandidate} />
           <LinkList
-            candidates={filteredCandidates}
+            candidates={candidates}
+            mention={annotation.features.mention}
             {...register('linkCandidate')}
           />
         </Flex>

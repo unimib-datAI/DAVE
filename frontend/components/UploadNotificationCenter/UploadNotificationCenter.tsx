@@ -16,7 +16,7 @@ const NotificationContainer = styled(motion.div)<{ type: string }>(
   (props) => ({
     position: 'fixed',
     top: '2rem',
-    right: '2rem',
+    right: 'calc(2rem + var(--chat-width, 0px))',
     maxWidth: '400px',
     backgroundColor: 'white',
     padding: '1rem',
@@ -72,7 +72,7 @@ const NotificationMessage = styled.div({
 const NotificationStack = styled.div({
   position: 'fixed',
   top: '2rem',
-  right: '2rem',
+  right: 'calc(2rem + var(--chat-width, 0px))',
   zIndex: 10000,
   display: 'flex',
   flexDirection: 'column',

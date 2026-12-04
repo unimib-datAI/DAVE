@@ -8,6 +8,7 @@ import {
   Button,
 } from '@heroui/react';
 import { ReactNode, useCallback, useState } from 'react';
+import { useText } from '@/components/TranslationProvider';
 
 type ConfirmationDialogProps = {
   open?: boolean;
@@ -55,6 +56,7 @@ const ConfirmationDialog = ({
   onClose,
   onOpenChange,
 }: ConfirmationDialogProps) => {
+  const tu = useText('ui');
   const isOpen = open ?? isOpenProp ?? false;
   return (
     <Modal isOpen={isOpen} onClose={onClose} onOpenChange={onOpenChange}>
@@ -62,23 +64,19 @@ const ConfirmationDialog = ({
         {(closeModal) => (
           <>
             <ModalHeader>
-              <strong style={{ fontSize: 18 }}>Confirm</strong>
+              <strong style={{ fontSize: 18 }}>{tu('confirm')}</strong>
             </ModalHeader>
             <ModalBody>
               <span>{content}</span>
             </ModalBody>
             <ModalFooter style={{ justifyContent: 'space-between' }}>
-              <Button size="sm" variant="light" onPress={onClose ?? closeModal}>
-                Cancel
-              </Button>
+              <Button size="sm" variant="light" onPress={onClose ?? closeModal}>{tu('cancel')}</Button>
               <Button
                 size="sm"
                 variant="shadow"
                 color="danger"
                 onPress={onConfirm}
-              >
-                Delete
-              </Button>
+              >{tu('delete')}</Button>
             </ModalFooter>
           </>
         )}

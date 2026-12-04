@@ -17,7 +17,7 @@ import { State } from './types';
 import { baseTaxonomy, initialUIState } from './state';
 import { SkeletonLayout } from '../SkeletonLayout';
 import { orderAnnotations } from '@/lib/ner/core';
-import { applyTypeColors, createTaxonomy } from './utils';
+import { addTypes, applyTypeColors, createTaxonomy } from './utils';
 import { useText } from '@/components/TranslationProvider';
 import { DocumentContext } from './DocumentContext';
 import {
@@ -98,6 +98,10 @@ const DocumentProvider = ({ children }: PropsWithChildren<{}>) => {
   const typeColors = (docCollection as any)?.config?.typeColors as
     | Record<string, string>
     | undefined;
+  // types users added in the collection, offered in all its documents
+  const addedTypes = (docCollection as any)?.config?.addedTypes as
+    | string[]
+    | undefined;
   // Sync once per opened document (when its collection becomes known), NOT on
   // every change of the active collection: otherwise picking another
   // collection in the toolbar while a document is open was immediately
@@ -158,6 +162,7 @@ const DocumentProvider = ({ children }: PropsWithChildren<{}>) => {
         isAnonymized={isAnonymized}
         setIsAnonymized={setIsAnonymized}
         typeColors={typeColors}
+        addedTypes={addedTypes}
       >
         {children}
       </DocumentStateProvider>
@@ -171,6 +176,8 @@ type DocumentStateProviderProps = {
   setIsAnonymized: (val: boolean) => void;
   // per-type colors configured on the document's collection
   typeColors?: Record<string, string>;
+  // types users added in the collection
+  addedTypes?: string[];
 };
 
 const DocumentStateProvider = ({
@@ -178,13 +185,16 @@ const DocumentStateProvider = ({
   isAnonymized,
   setIsAnonymized,
   typeColors,
+  addedTypes,
   children,
 }: PropsWithChildren<DocumentStateProviderProps>) => {
   const typeColorsRef = useRef(typeColors);
   typeColorsRef.current = typeColors;
+  const addedTypesRef = useRef(addedTypes);
+  addedTypesRef.current = addedTypes;
   const store = useMemo(() => {
     const s = createStore();
-    s.set(documentStateAtom, initializeState(data, typeColors));
+    s.set(documentStateAtom, initializeState(data, typeColors, addedTypes));
     // Seed the isolated store so the toggle renders with the correct initial state
     s.set(globalAnonymizationAtom, isAnonymized);
     return s;
@@ -195,7 +205,11 @@ const DocumentStateProvider = ({
   useEffect(() => {
     const current = store.get(documentStateAtom);
     // Keep the collection's colors: a refetch must not reset them.
-    const newState = initializeState(data, typeColorsRef.current);
+    const newState = initializeState(
+      data,
+      typeColorsRef.current,
+      addedTypesRef.current
+    );
     // Need to keep the previous highlightAnnotation value if existing,
     // otherwise the scroll to the specified annotation (through
     // the URL hash) will not work because highlightAnnotation will
@@ -213,13 +227,16 @@ const DocumentStateProvider = ({
   // The collection (and so its colors) can arrive after the document, or be
   // edited elsewhere: restyle the taxonomy without touching the document
   // state. Keyed by content so that a refetch with equal colors is a no-op.
-  const typeColorsKey = JSON.stringify(typeColors ?? {});
+  const typeColorsKey = JSON.stringify([typeColors, addedTypes]);
   useEffect(() => {
     store.set(documentStateAtom, (prev) =>
       prev
         ? documentReducer(prev, {
             type: 'setTypeColors',
-            payload: { typeColors: typeColorsRef.current },
+            payload: {
+              typeColors: typeColorsRef.current,
+              addedTypes: addedTypesRef.current,
+            },
           })
         : prev
     );
@@ -249,7 +266,8 @@ const DocumentStateProvider = ({
  */
 const initializeState = (
   data: Document,
-  typeColors?: Record<string, string>
+  typeColors?: Record<string, string>,
+  addedTypes?: string[]
 ): State => {
   const entityAnnotationSets = Object.values(data.annotation_sets).filter(
     (annSet) => annSet.name.startsWith('entities_')
@@ -273,7 +291,7 @@ const initializeState = (
   }
   // create taxonomy from the base one and by adding additional sub types of unknown
   const taxonomy = applyTypeColors(
-    createTaxonomy(baseTaxonomy, entityAnnotationSets),
+    addTypes(createTaxonomy(baseTaxonomy, entityAnnotationSets), addedTypes),
     typeColors
   );
   // order the annotations once for each annotation set

@@ -101,6 +101,7 @@ const LanguageCard = styled.div({
 
 const SettingsPage = () => {
   const t = useText('settings');
+  const tk = useText('knowledgeServices');
   const isAdmin = useIsAdmin();
   const [selectedLanguage, setSelectedLanguage] = useState<string>('');
 
@@ -224,10 +225,9 @@ const SettingsPage = () => {
               <IconWrapper>
                 <FiDatabase />
               </IconWrapper>
-              <CardTitle>Knowledge services</CardTitle>
+              <CardTitle>{tk('cardTitle')}</CardTitle>
               <CardDescription>
-                Connect external knowledge bases by URI, use them in chat and
-                import them into a collection.
+                {tk('cardDescription')}
               </CardDescription>
             </SettingCard>
           </Link>

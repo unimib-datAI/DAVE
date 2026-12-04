@@ -4,7 +4,7 @@ import { Candidate } from '@/server/routers/document';
 import styled from '@emotion/styled';
 import { Checkbox } from '@heroui/react';
 import { MouseEvent } from 'react';
-import { getCandidateId } from '../../DocumentProvider/utils';
+import { toggleLink } from '@/lib/linkCandidates';
 
 const LinkListContainer = styled.div({
   display: 'grid',
@@ -42,12 +42,22 @@ type LinkItemProps = {
 
 const LinkItem = ({ candidate, selected, onClick }: LinkItemProps) => {
   return (
-    <ItemContainer role="button" onClick={onClick}>
-      <Checkbox
-        onChange={onClick}
-        aria-label="candiate-check"
-        isSelected={selected}
-      />
+    <ItemContainer
+      role="checkbox"
+      aria-checked={selected}
+      aria-label={candidate.title}
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(event) => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        onClick();
+      }}
+    >
+      {/* only shows the state: the whole row handles clicks, once */}
+      <span aria-hidden style={{ pointerEvents: 'none', display: 'flex' }}>
+        <Checkbox excludeFromTabOrder isReadOnly isSelected={selected} />
+      </span>
       <LinkItemDetailsContainer>
         <Flex direction="row" gap="10px" alignItems="center">
           <span>{candidate.title}</span>
@@ -59,6 +69,8 @@ const LinkItem = ({ candidate, selected, onClick }: LinkItemProps) => {
           href={candidate.url}
           target="_blank"
           rel="noreferrer"
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
           style={{ fontSize: '12px' }}
         >
           {candidate.url}
@@ -72,9 +84,16 @@ type LinkListProps = {
   candidates: Candidate[] | undefined;
   value: { title: string; url: string } | undefined;
   onChange: (candidate: { title: string; url: string }) => void;
+  // the annotated text, its name when it has no link
+  mention: string;
 };
 
-const LinkList = ({ candidates, value, onChange }: LinkListProps) => {
+const LinkList = ({
+  candidates,
+  value,
+  onChange,
+  mention,
+}: LinkListProps) => {
   const t = useText('document');
   if (!candidates || candidates.length === 0) {
     return (
@@ -90,7 +109,9 @@ const LinkList = ({ candidates, value, onChange }: LinkListProps) => {
           candidate={candidate}
           selected={candidate.url === value?.url}
           onClick={() =>
-            onChange({ title: candidate.title, url: candidate.url })
+            onChange(
+              toggleLink(value ?? { url: '', title: '' }, candidate, mention)
+            )
           }
         />
       ))}

@@ -1,16 +1,13 @@
 import { Flex, useText } from '@/components';
 import styled from '@emotion/styled';
 import { Button } from '@heroui/react';
-import { Dispatch, SetStateAction } from 'react';
 import { FiPlus } from '@react-icons/all-files/fi/FiPlus';
 import AddCandidateForm from './AddCandidateForm';
 import { useToggle } from '@/hooks';
-import { EntityAnnotation } from '@/server/routers/document';
+import { Candidate } from '@/server/routers/document';
 
 type AddLinkItemProps = {
-  annotation: EntityAnnotation;
-  setAnnotation: Dispatch<SetStateAction<EntityAnnotation | undefined>>;
-  setVisible: (value: boolean) => void;
+  onAdd: (candidate: Candidate) => void;
 };
 
 const Container = styled.div({
@@ -21,11 +18,7 @@ const Container = styled.div({
   width: '100%',
 });
 
-const AddLinkItem = ({
-  annotation,
-  setAnnotation,
-  setVisible,
-}: AddLinkItemProps) => {
+const AddLinkItem = ({ onAdd }: AddLinkItemProps) => {
   const t = useText('document');
   const [formVisible, toggleFormVisibility] = useToggle(false);
 
@@ -41,9 +34,10 @@ const AddLinkItem = ({
       </Container>
       {formVisible && (
         <AddCandidateForm
-          annotation={annotation}
-          setAnnotation={setAnnotation}
-          setVisible={toggleFormVisibility}
+          onAdd={(candidate) => {
+            onAdd(candidate);
+            toggleFormVisibility();
+          }}
         />
       )}
     </Flex>

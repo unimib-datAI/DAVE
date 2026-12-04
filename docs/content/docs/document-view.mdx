@@ -1,7 +1,32 @@
 ---
 title: Document view
-description: Editing and saving a document's annotations, and the warning before leaving with unsaved changes.
+description: Showing, editing and saving a document's annotations, and the warning before leaving with unsaved changes.
 ---
+
+## Text and scrolling
+
+`VirtualizedNER` (`frontend/components/NER`) renders only the blocks near the view.
+
+- Blocks are cut from the text alone (`lib/ner/core/chunk.ts`), so annotating never moves line breaks. Annotations are inline and wrap with the text.
+- To show an annotation, set the highlight (`useRevealAnnotation`): the view scrolls to it, correcting the position until it holds, since unrendered blocks have only estimated heights. It scrolls once per highlight, and not for annotations clicked in the document.
+
+## Annotating by hand
+
+In add mode, a selection can start and end anywhere in the document. Surrounding whitespace is dropped, blank selections are ignored and selections crossing an annotation are refused (`lib/ner/core/selection.ts`).
+
+Adding, editing or deleting an annotation keeps the type filter as the user set it; the type just used is switched on.
+
+**Add new type** saves the type and its color at once in the collection (`collection.addType`, `config.addedTypes` and `config.typeColors`), and every document of the collection offers it. Deleting a type in a document removes that document's annotations of it, not the collection's type.
+
+## Links
+
+An annotation has at most one link (`features.url`), chosen among its candidates (`additional_candidates`, one per URL: `lib/linkCandidates.ts`). In the edit dialog, clicking the chosen candidate again removes the link (`is_nil`). An added link goes to the top of the list and is chosen; nothing is written to the document until the dialog is confirmed.
+
+**Add candidate** has one text box with a Wikipedia / Wikidata selector. A link (`isUri` in `lib/linkSearch.ts`: a scheme, `www.`, or a domain with a path) is added with the title typed below. **Add** is always enabled: with a missing or invalid link, or no title, it shows the error under the field. The description is optional. Any other text of two characters or more is searched, after a pause in typing, in the selected source and in the interface's language (`wikipedia.searchLinks`); clicking a result adds it as the chosen candidate. The server calls the public Wikimedia APIs, so it needs internet access, and the typed text is sent to Wikimedia.
+
+## Edit clusters
+
+The sidebar's **Edit clusters** moves mentions between two clusters, in either direction (`lib/clusterMoves.ts`, `document.moveEntitiesToCluster`). It saves immediately, to the copy of the document in its collection, and updates the moved annotations' cluster.
 
 ## Unsaved changes
 
@@ -15,3 +40,5 @@ The document state has a `dirty` flag (`frontend/modules/document/DocumentProvid
 - **Closing or reloading the tab** cannot show a custom dialog: browsers only allow their own built-in prompt there (`beforeunload`), so that one appears instead.
 
 Moving within the same document (another `#annotation`, a different query string) is not treated as leaving.
+
+In-app navigation is stopped by emitting `routeChangeError` and throwing from a `routeChangeStart` listener. The event must carry the arguments Next.js passes (`error, url, { shallow }`), because other listeners, such as the progress bar, read them. In development, Next.js may still report the thrown abort message in its error overlay.

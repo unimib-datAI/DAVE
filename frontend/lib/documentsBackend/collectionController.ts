@@ -296,6 +296,23 @@ export const CollectionController = {
     }
   },
 
+  /**
+   * Stores a type the user added, so that every document of the collection
+   * offers it, with the chosen color (replacing any previous one)
+   */
+  async addType(collectionId: string, type: string, color: string) {
+    if (!isStorableTypeKey(type)) throw new Error('Invalid type name');
+    await dbConnect();
+    const res = await CollectionModel.updateOne(
+      { id: collectionId },
+      {
+        $set: { [`config.typeColors.${type}`]: color },
+        $addToSet: { 'config.addedTypes': type },
+      }
+    );
+    if (!res.matchedCount) throw new Error('Collection not found');
+  },
+
   /** Delete a collection */
   async delete(collectionId: string, userId: string, elasticIndex: string) {
     await dbConnect();

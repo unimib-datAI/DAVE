@@ -11,6 +11,7 @@ import { useAtom } from 'jotai';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { useText } from '../TranslationProvider';
 import { FiTag } from '@react-icons/all-files/fi/FiTag';
+import { ChatButton } from '@/modules/search/ChatButton';
 
 const Container = styled.div`
   position: fixed;
@@ -84,6 +85,7 @@ const Toolbar = ({
         {children}
 
         <ActionsContainer>
+          <ChatButton />
           <GlobalAnonymizationToggle />
           <LoginAvatar />
         </ActionsContainer>

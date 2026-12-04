@@ -9,8 +9,10 @@ import {
   useEffect,
   useMemo,
   useCallback,
-  useState,
 } from 'react';
+import { message } from 'antd';
+import { useText } from '@/components';
+import { normalizeSelection } from '@/lib/ner/core/selection';
 import {
   selectAddSelectionColor,
   selectDocumentAction,
@@ -42,6 +44,7 @@ const DocumentContainer = styled.div({
 
 // Use memoization for the component
 const DocumentViewer = () => {
+  const t = useText('document');
   const dispatch = useDocumentDispatch();
   const viewIndex = useViewIndex();
   const text = useSelector(selectDocumentText);
@@ -50,11 +53,6 @@ const DocumentViewer = () => {
   const addSelectionColor = useSelector(selectAddSelectionColor);
   const highlightAnnotationId = useSelector(selectHighlightAnnotationId);
   const sectionsSidebar = useSelector(selectSectionsSidebar);
-
-  // Cache the last selection to avoid unnecessary re-renders
-  const [lastSelection, setLastSelection] = useState<SelectionNode | null>(
-    null
-  );
 
   // Memoize entity annotations to prevent unnecessary recalculations
   const entityAnnotations = useSelector((state) =>
@@ -121,10 +119,16 @@ const DocumentViewer = () => {
     [dispatch, viewIndex]
   );
 
-  // Optimize text selection handler with debouncing
   const onTextSelection = useCallback(
-    (selectionNode: SelectionNode, event: MouseEvent<HTMLDivElement>) => {
+    (selection: SelectionNode) => {
       if (action.value !== 'add') {
+        return;
+      }
+
+      const result = normalizeSelection(text, selection, allAnnotations);
+      if (result.status === 'blank') return;
+      if (result.status === 'overlap') {
+        message.warning(t('selectionOverlaps'));
         return;
       }
 
@@ -136,31 +140,27 @@ const DocumentViewer = () => {
         });
       }
 
-      // Prevent duplicate selections (common cause of performance issues)
-      if (
-        lastSelection &&
-        lastSelection.start === selectionNode.start &&
-        lastSelection.end === selectionNode.end
-      ) {
-        return;
-      }
-
-      // Update last selection to prevent duplicates
-      setLastSelection(selectionNode);
-
-      // Use requestAnimationFrame to avoid blocking the UI
-      requestAnimationFrame(() => {
-        dispatch({
-          type: 'addAnnotation',
-          payload: {
-            viewIndex,
-            type: action.data || '',
-            ...selectionNode,
-          },
-        });
+      dispatch({
+        type: 'addAnnotation',
+        payload: {
+          viewIndex,
+          type: action.data || '',
+          start: result.start,
+          end: result.end,
+          text: result.text,
+        },
       });
     },
-    [action.value, action.data, viewIndex, dispatch, lastSelection]
+    [
+      action.value,
+      action.data,
+      text,
+      allAnnotations,
+      highlightAnnotationId,
+      viewIndex,
+      dispatch,
+      t,
+    ]
   );
 
   // Memoize the VirtualizedNER props to prevent unnecessary re-renders

@@ -1,5 +1,4 @@
 import { useForm, useCollectionPermissions } from '@/hooks';
-import { LLMButton } from '@/modules/search/LLMButton';
 import { Searchbar } from '@/modules/search/Searchbar';
 
 import { useRouter } from 'next/router';
@@ -22,6 +21,7 @@ const Homepage = () => {
     text: '',
   });
   const t = useText('home');
+  const tu = useText('ui');
 
   const handleSubmit = ({ text }: { text: string }) => {
     const url = {
@@ -38,14 +38,14 @@ const Homepage = () => {
           <h1 className="text-7xl font-bold leading-tight">{t('title')}</h1>
           <h2 className="text-3xl font-normal leading-snug">
             {t('subtitle.document')}
-            <span className="inline-block underline-yellow">Assistant</span>
-            {' for '}
+            <span className="inline-block underline-yellow">{tu('heroAssistant')}</span>
+            {` ${tu('heroFor')} `}
             <span className="inline-block underline-blue">
               {t('subtitle.validation')}
             </span>
           </h2>
           <h2 className="text-3xl font-normal leading-snug">
-            and{' '}
+            {tu('heroAnd')}{' '}
             <span className="inline-block underline-green">
               {t('subtitle.exploration')}
             </span>
@@ -87,7 +87,6 @@ const Homepage = () => {
           )}
         </div>
       </div>
-      <LLMButton />
       <UploadDocumentsModal />
     </ToolbarLayout>
   );

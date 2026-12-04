@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { Button } from '../Button';
 import { Tag } from '../Tag';
 import EntityCardSkeleton from './EntityCardSkeleton';
+import { useText } from '@/components/TranslationProvider';
 
 export type EntityCardProps = {
   annotation: EntityAnnotation;
@@ -28,6 +29,7 @@ const ContainerImgTitle = styled.div({
 });
 
 const EntityCard = ({ annotation, getTaxonomyNode }: EntityCardProps) => {
+  const tu = useText('ui');
   const { top_candidate } = annotation.features.linking;
 
   const { data, isFetching } = useQuery(
@@ -90,9 +92,7 @@ const EntityCard = ({ annotation, getTaxonomyNode }: EntityCardProps) => {
             maxHeight: '30px',
           }}
           size="sm"
-        >
-          Details
-        </Button>
+        >{tu('details')}</Button>
       </div>
       <Tag node={node} style={{ alignSelf: 'flex-start' }} />
       <span style={{ fontSize: '14px' }}>{data?.extract}</span>

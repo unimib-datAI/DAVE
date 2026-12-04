@@ -16,7 +16,7 @@ const Container = styled.div({
   display: 'flex',
   flexDirection: 'row',
   position: 'fixed',
-  right: 0,
+  right: 'var(--chat-width, 0px)',
   top: 0,
   height: '100%',
   zIndex: 101,
@@ -67,6 +67,7 @@ const ActionButton = styled.div({
 const Backdrop = styled.div({
   position: 'fixed',
   inset: 0,
+  right: 'var(--chat-width, 0px)',
   background: 'rgba(0,0,0,0.1)',
   zIndex: 1000,
   '&.backdrop-enter': {

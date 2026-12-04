@@ -162,6 +162,7 @@ const TextNode = memo(
 
     return (
       <Span
+        data-text-start={start}
         isAddMode={!!isAddMode}
         selectionColor={addSelectionColor}
         onMouseUp={handleMouseUp}

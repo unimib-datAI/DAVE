@@ -41,6 +41,7 @@ function SourceCard({
   focusChunkId?: string;
   focusNonce: number;
 }) {
+  const tu = useText('ui');
   const t = useText('chat');
   const chunks = Array.isArray(doc.chunks) ? doc.chunks : [];
   const holdsFocus = !!focusChunkId && chunks.some((c) => c.id === focusChunkId);
@@ -163,7 +164,7 @@ function SourceCard({
                             {chunk.source === 'graph' && <GraphBadge />}
                           </div>
                         )}
-                        {textOf(chunk) || 'No content available'}
+                        {textOf(chunk) || tu('noContent')}
                       </div>
                     );
                   })}

@@ -18,6 +18,7 @@ export function DeAnonymizeFacetsButton({
   facets,
 }: DeAnonymizeFacetsButtonProps) {
   const t = useText('common');
+  const tu = useText('ui');
   const [deanonymize, setDeanonymize] = useAtom(deanonymizeFacetsAtom);
   const [deanonymizedNames, setDeanonymizedNames] = useAtom(
     deanonymizedFacetNamesAtom
@@ -97,8 +98,8 @@ export function DeAnonymizeFacetsButton({
       } ${isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       title={
         deanonymize
-          ? 'Hide real names (show anonymized)'
-          : 'Show real names (de-anonymize)'
+          ? tu('hideRealNames')
+          : tu('showRealNames')
       }
     >
       {isLoading ? (

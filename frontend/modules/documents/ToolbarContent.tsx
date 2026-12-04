@@ -13,6 +13,7 @@ const Container = styled.div({
 
 const ToolbarContent = () => {
   const t = useText('documents');
+  const tu = useText('ui');
   const { bindings, setVisible } = useModal();
 
   return (
@@ -22,7 +23,7 @@ const ToolbarContent = () => {
           css={{
             minWidth: '400px',
           }}
-          aria-label="Search documents"
+          aria-label={tu('searchDocuments')}
           shadow={false}
           contentLeft={<FaSistrix />}
           placeholder={t('toolbar.searchInput')}

@@ -13,6 +13,7 @@ import Text from '@/components/HtmlText';
 import { Modal, Popconfirm, message, Select } from 'antd';
 import { GetServerSideProps } from 'next';
 import { loadLocale } from '@/translation';
+import { useText } from '@/components/TranslationProvider';
 
 type ServiceRecord = {
   _id: string;
@@ -24,6 +25,7 @@ type ServiceRecord = {
 };
 
 export default function AnnotationConfigurationPage(): JSX.Element {
+  const t = useText('pipelineConfig');
   const { data: session, status } = useSession();
   const token = (session as any)?.accessToken as string | undefined;
 
@@ -170,13 +172,13 @@ export default function AnnotationConfigurationPage(): JSX.Element {
 
   const handleCreateService = async () => {
     if (!token) {
-      message.warning('Sign in required');
+      message.warning(t('signInRequired'));
       return;
     }
     const name = newName.trim();
     const uri = newUri.trim();
     if (!name || !uri) {
-      message.warning('Name and URI are required');
+      message.warning(t('nameUriRequired'));
       return;
     }
     setCreating(true);
@@ -192,9 +194,11 @@ export default function AnnotationConfigurationPage(): JSX.Element {
       setNewName('');
       setNewUri('');
       setNewType('');
-      message.success('Service created');
+      message.success(t('serviceCreated'));
     } catch (err: any) {
-      message.error(`Failed to create service: ${err?.message || String(err)}`);
+      message.error(
+        t('createServiceFailed', { error: err?.message || String(err) })
+      );
     } finally {
       setCreating(false);
     }
@@ -202,7 +206,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
 
   const handleDeleteService = async (serviceId: string) => {
     if (!token) {
-      message.warning('Sign in required');
+      message.warning(t('signInRequired'));
       return;
     }
     try {
@@ -212,9 +216,11 @@ export default function AnnotationConfigurationPage(): JSX.Element {
       setPipelineSteps((prev) =>
         (Array.isArray(prev) ? prev : []).filter((s) => s.id !== serviceId)
       );
-      message.success('Service deleted');
+      message.success(t('serviceDeleted'));
     } catch (err: any) {
-      message.error(`Failed to delete service: ${err?.message || String(err)}`);
+      message.error(
+        t('deleteServiceFailed', { error: err?.message || String(err) })
+      );
     }
   };
 
@@ -234,7 +240,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
     if (addStepMode === 'pick') {
       const svc = findServiceById(addStepServiceId);
       if (!svc) {
-        message.warning('Please select a service');
+        message.warning(t('selectServiceWarning'));
         return;
       }
       newStep = {
@@ -247,7 +253,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
       const uri = addStepCustomUri.trim();
       const name = addStepCustomName.trim();
       if (!uri) {
-        message.warning('URI is required');
+        message.warning(t('uriRequired'));
         return;
       }
       newStep = {
@@ -297,17 +303,17 @@ export default function AnnotationConfigurationPage(): JSX.Element {
     } else {
       setPipelineSteps([]);
     }
-    message.success(`Loaded: ${config.name}`);
+    message.success(t('loaded', { name: config.name }));
   };
 
   const handleSaveConfiguration = async () => {
     if (!token) {
-      message.warning('Sign in required');
+      message.warning(t('signInRequired'));
       return;
     }
     const name = configName.trim();
     if (!name) {
-      message.warning('Configuration name is required');
+      message.warning(t('configNameRequired'));
       return;
     }
     try {
@@ -318,7 +324,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
           steps: steps,
           token,
         });
-        message.success('Configuration updated');
+        message.success(t('configUpdated'));
       } else {
         const created = await createConfigurationMutation.mutateAsync({
           name,
@@ -327,23 +333,23 @@ export default function AnnotationConfigurationPage(): JSX.Element {
           token,
         });
         setCurrentConfigId((created as any)._id);
-        message.success('Configuration saved');
+        message.success(t('configSaved'));
       }
       await refetchConfigurations();
       setShowSaveModal(false);
     } catch (err: any) {
-      message.error(`Failed to save: ${err?.message || String(err)}`);
+      message.error(t('saveFailed', { error: err?.message || String(err) }));
     }
   };
 
   const handleCreateNewConfiguration = async () => {
     if (!token) {
-      message.warning('Sign in required');
+      message.warning(t('signInRequired'));
       return;
     }
     const name = configName.trim();
     if (!name) {
-      message.warning('Configuration name is required');
+      message.warning(t('configNameRequired'));
       return;
     }
     try {
@@ -355,33 +361,35 @@ export default function AnnotationConfigurationPage(): JSX.Element {
       });
       setCurrentConfigId((created as any)._id);
       setConfigName((created as any).name);
-      message.success('Configuration created');
+      message.success(t('configCreated'));
       await refetchConfigurations();
       setShowSaveModal(false);
       setSetAsActive(false);
     } catch (err: any) {
-      message.error(`Failed to create: ${err?.message || String(err)}`);
+      message.error(t('createFailed', { error: err?.message || String(err) }));
     }
   };
 
   const handleActivateConfiguration = async (configId: string) => {
     if (!token) {
-      message.warning('Sign in required');
+      message.warning(t('signInRequired'));
       return;
     }
     try {
       await activateConfigurationMutation.mutateAsync({ id: configId, token });
       await refetchConfigurations();
       handleLoadConfiguration(configId);
-      message.success('Configuration activated');
+      message.success(t('configActivated'));
     } catch (err: any) {
-      message.error(`Failed to activate: ${err?.message || String(err)}`);
+      message.error(
+        t('activateFailed', { error: err?.message || String(err) })
+      );
     }
   };
 
   const handleDeleteConfiguration = async (configId: string) => {
     if (!token) {
-      message.warning('Sign in required');
+      message.warning(t('signInRequired'));
       return;
     }
     try {
@@ -391,9 +399,9 @@ export default function AnnotationConfigurationPage(): JSX.Element {
         setCurrentConfigId(null);
         setConfigName('');
       }
-      message.success('Configuration deleted');
+      message.success(t('configDeleted'));
     } catch (err: any) {
-      message.error(`Failed to delete: ${err?.message || String(err)}`);
+      message.error(t('deleteFailed', { error: err?.message || String(err) }));
     }
   };
 
@@ -402,7 +410,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
     setConfigName('');
     setSetAsActive(false);
     setPipelineSteps([]);
-    message.info('Started new empty configuration');
+    message.info(t('newStarted'));
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -420,7 +428,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               marginBottom: 12,
             }}
           >
-            <Text h3>Annotation Pipeline Configuration</Text>
+            <Text h3>{t('title')}</Text>
             <div style={{ display: 'flex', gap: 8 }}>
               <Button
                 auto
@@ -428,7 +436,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                 onClick={handleNewConfiguration}
                 isDisabled={!canEditPipeline}
               >
-                New
+                {t('new')}
               </Button>
               <Button
                 auto
@@ -437,7 +445,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                 onClick={() => setShowSaveModal(true)}
                 isDisabled={!canEditPipeline}
               >
-                {currentConfigId ? 'Update' : 'Save as…'}
+                {currentConfigId ? t('update') : t('saveAs')}
               </Button>
             </div>
           </div>
@@ -448,16 +456,16 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               small
               css={{ color: '$accents7', display: 'block', marginBottom: 6 }}
             >
-              Load saved configuration:
+              {t('loadSaved')}
             </Text>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <Select
-                placeholder="Select a configuration…"
+                placeholder={t('selectConfiguration')}
                 style={{ flex: 1, minWidth: 280 }}
                 value={currentConfigId ?? undefined}
                 onChange={(value) => handleLoadConfiguration(value)}
                 options={(configurations as any[]).map((c: any) => ({
-                  label: c.name + (c.isActive ? ' ✓ active' : ''),
+                  label: c.name + (c.isActive ? t('activeSuffix') : ''),
                   value: c._id,
                 }))}
               />
@@ -475,13 +483,13 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                     }
                     onClick={() => handleActivateConfiguration(currentConfigId)}
                   >
-                    Set active
+                    {t('setActive')}
                   </Button>
                   <Popconfirm
-                    title="Delete this configuration?"
+                    title={t('confirmDeleteConfig')}
                     onConfirm={() => handleDeleteConfiguration(currentConfigId)}
-                    okText="Yes"
-                    cancelText="No"
+                    okText={t('yes')}
+                    cancelText={t('no')}
                     disabled={!canEditPipeline}
                   >
                     <Button
@@ -490,7 +498,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       color="error"
                       isDisabled={!canEditPipeline}
                     >
-                      Delete
+                      {t('delete')}
                     </Button>
                   </Popconfirm>
                 </>
@@ -505,27 +513,24 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                   color="success"
                   css={{ marginTop: 6, fontWeight: 'bold' }}
                 >
-                  This configuration is currently active
+                  {t('currentlyActive')}
                 </Text>
               )}
           </div>
 
           <Text small css={{ color: '$accents7' }}>
-            Define an ordered list of pipeline steps. Each step receives the
-            output of the previous one and the result is saved as an annotated
-            document.
+            {t('description')}
           </Text>
         </header>
 
         {/* ── Available services ──────────────────────────────────────────── */}
         <Card variant="bordered" style={{ marginBottom: 15, padding: 15 }}>
-          <Text b>Service Registry</Text>
+          <Text b>{t('registry')}</Text>
           <Text
             small
             css={{ color: '$accents7', display: 'block', margin: '4px 0 12px' }}
           >
-            Register services here so you can easily pick them when composing
-            pipeline steps.
+            {t('registryHelp')}
           </Text>
 
           <div
@@ -540,8 +545,8 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             <Input
               clearable
               fullWidth
-              label="Service name"
-              placeholder="e.g. SpaCy NER"
+              label={t('serviceName')}
+              placeholder={t('serviceNamePlaceholder')}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
             />
@@ -556,8 +561,8 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             <Input
               clearable
               fullWidth
-              label="Type (optional)"
-              placeholder="e.g. NER"
+              label={t('typeOptional')}
+              placeholder={t('typePlaceholder')}
               value={newType}
               onChange={(e) => setNewType(e.target.value)}
             />
@@ -567,16 +572,16 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             isDisabled={creating || !canEditPipeline}
             size="sm"
           >
-            {creating ? 'Adding…' : 'Add service'}
+            {creating ? t('adding') : t('addService')}
           </Button>
 
           <Spacer y={0.5} />
 
           {isServicesLoading ? (
-            <Text small>Loading services…</Text>
+            <Text small>{t('loadingServices')}</Text>
           ) : (availableServices as ServiceRecord[]).length === 0 ? (
             <Text small css={{ color: '$accents6' }}>
-              No services registered yet.
+              {t('noServices')}
             </Text>
           ) : (
             <div
@@ -646,18 +651,16 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                           serviceType: svc.serviceType,
                         },
                       ]);
-                      message.success(
-                        `Added "${svc.name}" as a new pipeline step`
-                      );
+                      message.success(t('stepAdded', { name: svc.name }));
                     }}
                   >
-                    + Add to pipeline
+                    {t('addToPipeline')}
                   </Button>
                   <Popconfirm
-                    title={`Delete service "${svc.name}"?`}
+                    title={t('confirmDeleteService', { name: svc.name })}
                     onConfirm={() => handleDeleteService(svc._id)}
-                    okText="Yes"
-                    cancelText="No"
+                    okText={t('yes')}
+                    cancelText={t('no')}
                     disabled={!canEditPipeline}
                   >
                     <Button
@@ -667,7 +670,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       color="error"
                       isDisabled={!canEditPipeline}
                     >
-                      Delete
+                      {t('delete')}
                     </Button>
                   </Popconfirm>
                 </div>
@@ -687,10 +690,9 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             }}
           >
             <div>
-              <Text b>Pipeline Steps</Text>
+              <Text b>{t('steps')}</Text>
               <Text small css={{ color: '$accents7', display: 'block' }}>
-                Steps are executed in order. The document is passed from one
-                step to the next.
+                {t('stepsHelp')}
               </Text>
             </div>
             <Button
@@ -700,7 +702,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               onPress={handleAddStep}
               isDisabled={!canEditPipeline}
             >
-              + Add step
+              {t('addStepButton')}
             </Button>
           </div>
 
@@ -713,10 +715,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                 borderRadius: 8,
               }}
             >
-              <Text css={{ color: '$accents6' }}>
-                No steps configured. Add steps from the service registry or
-                click "Add step".
-              </Text>
+              <Text css={{ color: '$accents6' }}>{t('noSteps')}</Text>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -796,7 +795,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       size="xs"
                       isDisabled={!canEditPipeline || index === 0}
                       onPress={() => handleMoveStep(index, 'up')}
-                      title="Move up"
+                      title={t('moveUp')}
                     >
                       ↑
                     </Button>
@@ -808,7 +807,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                         !canEditPipeline || index === steps.length - 1
                       }
                       onPress={() => handleMoveStep(index, 'down')}
-                      title="Move down"
+                      title={t('moveDown')}
                     >
                       ↓
                     </Button>
@@ -819,7 +818,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       color="error"
                       isDisabled={!canEditPipeline}
                       onPress={() => handleRemoveStep(index)}
-                      title="Remove step"
+                      title={t('removeStep')}
                     >
                       ✕
                     </Button>
@@ -832,7 +831,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
 
         {/* ── JSON Preview ────────────────────────────────────────────────── */}
         <Card variant="bordered" style={{ padding: 10 }}>
-          <Text b>Preview</Text>
+          <Text b>{t('preview')}</Text>
           <Spacer y={0.3} />
           <div style={{ background: '#dedede', padding: 12, borderRadius: 6 }}>
             <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 12 }}>
@@ -843,11 +842,11 @@ export default function AnnotationConfigurationPage(): JSX.Element {
 
         {/* ── Add step modal ──────────────────────────────────────────────── */}
         <Modal
-          title="Add pipeline step"
+          title={t('addStepTitle')}
           open={showAddStepModal}
           onOk={confirmAddStep}
           onCancel={() => setShowAddStepModal(false)}
-          okText="Add"
+          okText={t('add')}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -857,7 +856,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                 color={addStepMode === 'pick' ? 'primary' : 'default'}
                 onPress={() => setAddStepMode('pick')}
               >
-                Pick from registry
+                {t('pickFromRegistry')}
               </Button>
               <Button
                 auto
@@ -865,17 +864,17 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                 color={addStepMode === 'custom' ? 'primary' : 'default'}
                 onPress={() => setAddStepMode('custom')}
               >
-                Enter URI directly
+                {t('enterUri')}
               </Button>
             </div>
 
             {addStepMode === 'pick' ? (
               <>
                 <Text small css={{ color: '$accents7' }}>
-                  Select a registered service to add as a pipeline step:
+                  {t('selectRegistered')}
                 </Text>
                 <Select
-                  placeholder="Select service…"
+                  placeholder={t('selectService')}
                   style={{ width: '100%' }}
                   value={addStepServiceId}
                   onChange={(v) => setAddStepServiceId(v)}
@@ -890,13 +889,13 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             ) : (
               <>
                 <Text small css={{ color: '$accents7' }}>
-                  Enter the details for a custom step:
+                  {t('customDetails')}
                 </Text>
                 <div
                   style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
                 >
                   <input
-                    placeholder="Step name (e.g. Custom NER)"
+                    placeholder={t('stepNamePlaceholder')}
                     value={addStepCustomName}
                     onChange={(e) => setAddStepCustomName(e.target.value)}
                     style={{
@@ -908,7 +907,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                     }}
                   />
                   <input
-                    placeholder="URI (e.g. http://myner:8080/annotate)"
+                    placeholder={t('stepUriPlaceholder')}
                     value={addStepCustomUri}
                     onChange={(e) => setAddStepCustomUri(e.target.value)}
                     style={{
@@ -920,7 +919,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                     }}
                   />
                   <input
-                    placeholder="Type label (optional, e.g. NER)"
+                    placeholder={t('stepTypePlaceholder')}
                     value={addStepCustomType}
                     onChange={(e) => setAddStepCustomType(e.target.value)}
                     style={{
@@ -939,9 +938,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
 
         {/* ── Save configuration modal ────────────────────────────────────── */}
         <Modal
-          title={
-            currentConfigId ? 'Update configuration' : 'Save configuration'
-          }
+          title={currentConfigId ? t('updateConfig') : t('saveConfig')}
           open={showSaveModal}
           onOk={
             currentConfigId
@@ -949,24 +946,22 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               : handleCreateNewConfiguration
           }
           onCancel={() => setShowSaveModal(false)}
-          okText={currentConfigId ? 'Update' : 'Create'}
+          okText={currentConfigId ? t('update') : t('create')}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Text>Configuration name</Text>
+            <Text>{t('configName')}</Text>
             <Input
               value={configName}
               onChange={(e) => setConfigName(e.target.value)}
-              placeholder="e.g. Full NER+NEL pipeline"
+              placeholder={t('configNamePlaceholder')}
             />
             {currentConfigId && (
               <Text small color="warning">
-                This will update the existing configuration "
-                {
-                  (configurations as any[]).find(
+                {t('updateNote', {
+                  name: (configurations as any[]).find(
                     (c: any) => c._id === currentConfigId
-                  )?.name
-                }
-                ".
+                  )?.name,
+                })}
               </Text>
             )}
             {!currentConfigId && (
@@ -983,13 +978,11 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                     htmlFor="setAsActive"
                     style={{ cursor: 'pointer', marginBottom: 0 }}
                   >
-                    <Text small>Set as active configuration</Text>
+                    <Text small>{t('setAsActive')}</Text>
                   </label>
                 </div>
                 <Text small color="primary">
-                  {setAsActive
-                    ? 'This configuration will be used for all new annotation uploads.'
-                    : 'Save without activating – you can activate it later from the selector above.'}
+                  {setAsActive ? t('willBeUsed') : t('saveInactive')}
                 </Text>
               </>
             )}

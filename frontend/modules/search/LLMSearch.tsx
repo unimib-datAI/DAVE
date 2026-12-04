@@ -2,8 +2,6 @@ import { Tooltip, Switch, Button } from '@heroui/react';
 import { MessageSquareDashed, Code, X, Lock } from 'lucide-react';
 import React, { forwardRef, useState } from 'react';
 import { ChatPanel } from './ChatPanel';
-import { motion } from 'framer-motion';
-import { cn } from '@/lib/utils';
 import { Popover, Button as AntButton } from 'antd';
 import { ChatProvider } from '@/modules/chat/ChatProvider';
 import { useSession } from 'next-auth/react';
@@ -32,62 +30,54 @@ const LLMSearch = forwardRef<HTMLDivElement, LLMSearchProps>(
     const canUseChat = useCanUseChat();
     const canDevMode = useCanDevModeChat();
     const t = useText('chat');
+  const tu = useText('ui');
 
     const handleModeChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
       setDevMode(ev.target.checked);
     };
 
     return (
-      <motion.div
-        layout
-        ref={ref}
-        className={cn(
-          'flex flex-col h-[90%] w-[90%] bg-white shadow-2xl rounded-md border-[1px] border-solid border-slate-200',
-          {
-            'h-full w-full': devMode,
-          }
-        )}
-      >
+      <div ref={ref} className="flex flex-col h-full w-full min-w-0 bg-white">
         <div
-          className="flex flex-row items-center p-4 slate"
+          className="flex flex-row flex-wrap items-center gap-2 px-4 py-2 slate"
           style={{ borderBottom: '1px solid rgb(226, 232, 240)' }}
         >
           <div className="flex flex-row items-center gap-1">
-            <span className="text-3xl">Dave</span>
+            <span className="text-2xl">Dave</span>
             <MessageSquareDashed />
             <span className="rounded-md uppercase text-xs bg-blue-100 px-1 font-semibold">
-              experimental
+              {tu('experimental')}
             </span>
           </div>
-          <div className="flex flex-row items-center ml-auto gap-3">
+          <div className="flex flex-row flex-wrap justify-end items-center ml-auto gap-2">
             {devMode && (
               <span className="rounded-md text-xs bg-green-100 px-1 font-semibold">
-                You are currently in development mode
+                {tu('devModeNotice')}
               </span>
             )}
             <Popover
               content={
                 <div>
                   <p>
-                    The model used for generation is:{' '}
+                    {tu('modelUsed')}{' '}
                     <strong>
                       {llmInfo.data?.model ||
                         process.env.NEXT_PUBLIC_LLM_NAME ||
-                        'unknown'}
+                        tu('unknown')}
                     </strong>
                   </p>
                 </div>
               }
             >
-              <AntButton type="primary">Info</AntButton>
+              <AntButton type="primary">{tu('info')}</AntButton>
             </Popover>
             <GlobalAnonymizationToggle />
-            <Tooltip content="Dev mode" placement="bottom">
+            <Tooltip content={tu('devMode')} placement="bottom">
               <Switch
                 onChange={handleModeChange}
                 thumbIcon={<Code size={12} />}
                 color="success"
-                size="lg"
+                size="sm"
               />
             </Tooltip>
             <Button
@@ -95,7 +85,7 @@ const LLMSearch = forwardRef<HTMLDivElement, LLMSearchProps>(
               endContent={<X size={16} />}
               onClick={onClose}
             >
-              Close
+              {tu('close')}
             </Button>
           </div>
         </div>
@@ -116,7 +106,7 @@ const LLMSearch = forwardRef<HTMLDivElement, LLMSearchProps>(
             </div>
           </div>
         )}
-      </motion.div>
+      </div>
     );
   }
 );

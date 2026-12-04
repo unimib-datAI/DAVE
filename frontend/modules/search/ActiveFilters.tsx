@@ -6,7 +6,6 @@ import {
   deanonymizeFacetsAtom,
   deanonymizedFacetNamesAtom,
 } from '@/utils/atoms';
-import { useText } from '@/components/TranslationProvider';
 
 const getActiveFilters = (
   facets: ActiveFiltersListProps['facets'],
@@ -82,7 +81,6 @@ type ActiveFiltersListProps = {
 
 const ActiveFiltersList = ({ facets }: ActiveFiltersListProps) => {
   const router = useRouter();
-  const t = useText('search');
   const [deanonymize] = useAtom(deanonymizeFacetsAtom);
   const [deanonymizedNames] = useAtom(deanonymizedFacetNamesAtom);
   const activeFilters =
@@ -114,18 +112,6 @@ const ActiveFiltersList = ({ facets }: ActiveFiltersListProps) => {
     router.push(url, undefined, { shallow: true });
   };
 
-  const removeAllFilters = () => {
-    const { text } = router.query;
-
-    const url = {
-      pathname: router.pathname,
-      query: {
-        text,
-      },
-    };
-
-    router.push(url, undefined, { shallow: true });
-  };
   return (
     <div className="flex flex-row items-center flex-wrap gap-2">
       {activeFilters.map((filter, index) => {
@@ -148,14 +134,6 @@ const ActiveFiltersList = ({ facets }: ActiveFiltersListProps) => {
           </button>
         );
       })}
-      {activeFilters.length > 0 ? (
-        <button
-          onClick={removeAllFilters}
-          className="text-xs border-none bg-transparent flex justify-start m-0 p-0 font-semibold underline cursor-pointer"
-        >
-          {t('clearAllFilters')}
-        </button>
-      ) : null}
     </div>
   );
 };

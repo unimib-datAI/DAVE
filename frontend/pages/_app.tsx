@@ -31,6 +31,7 @@ import TaxonomyProvider from '@/modules/taxonomy/TaxonomyProvider';
 import { UploadProgressIndicator } from '@/components/UploadProgressIndicator';
 import { UploadNotificationCenter } from '@/components/UploadNotificationCenter';
 import { UploadJobsWatcher } from '@/components/UploadJobsWatcher';
+import { ChatDock } from '@/modules/search/ChatDock';
 import { getBrowserId } from '@/utils/browserId';
 import { isAuthEnabled, getSignInUrl } from '@/utils/auth';
 import '@/styles/globals.css';
@@ -46,6 +47,8 @@ type AppPropsWithLayout = AppProps & {
 const Layout = styled.div`
   min-height: 100vh;
   background: #ffffff;
+  /* room for the chat panel (modules/search/ChatDock.tsx) */
+  padding-right: var(--chat-width, 0px);
 `;
 
 const getTRPCUrl = () => {
@@ -349,6 +352,7 @@ function MyApp({
               <Layout>
                 <NextNProgress color="rgb(75 85 99)" showOnShallow={false} />
                 {getLayout(<Component {...pageProps} />)}
+                <ChatDock />
                 <UploadJobsWatcher />
                 <UploadProgressIndicator />
                 <UploadNotificationCenter />

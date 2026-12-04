@@ -100,6 +100,8 @@ type FacetsProps = {
   setSelectedFilters: (filters: string[], names?: Record<string, string>) => void;
   // list of currently loaded backend hit ids (mongo_id/_id/id) to avoid re-fetching
   loadedDocIds?: string[];
+  // set only while a filter is active
+  onClearAll?: () => void;
 };
 
 const facetsAnnotationsOrder = [
@@ -263,6 +265,7 @@ const Facets = ({
   selectedFilters,
   setSelectedFilters,
   loadedDocIds,
+  onClearAll,
 }: FacetsProps) => {
   const t = useText('search');
   const { register, value } = useForm({
@@ -388,7 +391,19 @@ const Facets = ({
       <div className="overflow-y-auto h-full overscroll-contain">
         <div className="flex flex-col pr-6 py-6 gap-8">
           <div className="flex flex-col gap-3">
-            <div className="text-lg font-semibold">{t('filter')}</div>
+            <div className="flex flex-row items-center justify-between gap-2">
+              <div className="text-lg font-semibold">{t('filter')}</div>
+              {onClearAll && (
+                <button
+                  id="facets-clear-all"
+                  type="button"
+                  onClick={onClearAll}
+                  className="text-xs border-none bg-transparent m-0 p-0 font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
+                >
+                  {t('clearAllFilters')}
+                </button>
+              )}
+            </div>
             {/* <DeAnonymizeFacetsButton
               facets={{
                 annotations: allFacets

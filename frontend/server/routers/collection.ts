@@ -505,6 +505,34 @@ export const collections = createRouter()
     },
   })
 
+  // A new entity type and its color. Unlike `update`, open to whoever can
+  // annotate the collection's documents, as they can add types
+  .mutation('addType', {
+    input: z.object({
+      id: z.string(),
+      type: z.string().min(1),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+      token: z.string().optional(),
+    }),
+    async resolve({ input }) {
+      const { id, type, color, token } = input;
+      try {
+        const user = await getRequestUser(token);
+        await requirePermission(user, 'document', 'update');
+        if (
+          process.env.USE_AUTH !== 'false' &&
+          !(await CollectionController.hasAccess(id, user.sub))
+        ) {
+          throw new Error('User has no access to the collection');
+        }
+        await CollectionController.addType(id, type, color);
+        return { success: true };
+      } catch (error: any) {
+        throw toCollectionTRPCError(error, 'Failed to save the type');
+      }
+    },
+  })
+
   // Delete a collection
   .mutation('delete', {
     input: z.object({

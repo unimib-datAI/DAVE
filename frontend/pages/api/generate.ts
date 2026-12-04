@@ -145,7 +145,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
 
     if (mode === 'llac') {
       console.log('[API] Forwarding the question to LLAC');
-      await executeLlac(chatMessages, { signal: abort.signal }, streamToClient);
+      await executeLlac(
+        chatMessages,
+        { signal: abort.signal, llm: { baseURL, apiKey, model: modelToUse } },
+        streamToClient
+      );
       res.end();
     } else if (mode === 'auto') {
       console.log('[API] Using auto mode (router)');

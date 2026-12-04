@@ -3,6 +3,8 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { createRouter } from "../context";
 import { Candidate, Document } from "./document";
+import { getRequestUser } from "@/lib/documentsBackend/keycloakAuth";
+import { LINK_SOURCES, parseSearchReply, searchUrl } from "@/lib/linkSearch";
 
 export type GetDataProps = {
   title: string;
@@ -10,6 +12,28 @@ export type GetDataProps = {
 }
 
 export const wikipedia = createRouter()
+  // Link targets for the "Add candidate" form (lib/linkSearch.ts). Goes through
+  // the server, so the browser never talks to Wikimedia itself.
+  .query('searchLinks', {
+    input: z.object({
+      token: z.string().optional(),
+      query: z.string().trim().min(2).max(200),
+      source: z.enum(LINK_SOURCES),
+      lang: z.enum(['en', 'it']),
+    }),
+    resolve: async ({ input }) => {
+      try {
+        await getRequestUser(input.token);
+      } catch (error: any) {
+        throw new TRPCError({ code: 'UNAUTHORIZED', message: error?.message ?? 'Unauthorized' });
+      }
+      const reply = await fetchJson<void, any>(
+        searchUrl(input.source, input.query, input.lang),
+        { headers: { 'User-Agent': 'DAVE link search' }, timeout: 8000 }
+      );
+      return parseSearchReply(input.source, reply);
+    },
+  })
   .query('getData', {
     input: z
       .object({

@@ -1,15 +1,7 @@
 import { PropsWithChildren } from 'react';
-import { useHydrateAtoms } from 'jotai/utils';
-import { chatStateAtom } from './ChatContext';
-import { initialState } from './state';
 
-const HydrateAtoms = ({ children }: PropsWithChildren<{}>) => {
-  useHydrateAtoms([[chatStateAtom, initialState]]);
-  return <>{children}</>;
-};
-
-const ChatProvider = ({ children }: PropsWithChildren<{}>) => {
-  return <HydrateAtoms>{children}</HydrateAtoms>;
-};
+// The chat state lives in a global atom (ChatContext.ts), restored and saved by
+// modules/search/ChatDock.tsx. Nothing is reset when the chat mounts.
+const ChatProvider = ({ children }: PropsWithChildren<{}>) => <>{children}</>;
 
 export default ChatProvider;

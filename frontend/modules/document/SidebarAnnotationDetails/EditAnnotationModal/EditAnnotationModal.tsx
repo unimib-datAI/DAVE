@@ -18,7 +18,7 @@ const EditAnnotationModal = ({
   onOpenChange,
 }: EditModalProps) => {
   const t = useText('document');
-  const [annotation, setAnnotation] = useDraftState(selectCurrentEntity);
+  const [annotation] = useDraftState(selectCurrentEntity);
 
   if (!annotation) return null;
 
@@ -43,7 +43,6 @@ const EditAnnotationModal = ({
             </ModalHeader>
             <EditAnnotationForm
               annotation={annotation}
-              setAnnotation={setAnnotation}
               setVisible={setVisible}
             />
           </>

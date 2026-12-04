@@ -17,6 +17,7 @@ import {
   addAnnotation,
   getAnnotationTypes,
   getEntityIndex,
+  addTypes,
   applyTypeColors,
   getTypeFilter,
   isSameAction,
@@ -300,8 +301,12 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
           features: {
             ...ann.features,
             types: types.slice(1),
-            ...topCandidate,
-            is_nil: false,
+            // a new link, or its removal (empty url)
+            ...(topCandidate && {
+              url: topCandidate.url,
+              title: topCandidate.title,
+              is_nil: !topCandidate.url,
+            }),
             ...(additional_candidates !== undefined && {
               additional_candidates,
             }),
@@ -318,7 +323,11 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
     });
     state.data.annotation_sets[activeAnnotationSet].annotations =
       newAnnotations;
-    state.ui.views[viewIndex].typeFilter = getTypeFilter(newAnnotations);
+    // Show the type just given, leaving the other filters as the user set them
+    const { typeFilter } = state.ui.views[viewIndex];
+    if (!typeFilter.includes(types[0])) {
+      typeFilter.push(types[0]);
+    }
   },
   deleteAnnotation: (state, payload) => {
     const { views } = state.ui;
@@ -337,7 +346,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
       ];
       state.data.annotation_sets[activeAnnotationSet].annotations =
         newAnnotations;
-      state.ui.views[viewIndex].typeFilter = getTypeFilter(newAnnotations);
 
       if (
         state.data.features.clusters &&
@@ -434,7 +442,10 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
     };
   },
   setTypeColors: (state, payload) => {
-    state.taxonomy = applyTypeColors(state.taxonomy, payload.typeColors);
+    state.taxonomy = applyTypeColors(
+      addTypes(state.taxonomy, payload.addedTypes),
+      payload.typeColors
+    );
   },
   addView: (state) => {
     state.ui.views = [...state.ui.views, state.ui.views[0]];

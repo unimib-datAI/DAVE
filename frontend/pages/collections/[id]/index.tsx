@@ -156,6 +156,7 @@ const SortableTypeItem = ({
 
 const Collection: NextPage = () => {
   const t = useText('collections');
+  const tu = useText('ui');
   const router = useRouter();
   const { data: session, status } = useSession();
   const id = router.query.id as string | undefined;
@@ -329,7 +330,7 @@ const Collection: NextPage = () => {
         </Header>
 
         <TableWrapper>
-          <table aria-label="Collection documents">
+          <table aria-label={tu('collectionDocuments')}>
             <thead>
               <tr>
                 <th style={{ textAlign: 'left', padding: '8px' }}>
@@ -372,8 +373,8 @@ const Collection: NextPage = () => {
                     </td>
                     <td style={{ padding: '8px', verticalAlign: 'top' }}>
                       <Popconfirm
-                        okText="Confirm"
-                        cancelText="Cancel"
+                        okText={tu('confirm')}
+                        cancelText={tu('cancel')}
                         title={t('deleteDocument')}
                         description={t('deleteConfirmation')}
                         onConfirm={() => handleDeleteDocument(docInfo.id)}

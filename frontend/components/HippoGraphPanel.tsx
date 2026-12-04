@@ -68,6 +68,7 @@ type Props = { collectionId?: string; token?: string; canBuild: boolean };
 
 export function HippoGraphPanel({ collectionId, token, canBuild }: Props) {
   const t = useText('collections');
+  const tu = useText('ui');
   const router = useRouter();
   const id = collectionId ?? '';
 
@@ -167,7 +168,7 @@ export function HippoGraphPanel({ collectionId, token, canBuild }: Props) {
           style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}
         >
           <Progress
-            aria-label="graph build progress"
+            aria-label={tu('graphProgress')}
             color="secondary"
             size="md"
             showValueLabel

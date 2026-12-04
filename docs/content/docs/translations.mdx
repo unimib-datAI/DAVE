@@ -1,0 +1,36 @@
+---
+title: Interface translations
+description: Where the UI strings live and how to add one.
+---
+
+The interface is available in English and Italian.
+
+## Files
+
+- `frontend/translation/eng.ts`: English, also the fallback for any missing or empty key.
+- `frontend/translation/ita.ts`: Italian.
+- `frontend/translation/type/index.ts`: the `Translation` type. A key must be added to all three files.
+
+## Using a string
+
+```tsx
+const t = useText('knowledgeServices');
+t('confirmRemove', { name });
+```
+
+`{name}` placeholders are filled from the second argument. An empty string counts as missing and falls back to English. Do not write visible text, `placeholder`, `title` or `aria-label` values directly in components.
+
+## Namespaces for specific areas
+
+| Namespace | Used by |
+| --- | --- |
+| `pipelineConfig` | Annotation pipeline configuration page |
+| `settingsLLM` | LLM settings page |
+| `knowledgeServices` | Knowledge services page and its card in Settings |
+| `ui` | Shared controls, uploads, search and document views |
+| `agents` | Display names of the chat agent steps, keyed by agent name. An agent without a key shows its raw name |
+
+## Not translated
+
+- Screens under `frontend/pages/old/` and the modules they use (`review`, `taxonomy`, `infer`).
+- Text produced by the server, such as error messages and agent step descriptions.

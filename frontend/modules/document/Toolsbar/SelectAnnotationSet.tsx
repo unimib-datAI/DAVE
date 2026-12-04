@@ -62,6 +62,7 @@ type DeleteModalProps = {
 
 const SelectAnnotationSet = () => {
   const t = useText('document');
+  const tu = useText('ui');
   const viewIndex = useViewIndex();
   const docId = useSelector(selectDocumentId);
   const activeAnnotationSet = useSelector((state) => selectDocumentActiveAnnotationSet(state, viewIndex));
@@ -141,14 +142,14 @@ const SelectAnnotationSet = () => {
         onChange={handleChange}
         value={activeAnnotationSet}
         nonOptionNode={
-          <Option key="new-ann-set" value="new-ann-set" label="new-ann-set" onClick={openNewDialog}>
+          <Option key="new-ann-set" value="new-ann-set" label={tu('newAnnotationSet')} onClick={openNewDialog}>
             <FiPlus />
             {t('subToolbar.annotationSet.new')}
           </Option>
         }
         inputProps={{
           labelLeft: t('subToolbar.annotationSet.label'),
-          'aria-label': 'select annotation set'
+          'aria-label': tu('selectAnnotationSet')
         }}>
         {renderItems()}
       </BaseSelect>

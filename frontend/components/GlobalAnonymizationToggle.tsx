@@ -6,8 +6,10 @@ import {
 import { Eye, EyeOff } from 'lucide-react';
 import { Spinner } from '@heroui/react';
 import { useAnonymizationPermissions } from '@/hooks/use-permissions';
+import { useText } from '@/components/TranslationProvider';
 
 export function GlobalAnonymizationToggle() {
+  const tu = useText('ui');
   const [isAnonymized, setIsAnonymized] = useAtom(globalAnonymizationAtom);
   const [isLoading] = useAtom(isLoadingAnonymizationAtom);
 
@@ -33,12 +35,12 @@ export function GlobalAnonymizationToggle() {
       } ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       title={
         isLoading
-          ? 'Processing anonymization...'
+          ? tu('anonymizationProcessing')
           : !canToggle
-          ? 'You do not have permission to toggle anonymization'
+          ? tu('anonymizationNoPermission')
           : !isAnonymized
-          ? 'Hide real names (show anonymized)'
-          : 'Show real names (de-anonymize)'
+          ? tu('hideRealNames')
+          : tu('showRealNames')
       }
     >
       {isLoading ? (

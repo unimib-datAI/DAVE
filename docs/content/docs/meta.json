@@ -11,6 +11,7 @@
     "hipporag",
     "knowledge-services",
     "session-refresh",
-    "uploads"
+    "uploads",
+    "translations"
   ]
 }

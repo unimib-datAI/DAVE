@@ -3,6 +3,7 @@ import View from './View';
 import { ViewContext } from './ViewContext';
 import LoadingOverlay from '@/modules/review/LoadingOverlay';
 import { Button } from '@/components';
+import { useText } from '@/components/TranslationProvider';
 
 type ViewProviderProps = {
   viewIndex: number;
@@ -20,6 +21,7 @@ export const useViewIndex = () => {
 };
 
 const ViewProvider = ({ viewIndex, isLoading }: ViewProviderProps) => {
+  const tu = useText('ui');
   const value = useMemo(() => ({ viewIndex }), [viewIndex]);
 
   return (
@@ -31,7 +33,7 @@ const ViewProvider = ({ viewIndex, isLoading }: ViewProviderProps) => {
           className="bg-slate-900 mx-auto"
           style={{ marginBottom: 20 }}
         >
-          Loading
+          {tu('loading')}
         </Button>
       )}
     </ViewContext.Provider>

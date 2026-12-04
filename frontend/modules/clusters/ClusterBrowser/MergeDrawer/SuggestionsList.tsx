@@ -32,6 +32,7 @@ export default function SuggestionsList({
   onMergePress,
 }: SuggestionsListProps) {
   const t = useText('clusters');
+  const tu = useText('ui');
 
   // Used for slicing the actual suggestions list
   const [visibleSuggestionsCount, setVisibleSuggestionsCount] =
@@ -98,7 +99,10 @@ export default function SuggestionsList({
       {suggestions.length > PAGE_SIZE && (
         <Count>
           {/* ({t('merge.suggestions.foundSuggestions', { total: suggestions.length })}) */}
-          Showing {visibleSuggestions.length} of {suggestions.length}
+          {tu('showing', {
+            shown: visibleSuggestions.length,
+            total: suggestions.length,
+          })}
         </Count>
       )}
 

@@ -30,3 +30,9 @@ The entity types to anonymize are the ones the user picks in the upload dialog (
 - `addAnnotationsToDocumentEs` (`lib/elasticAdmin.ts`) masks a mention's `display_name` only when its caller sets `anonymize: true` on it.
 
 Documents uploaded before `features.anonymizeTypes` existed are still handled through `originalKey`.
+
+## Facet filters on the search page
+
+While any facet filter is active, **Clear all filters** appears at the top of the filter panel (`modules/search/Facets.tsx`) and after the filter chips above the result cards. It unchecks every facet and removes facet parameters from the URL; the search text is kept. The handler is `clearAllFilters` in `pages/search/index.tsx`.
+
+Each entity type in the search page's filter panel (`modules/search/FacetFilter.tsx`) receives all its values and shows the first 20. The blue **Load More** button below the list reveals 20 more per click, and **Show less** goes back to 20. While you type in a type's search box, all matches are shown.

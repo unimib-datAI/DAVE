@@ -1,7 +1,6 @@
 import { Skeleton } from '@/components/Skeleton';
 import { cn } from '@/lib/utils';
 import { DocumentWithChunk } from '@/server/routers/search';
-import { Tooltip } from '@heroui/react';
 import { AnimatePresence, Variants, motion } from 'framer-motion';
 import {
   Sparkles,
@@ -36,41 +35,31 @@ type MessageProps = {
   sourcesIndex?: number;
 };
 
-// A [n] citation: hover shows the passage, click opens it in the sources panel.
+// A [n] citation: a click opens its passage in the sources panel.
 function CitationBadge({
   n,
   chunkId,
-  chunkText,
   sourcesIndex,
 }: {
   n: number | string;
   chunkId?: string;
-  chunkText: string;
   sourcesIndex?: number;
 }) {
   const openSources = useOpenSources();
   const clickable = !!openSources && sourcesIndex !== undefined && !!chunkId;
   return (
-    <Tooltip
-      content={
-        <div className="max-w-xs text-xs p-2 whitespace-pre-wrap leading-relaxed">
-          <span className="font-semibold text-blue-600 mr-1">[{n}]</span>
-          {chunkText ? chunkText.slice(0, 600) + (chunkText.length > 600 ? '…' : '') : `Chunk ${n}`}
-        </div>
-      }
+    <button
+      type="button"
+      disabled={!clickable}
+      onClick={clickable ? () => openSources!(sourcesIndex!, chunkId) : undefined}
+      className={cn(
+        'text-blue-600 font-semibold ml-0.5 select-none rounded px-0.5 align-super leading-none',
+        clickable && 'cursor-pointer hover:bg-blue-100'
+      )}
+      style={{ fontSize: '0.72em' }}
     >
-      <button
-        type="button"
-        onClick={clickable ? () => openSources!(sourcesIndex!, chunkId) : undefined}
-        className={cn(
-          'text-blue-600 font-semibold ml-0.5 select-none rounded px-0.5 align-super leading-none',
-          clickable ? 'cursor-pointer hover:bg-blue-100' : 'cursor-help'
-        )}
-        style={{ fontSize: '0.72em' }}
-      >
-        [{n}]
-      </button>
-    </Tooltip>
+      [{n}]
+    </button>
   );
 }
 
@@ -80,13 +69,11 @@ function CitationBadge({
 function AnnotatedMarkdown({
   content,
   citations,
-  chunkMap,
   chunkIndexMap,
   sourcesIndex,
 }: {
   content: string;
   citations: { [sentenceIndex: number]: string[] };
-  chunkMap: { [chunkId: string]: string };
   chunkIndexMap: { [chunkId: string]: number };
   sourcesIndex?: number;
 }) {
@@ -104,7 +91,6 @@ function AnnotatedMarkdown({
               key={chunkId}
               n={chunkIndexMap[chunkId] ?? '?'}
               chunkId={chunkId}
-              chunkText={chunkMap[chunkId] || ''}
               sourcesIndex={sourcesIndex}
             />
           );
@@ -128,16 +114,14 @@ function AnnotatedMarkdown({
  * Strategy: replace every standalone [n] (not already part of a markdown link)
  * with a markdown link [n](#cite-n). react-markdown renders that as an <a> tag;
  * our custom `a` component intercepts hrefs starting with "#cite-" and renders
- * a tooltip badge showing the chunk text instead.
+ * a citation badge instead.
  */
 function CitedMarkdown({
   content,
-  chunkMap,
   chunkIndexMap,
   sourcesIndex,
 }: {
   content: string;
-  chunkMap: { [chunkId: string]: string };
   chunkIndexMap: { [chunkId: string]: number };
   sourcesIndex?: number;
 }) {
@@ -161,7 +145,7 @@ function CitedMarkdown({
     <Markdown
       remarkPlugins={[remarkGfm]}
       components={{
-        // Intercept #cite-n links and render as tooltip badge superscripts.
+        // Intercept #cite-n links and render as citation badge superscripts.
         // All other links render normally.
         a({
           href,
@@ -177,7 +161,6 @@ function CitedMarkdown({
               <CitationBadge
                 n={n}
                 chunkId={chunkId}
-                chunkText={chunkId ? chunkMap[chunkId] ?? '' : ''}
                 sourcesIndex={sourcesIndex}
               />
             );
@@ -332,10 +315,9 @@ const Message = ({
               Object.keys(chunkMap).length > 0 &&
               /\[\d+\]/.test(displayContent) ? (
               // Inline [n] citation markers present (multi-agent or standard RAG).
-              // Render with CitedMarkdown so each [n] becomes a hoverable tooltip.
+              // Render with CitedMarkdown so each [n] opens its passage.
               <CitedMarkdown
                 content={displayContent}
-                chunkMap={chunkMap}
                 chunkIndexMap={chunkIndexMap}
                 sourcesIndex={sourcesIndex}
               />
@@ -343,7 +325,6 @@ const Message = ({
               <AnnotatedMarkdown
                 content={displayContent}
                 citations={citations}
-                chunkMap={chunkMap}
                 chunkIndexMap={chunkIndexMap}
                 sourcesIndex={sourcesIndex}
               />

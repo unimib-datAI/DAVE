@@ -8,10 +8,11 @@ import { Button, Input, Switch } from '@heroui/react';
 import Link from 'next/link';
 import { useIsAdmin } from '@/hooks';
 import { loadLocale } from '@/translation';
+import { useText } from '@/components/TranslationProvider';
 
 // Register external knowledge services by URI, use them in chat, and import
 // their knowledge base into a collection. Protocol: docs "Knowledge services".
-// Note: strings are English-only for now (not yet in translation/).
+
 
 const Container = styled.div({
   maxWidth: '900px',
@@ -60,6 +61,7 @@ const Select = styled.select({
 });
 
 const KnowledgeServicesPage = () => {
+  const t = useText('knowledgeServices');
   const { data: session } = useSession();
   const authDisabled = process.env.NEXT_PUBLIC_USE_AUTH === 'false';
   const token = authDisabled
@@ -118,7 +120,7 @@ const KnowledgeServicesPage = () => {
       setApiKey('');
       reload();
     } catch (e: any) {
-      setFormError(e?.message ?? 'Registration failed');
+      setFormError(e?.message ?? t('registrationFailed'));
     }
   };
 
@@ -129,7 +131,7 @@ const KnowledgeServicesPage = () => {
     try {
       await startImport.mutateAsync({ token, serviceId, collectionId, full });
     } catch (e: any) {
-      alert(e?.message ?? 'Could not start the import');
+      alert(e?.message ?? t('importStartFailed'));
     }
     status.refetch();
   };
@@ -138,34 +140,33 @@ const KnowledgeServicesPage = () => {
     <ToolbarLayout>
       <Container>
         <Crumb>
-          <Link href="/settings">Settings</Link> / Knowledge services
+          <Link href="/settings">{t('settings')}</Link> / {t('title')}
         </Crumb>
-        <Title>Knowledge services</Title>
+        <Title>{t('title')}</Title>
         <Sub>
-          Connect external knowledge bases by URI. They are searched in chat,
-          and can be imported into a collection.
+          {t('subtitle')}
         </Sub>
 
         {isAdmin && (
           <>
-            <Section>Add a service</Section>
+            <Section>{t('addService')}</Section>
             <Card>
               <Row>
                 <Input
-                  label="Name"
+                  label={t('name')}
                   value={name}
                   onValueChange={setName}
                   style={{ minWidth: 160 }}
                 />
                 <Input
-                  label="Base URI"
+                  label={t('baseUri')}
                   placeholder="http://legal-assistant:8080"
                   value={uri}
                   onValueChange={setUri}
                   style={{ minWidth: 280 }}
                 />
                 <Input
-                  label="API key (optional)"
+                  label={t('apiKey')}
                   type="password"
                   value={apiKey}
                   onValueChange={setApiKey}
@@ -175,22 +176,19 @@ const KnowledgeServicesPage = () => {
                   isLoading={register.isLoading}
                   isDisabled={!name.trim() || !uri.trim()}
                   onPress={onRegister}
-                >
-                  Add
-                </Button>
+                >{t('add')}</Button>
               </Row>
               <Muted>
-                DAVE reads {'{uri}'}/.well-known/dave-knowledge.json to learn
-                what the service offers.
+                {t('manifestHelp', { path: '{uri}/.well-known/dave-knowledge.json' })}
               </Muted>
               {formError && <ErrorText>{formError}</ErrorText>}
             </Card>
           </>
         )}
 
-        <Section>Registered services</Section>
+        <Section>{t('registered')}</Section>
         {(services.data as any[] | undefined)?.length === 0 && (
-          <Muted>No services registered yet.</Muted>
+          <Muted>{t('noServices')}</Muted>
         )}
         {(services.data as any[] | undefined)?.map((s) => {
           const caps = Object.keys(s.manifest?.capabilities ?? {});
@@ -222,7 +220,7 @@ const KnowledgeServicesPage = () => {
                         reload();
                       }}
                     >
-                      Use in chat
+                      {t('useInChat')}
                     </Switch>
                     <Button
                       size="sm"
@@ -231,22 +229,18 @@ const KnowledgeServicesPage = () => {
                         await test.mutateAsync({ token, id: s._id });
                         reload();
                       }}
-                    >
-                      Test
-                    </Button>
+                    >{t('test')}</Button>
                     <Button
                       size="sm"
                       color="danger"
                       variant="flat"
                       onPress={async () => {
-                        if (!confirm(`Remove "${s.name}"? Imported documents are kept.`))
+                        if (!confirm(t('confirmRemove', { name: s.name })))
                           return;
                         await remove.mutateAsync({ token, id: s._id });
                         reload();
                       }}
-                    >
-                      Remove
-                    </Button>
+                    >{t('remove')}</Button>
                   </Row>
                 )}
               </Row>
@@ -255,13 +249,13 @@ const KnowledgeServicesPage = () => {
           );
         })}
 
-        <Section>Import into a collection</Section>
+        <Section>{t('importSection')}</Section>
         <Row style={{ marginBottom: 12 }}>
           <Select
             value={collectionId}
             onChange={(e) => setCollectionId(e.target.value)}
           >
-            <option value="">Choose a collection…</option>
+            <option value="">{t('chooseCollection')}</option>
             {(collections.data as any[] | undefined)?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -281,12 +275,11 @@ const KnowledgeServicesPage = () => {
                       <strong>{s.name}</strong>{' '}
                       <Muted>
                         {link
-                          ? `${link.running ? 'importing…' : link.status} · ${
-                              link.counts.created
-                            } new, ${link.counts.updated} updated, ${
-                              link.counts.deleted
-                            } removed, ${link.counts.failed} failed`
-                          : 'not imported yet'}
+                          ? `${link.running ? t('importing') : link.status} · ${t(
+                              'counts',
+                              link.counts
+                            )}`
+                          : t('notImported')}
                       </Muted>
                       {link?.error && <ErrorText>{link.error}</ErrorText>}
                     </div>
@@ -303,9 +296,7 @@ const KnowledgeServicesPage = () => {
                             });
                             status.refetch();
                           }}
-                        >
-                          Cancel
-                        </Button>
+                        >{t('cancel')}</Button>
                       ) : (
                         <>
                           <Button
@@ -313,7 +304,7 @@ const KnowledgeServicesPage = () => {
                             color="primary"
                             onPress={() => doImport(s._id)}
                           >
-                            {link ? 'Sync changes' : 'Import'}
+                            {link ? t('sync') : t('import')}
                           </Button>
                           {link && (
                             <Button
@@ -321,7 +312,7 @@ const KnowledgeServicesPage = () => {
                               variant="flat"
                               onPress={() => doImport(s._id, true)}
                             >
-                              Re-import all
+                              {t('reimport')}
                             </Button>
                           )}
                         </>

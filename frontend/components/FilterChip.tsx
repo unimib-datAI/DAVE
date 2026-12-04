@@ -1,4 +1,5 @@
 import React from 'react';
+import { useText } from '@/components/TranslationProvider';
 
 type MatchChipProps = {
   value: string;
@@ -6,6 +7,7 @@ type MatchChipProps = {
 };
 
 export const FilterChip = ({ value, handleClear }: MatchChipProps) => {
+  const tu = useText('ui');
   const onClear = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
@@ -17,7 +19,7 @@ export const FilterChip = ({ value, handleClear }: MatchChipProps) => {
       <span className="truncate max-w-[10rem]">{value}</span>
       <button
         type="button"
-        aria-label={`Remove ${value}`}
+        aria-label={tu('removeValue', { value })}
         onClick={onClear}
         className="flex items-center justify-center w-5 h-5 rounded-full bg-blue-700 text-white shadow-sm hover:bg-blue-800 focus:outline-none border-0 ring-0 focus:ring-0 appearance-none cursor-pointer"
       >

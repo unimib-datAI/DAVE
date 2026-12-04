@@ -173,11 +173,14 @@ interface props {
 }
 const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   const t = useText('uploadModal');
+  const tu = useText('ui');
+  const fileCount = (n: number) =>
+    tu(n === 1 ? 'fileCountOne' : 'fileCountMany', { n });
   const [isOpen, setIsOpen] = useAtom(uploadModalOpenAtom);
   const { data: session, status } = useSession();
   const { jobs, submitUploadFiles, dismissJob, cancelJob, isSubmitting } =
     useUploadJobs();
-  const [activeCollection] = useAtom(activeCollectionAtom);
+  const [activeCollection, setActiveCollection] = useAtom(activeCollectionAtom);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [activeTab, setActiveTab] = useState<'json' | 'txt'>('json');
@@ -216,6 +219,12 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   const targetCollectionId = collections.find(
     (c: { id: string }) => c.id === candidateId
   )?.id;
+
+  // Once files are sent, the collection they went to becomes the active one.
+  const selectCollection = (id: string) => {
+    const destination = collections.find((c: { id: string }) => c.id === id);
+    if (destination) setActiveCollection(destination as any);
+  };
 
   // Fetch configurations
   const { data: configurations = [], isLoading: configurationsLoading } =
@@ -335,17 +344,16 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
         toAnonymize,
         anonymizeTypes: anonymizeTypes.length > 0 ? anonymizeTypes : undefined,
       });
+      selectCollection(destinationId);
 
       message.success(
-        `Upload started in the background (${files.length} file${
-          files.length > 1 ? 's' : ''
-        }). You can close this window — progress is tracked automatically.`
+        tu('uploadStarted', { files: fileCount(files.length) })
       );
       setSelectedFiles([]);
       if (doneUploading) doneUploading();
     } catch (error) {
       message.error(
-        error instanceof Error ? error.message : 'Failed to start upload'
+        error instanceof Error ? error.message : tu('uploadStartFailed')
       );
     }
   };
@@ -366,16 +374,15 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
         toAnonymize,
         anonymizeTypes: anonymizeTypes.length > 0 ? anonymizeTypes : undefined,
       });
+      selectCollection(destinationId);
 
       message.success(
-        `Upload started in the background (${files.length} file${
-          files.length > 1 ? 's' : ''
-        }). You can close this window — progress is tracked automatically.`
+        tu('uploadStarted', { files: fileCount(files.length) })
       );
       setSelectedFiles([]);
     } catch (error) {
       message.error(
-        error instanceof Error ? error.message : 'Failed to start upload'
+        error instanceof Error ? error.message : tu('uploadStartFailed')
       );
     }
   };
@@ -418,7 +425,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
       await cancelJob(jobId, tokenForApi);
     } catch (error) {
       message.error(
-        error instanceof Error ? error.message : 'Failed to cancel upload'
+        error instanceof Error ? error.message : tu('uploadCancelFailed')
       );
     }
   };
@@ -528,7 +535,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
                     {selectedFiles.length === 0 && (
                         <>
                           <FileInputLabel
-                            htmlFor="json-file-upload"
+                            htmlFor="upload-file-input"
                             isDragOver={isDragOver && activeTab === 'json'}
                             onDragOver={handleDragOver}
                             onDragLeave={handleDragLeave}
@@ -637,7 +644,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
                               name:
                                 configurations.find(
                                   (c: any) => c._id === selectedConfigId
-                                )?.name || 'Selected',
+                                )?.name || tu('selected'),
                             })
                           : activeConfig
                           ? t('txtTab.configActive', {
@@ -709,7 +716,7 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
 
                 {jobs.length > 0 && (
                   <div>
-                    <strong style={{ fontSize: 14 }}>Uploads</strong>
+                    <strong style={{ fontSize: 14 }}>{tu('uploads')}</strong>
                     <JobsPanel data-testid="upload-jobs-panel">
                       {jobs.map((job) => {
                         const pct =
@@ -728,20 +735,27 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
                               <div>
                                 <JobTitle>
                                   {job.uploadType.toUpperCase()} ·{' '}
-                                  {job.statistics.total} file
-                                  {job.statistics.total !== 1 ? 's' : ''}
+                                  {fileCount(job.statistics.total)}
                                 </JobTitle>
                                 <br />
                                 <JobSubtitle>
                                   {isActive
-                                    ? `Uploading… ${job.statistics.completed}/${job.statistics.total} done`
+                                    ? tu('jobUploading', {
+                                        done: job.statistics.completed,
+                                        total: job.statistics.total,
+                                      })
                                     : job.status === 'failed'
-                                    ? `Failed: ${job.error || 'unknown error'}`
+                                    ? tu('jobFailed', {
+                                        error: job.error || tu('unknownError'),
+                                      })
                                     : job.status === 'cancelled'
-                                    ? `Cancelled — ${job.statistics.completed}/${job.statistics.total} done`
-                                    : `${job.statistics.completed} succeeded${
+                                    ? tu('jobCancelled', {
+                                        done: job.statistics.completed,
+                                        total: job.statistics.total,
+                                      })
+                                    : `${tu('jobSucceeded', { done: job.statistics.completed })}${
                                         job.statistics.failed > 0
-                                          ? `, ${job.statistics.failed} failed`
+                                          ? tu('jobFailedSuffix', { n: job.statistics.failed })
                                           : ''
                                       }`}
                                 </JobSubtitle>
@@ -749,16 +763,16 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
                               {isActive ? (
                                 <DismissButton
                                   onClick={() => handleCancelJob(job.jobId)}
-                                  aria-label="Cancel upload"
-                                  title="Cancel upload"
+                                  aria-label={tu('cancelUpload')}
+                                  title={tu('cancelUpload')}
                                 >
                                   <FiX />
                                 </DismissButton>
                               ) : (
                                 <DismissButton
                                   onClick={() => handleDismissJob(job.jobId)}
-                                  aria-label="Dismiss"
-                                  title="Dismiss"
+                                  aria-label={tu('dismiss')}
+                                  title={tu('dismiss')}
                                 >
                                   <FiX />
                                 </DismissButton>

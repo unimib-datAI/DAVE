@@ -21,6 +21,7 @@ import {
 } from 'react';
 import { Portal } from '../Portal';
 import Option, { OptionProps } from './Option';
+import { useText } from '@/components/TranslationProvider';
 
 type BaseSelectProps = {
   value: string | string[];
@@ -105,6 +106,7 @@ const BaseSelect = ({
   onTop = false,
   children,
 }: PropsWithChildren<BaseSelectProps>) => {
+  const tu = useText('ui');
   const { binds: searchBinds, setValue: setSearchValue } = useInput('');
   const [popoverAnchor, setPopoverAncho] = useState<Anchor | undefined>();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -202,10 +204,10 @@ const BaseSelect = ({
 
     if (multiple && Array.isArray(childrenItems)) {
       if (value.length === 0) {
-        return 'None';
+        return tu('none');
       }
       if (value.length === childrenItems.length) {
-        return 'All';
+        return tu('all');
       }
       let val = [];
       for (const item of childrenItems) {
@@ -240,7 +242,7 @@ const BaseSelect = ({
 
   const renderItems = () => {
     if (!filteredItems || filteredItems.length === 0) {
-      return <EmptyItem>No items</EmptyItem>;
+      return <EmptyItem>{tu('noItems')}</EmptyItem>;
     }
     return filteredItems;
   };
@@ -290,21 +292,21 @@ const BaseSelect = ({
               <ContainerSearch>
                 <Input
                   autoFocus
-                  aria-label="Filter select items"
+                  aria-label={tu('filterSelectItems')}
                   variant="bordered"
-                  placeholder="Filter items"
+                  placeholder={tu('filterItems')}
                   endContent={<FiSearch />}
                   {...searchBinds}
                 />
               </ContainerSearch>
               {multiple && (
-                <Option label="All" value="all" onClick={handleAllClick}>
+                <Option label={tu('all')} value="all" onClick={handleAllClick}>
                   <Checkbox
                     className="pointer-events-none"
-                    aria-label="Select all items"
+                    aria-label={tu('selectAll')}
                     {...getAllCheckProps()}
                   />
-                  All
+                  {tu('all')}
                 </Option>
               )}
               {renderItems()}

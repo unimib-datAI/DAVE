@@ -15,6 +15,7 @@ import { ScrollArea } from '@/components/ScrollArea';
 import { Checkbox } from '@/components/Checkbox';
 import { useMutation, useQuery } from '@/utils/trpc';
 import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/router';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/Tabs';
 import { MostSimilarDocumentsListSkeleton } from './MostSimilarDocumentsListSkeleton';
 import Link from 'next/link';
@@ -37,6 +38,7 @@ import { Radio } from 'antd';
 import { useText } from '@/components/TranslationProvider';
 import RateConversation from '@/components/RateConversation/RateConversation';
 import { activeCollectionAtom } from '@/atoms/collection';
+import { chatDraftAtom } from '@/atoms/chatDraft';
 import { llmSettingsAtom, DEFAULT_SYSTEM_PROMPT } from '@/atoms/llmSettings';
 import { Fragment, useCallback, useRef, useState, useEffect } from 'react';
 import { SourcesPanel, SourcesPanelContext } from './SourcesPanel';
@@ -111,6 +113,7 @@ type ChatPanel = {
 
 const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   const t = useText('chat');
+  const tu = useText('ui');
   const {
     state,
     isStreaming,
@@ -174,6 +177,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   );
   const graphReady = graphStatus?.state === 'done';
 
+  const [draft, setDraft] = useAtom(chatDraftAtom);
   const { register, value, onSubmit, setValue } = useForm<Form>({
     temperature: llmSettings.defaultTemperature ?? 0.7,
     max_new_tokens: llmSettings.defaultMaxTokens ?? 8192,
@@ -183,16 +187,20 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
       llmSettings.defaultSystemPrompt ||
       process.env.NEXT_PUBLIC_SYSTEM_PROMPT ||
       DEFAULT_SYSTEM_PROMPT,
-    message: '',
+    message: draft.message,
     useDocumentContext: true,
     retrievalMethod: 'full',
     useCurrentDocumentContext: false,
     top_k: llmSettings.defaultTopK ?? 40,
     thinking_effort: llmSettings.defaultThinkingEffort ?? 'medium',
     force_rag: false,
-    mode: 'agent', // the multi-agent pipeline is the default chat mode
-    thinking: 'off',
+    mode: draft.mode,
+    thinking: draft.thinking,
   });
+
+  useEffect(() => {
+    setDraft({ message: value.message, mode: value.mode, thinking: value.thinking });
+  }, [value.message, value.mode, value.thinking, setDraft]);
 
   const fieldTemperature = register('temperature');
   const fieldMaxNewTokens = register('max_new_tokens');
@@ -291,7 +299,8 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   // the latest question that has sources; a question's "sources" button or a
   // citation [n] in its answer opens it on that question (and that passage).
   const [sources, setSources] = useState<{ index: number; chunkId?: string; nonce: number } | null>(null);
-  const [sourcesOpen, setSourcesOpen] = useState(true);
+  // null until the user opens or closes it: then shown only if there is room.
+  const [sourcesChoice, setSourcesOpen] = useState<boolean | null>(null);
   const openSources = useCallback((index: number, chunkId?: string) => {
     setSources((s) => ({ index, chunkId, nonce: (s?.nonce ?? 0) + 1 }));
     setSourcesOpen(true);
@@ -319,6 +328,19 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   const SOURCES_WIDTH_KEY = 'dave.chat.sourcesWidth';
   const DEFAULT_SOURCES_WIDTH = 400;
   const rowRef = useRef<HTMLDivElement | null>(null);
+  // In a narrow chat panel the side panels lie over the conversation.
+  const [narrow, setNarrow] = useState(true);
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const observer = new ResizeObserver(([entry]) => {
+      // 0 while the chat panel is hidden: keep the last layout
+      if (entry.contentRect.width > 0) setNarrow(entry.contentRect.width < 760);
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  const sourcesOpen = sourcesChoice ?? !narrow;
   const [sourcesWidth, setSourcesWidth] = useState(DEFAULT_SOURCES_WIDTH);
   const [resizing, setResizing] = useState(false);
   useEffect(() => {
@@ -375,14 +397,13 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
   const sourcesDocs =
     sourcesMessage && Array.isArray(sourcesMessage.context) ? sourcesMessage.context : [];
   const sourcesAnswer = sources ? state.messages[sources.index + 1] : undefined;
-  const pageScope =
-    typeof window === 'undefined'
-      ? null
-      : window.location.href.includes('documents')
-      ? 'document'
-      : window.location.href.includes('search')
-      ? 'search'
-      : null;
+  // The panel stays mounted across pages: follow the router.
+  const path = useRouter().asPath.split('?')[0];
+  const pageScope = path.includes('documents')
+    ? 'document'
+    : path.includes('search')
+    ? 'search'
+    : null;
   // "Only this document / the documents shown": on by default on a document
   // page, and on the search page once an actual search is done (text or facet
   // filters) - not for the plain listing of every document. Set again when
@@ -435,7 +456,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
     <SourcesPanelContext.Provider value={openSources}>
     <div
       ref={rowRef}
-      className={cn('flex flex-row flex-grow min-h-0 overflow-hidden', resizing && 'select-none cursor-col-resize')}
+      className={cn('relative flex flex-row flex-grow min-h-0 overflow-hidden', resizing && 'select-none cursor-col-resize')}
     >
       <div className="flex-grow flex flex-col min-w-0">
         <ScrollArea scrollToBottom className="flex-grow px-6 pt-6">
@@ -521,7 +542,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                     disabled={chatState !== 'idle'}
                     onChange={(mode: ChatMode) => setValue({ mode })}
                     onOpenChange={setModeOpen}
-                    // The chat window closes on a mousedown outside its DOM node.
+                    // Keeps the dropdown inside the chat window.
                     getPopupContainer={(trigger) => trigger.parentElement || document.body}
                     placement="topLeft"
                     popupMatchSelectWidth={340}
@@ -621,6 +642,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                       }}
                     >
                       <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
+                        <span className="text-slate-500">{t('contextPrefix')} </span>
                         {pageScope === 'document' ? t('limitToDocument') : t('limitToSearch')}
                       </span>
                     </Switch>
@@ -667,12 +689,18 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
       </div>
       {/* Shown even without sources; only the user closes it */}
       {sourcesOpen ? (
-        <div className="relative flex-shrink-0 h-full min-h-0" style={{ width: sourcesWidth }}>
+        <div
+          className={cn(
+            'flex-shrink-0 h-full min-h-0',
+            narrow ? 'absolute inset-y-0 right-0 z-20 bg-white shadow-xl' : 'relative'
+          )}
+          style={{ width: narrow ? 'min(92%, 400px)' : sourcesWidth }}
+        >
           {/* Drag (or arrow keys) to resize; double-click resets the width */}
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize sources panel"
+            aria-label={tu('resizeSources')}
             aria-valuenow={sourcesWidth}
             tabIndex={0}
             onPointerDown={startResize}
@@ -721,7 +749,10 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
             initial={{ width: '0px', translateX: '100%' }}
             animate={{ width: '400px', translateX: 0 }}
             exit={{ width: '0px', translateX: '100%' }}
-            className="flex-shrink-0 flex flex-col h-full"
+            className={cn(
+              'flex-shrink-0 flex flex-col h-full',
+              narrow && 'absolute inset-y-0 right-0 z-30 max-w-full bg-white shadow-xl'
+            )}
             style={{ borderLeft: '1px solid rgba(0,0,0,0.1)' }}
           >
             {!canDevMode ? (

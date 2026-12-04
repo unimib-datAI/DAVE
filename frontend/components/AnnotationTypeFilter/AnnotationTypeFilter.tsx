@@ -69,6 +69,7 @@ const AnnotationTypeFilter = ({
   onChange,
 }: AnnotationTypeListProps) => {
   const t = useText('document');
+  const tu = useText('ui');
   // One chip per displayed type; a chip covers every raw type shown as that
   // type (PERSON from the NER and persona added by hand are both "Person").
   const items = useMemo(
@@ -108,7 +109,7 @@ const AnnotationTypeFilter = ({
       <FilterButton onClick={handleAllClick}>
         <Checkbox
           className="pointer-events-none"
-          aria-label="select all"
+          aria-label={tu('selectAll')}
           isSelected={isAllSelected}
           isIndeterminate={isAllIndeterminate}
         />
@@ -118,7 +119,7 @@ const AnnotationTypeFilter = ({
         <FilterButton key={item.key} onClick={() => handleItemClick(item)}>
           <Checkbox
             className="pointer-events-none"
-            aria-label="item"
+            aria-label={tu('selectItem')}
             size="sm"
             isSelected={isItemSelected(item)}
           />

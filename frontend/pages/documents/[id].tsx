@@ -1,5 +1,5 @@
 import { ToolbarLayout, useText } from '@/components';
-import { ReactElement, useEffect, useState } from 'react';
+import { ReactElement, useEffect } from 'react';
 import { NextPageWithLayout } from '../_app';
 import DocumentProvider from '@/modules/document/DocumentProvider/DocumentProvider';
 import ToolbarContent from '@/modules/document/ToolbarContent/ToolbarContent';
@@ -15,7 +15,6 @@ import { MultiPane } from '@/components/MultiPane';
 import dynamic from 'next/dynamic';
 import withLocale from '@/components/TranslationProvider/withLocale';
 import { useRouter } from 'next/router';
-import { LLMButton } from '@/modules/search/LLMButton';
 
 const SidebarAnnotationDetails = dynamic(
   () =>
@@ -33,7 +32,6 @@ const Document: NextPageWithLayout = () => {
   const doc = useSelector(selectDocumentData);
   const router = useRouter();
   const dispatch = useDocumentDispatch();
-  const [isLoading, setIsLoading] = useState(false);
   const t = useText('document');
   useEffect(() => {
     const { annotationSetId, annotationId } = router.query;
@@ -47,36 +45,13 @@ const Document: NextPageWithLayout = () => {
       });
     }
 
-    setTimeout(() => {
-      if (annotationId != null) {
-        //todo: add loading
-        setIsLoading(true);
-        const element = document.getElementById(`entity-tag-${annotationId}`);
-        if (!element) return;
-
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-        const observer = new IntersectionObserver(
-          (entries) => {
-            const [entry] = entries;
-
-            if (entry.isIntersecting) {
-              observer.unobserve(element);
-              dispatch({
-                type: 'highlightAnnotation',
-                payload: {
-                  annotationId: Number(annotationId),
-                },
-              });
-              setIsLoading(false);
-            }
-          },
-          { root: null, rootMargin: '0px', threshold: 1 }
-        );
-
-        observer.observe(element);
-      }
-    }, 200);
+    if (annotationId != null) {
+      // the document view scrolls to the highlighted annotation
+      dispatch({
+        type: 'highlightAnnotation',
+        payload: { annotationId: Number(annotationId) },
+      });
+    }
   }, [router.query]);
 
   return (
@@ -90,7 +65,7 @@ const Document: NextPageWithLayout = () => {
       </h1>
       <MultiPane>
         {views.map((view, index) => (
-          <ViewProvider key={index} viewIndex={index} isLoading={isLoading} />
+          <ViewProvider key={index} viewIndex={index} isLoading={false} />
         ))}
       </MultiPane>
       <SidebarAnnotationDetails />
@@ -101,14 +76,11 @@ const Document: NextPageWithLayout = () => {
 
 Document.getLayout = function getLayout(page: ReactElement) {
   return (
-    <>
-      <DocumentProvider>
-        <ToolbarLayout toolbarContent={<ToolbarContent />} hideCollectionActions>
-          <ContentLayout>{page}</ContentLayout>
-        </ToolbarLayout>
-      </DocumentProvider>
-      <LLMButton />
-    </>
+    <DocumentProvider>
+      <ToolbarLayout toolbarContent={<ToolbarContent />} hideCollectionActions>
+        <ContentLayout>{page}</ContentLayout>
+      </ToolbarLayout>
+    </DocumentProvider>
   );
 };
 

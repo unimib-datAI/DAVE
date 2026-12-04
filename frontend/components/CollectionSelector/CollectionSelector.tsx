@@ -19,6 +19,7 @@ import { FiPlus } from '@react-icons/all-files/fi/FiPlus';
 import { useRouter } from 'next/router';
 import { useQuery } from '@/utils/trpc';
 import { isAuthEnabled } from '@/utils/auth';
+import { useText } from '@/components/TranslationProvider';
 
 const Container = styled.div({
   display: 'flex',
@@ -47,6 +48,7 @@ const CollectionButton = styled.button({
 });
 
 const CollectionSelector = () => {
+  const tu = useText('ui');
   const router = useRouter();
   const authEnabled = isAuthEnabled();
   // Explicit check: auth is disabled when NEXT_PUBLIC_USE_AUTH is literally 'false'.
@@ -120,13 +122,13 @@ const CollectionSelector = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <FiFolder />
               <span style={{ fontSize: 14, fontWeight: 500 }}>
-                {activeCollection?.name || 'Select Collection'}
+                {activeCollection?.name || tu('selectCollection')}
               </span>
             </div>
           </CollectionButton>
         </DropdownTrigger>
         <DropdownMenu
-          aria-label="Collection selection"
+          aria-label={tu('collectionSelection')}
           selectionMode="single"
           selectedKeys={
             activeCollection ? new Set([activeCollection.id]) : new Set()
@@ -155,7 +157,7 @@ const CollectionSelector = () => {
               base: 'text-gray-900 data-[hover=true]:bg-gray-100',
             }}
           >
-            Manage Collections
+            {tu('manageCollections')}
           </DropdownItem>
         </DropdownMenu>
       </Dropdown>

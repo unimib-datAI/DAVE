@@ -27,16 +27,22 @@ const CollectionPicker = ({
   const { canCreate } = useCollectionPermissions();
   const [isCreating, setIsCreating] = useState(false);
   const [name, setName] = useState('');
+  const [nameMissing, setNameMissing] = useState(false);
   const createCollection = useMutation(['collection.create']);
 
   const closeForm = () => {
     setIsCreating(false);
     setName('');
+    setNameMissing(false);
   };
 
   const handleCreate = async () => {
     const trimmed = name.trim();
-    if (!trimmed || createCollection.isLoading) return;
+    if (createCollection.isLoading) return;
+    if (!trimmed) {
+      setNameMissing(true);
+      return;
+    }
     try {
       const created: any = await createCollection.mutateAsync({
         name: trimmed,
@@ -106,7 +112,12 @@ const CollectionPicker = ({
             aria-label={t('collection.namePlaceholder')}
             placeholder={t('collection.namePlaceholder')}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            isInvalid={nameMissing}
+            errorMessage={t('collection.nameRequired')}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameMissing(false);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleCreate();
             }}
@@ -115,7 +126,6 @@ const CollectionPicker = ({
             id="upload-create-collection-btn"
             size="sm"
             color="primary"
-            isDisabled={!name.trim()}
             isLoading={createCollection.isLoading}
             onPress={handleCreate}
           >

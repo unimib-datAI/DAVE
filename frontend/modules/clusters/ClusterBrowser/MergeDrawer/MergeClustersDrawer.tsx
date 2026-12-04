@@ -37,6 +37,7 @@ export function MergeClustersDrawer({
 }: MergeClustersDrawerProps) {
   // Translations
   const t = useText('clusters');
+  const tu = useText('ui');
 
   // Confirm modal
   const {
@@ -219,7 +220,7 @@ export function MergeClustersDrawer({
             </DocumentSelectionContainer>
             <Separator />
             <Section ref={manualMergeSectionRef}>
-              <SectionTitle>Merge Manually</SectionTitle>
+              <SectionTitle>{tu('mergeManually')}</SectionTitle>
               <SectionContent>
                 <MergeClustersEntry
                   clusters={clusters}
@@ -237,7 +238,7 @@ export function MergeClustersDrawer({
             </Section>
             <Separator />
             <Section>
-              <SectionTitle>Suggested</SectionTitle>
+              <SectionTitle>{tu('suggested')}</SectionTitle>
               <Subtitle>{t('merge.suggestionsSubtitle')}</Subtitle>
               <SectionContent>
                 <SuggestionsList

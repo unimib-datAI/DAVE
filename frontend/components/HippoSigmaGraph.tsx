@@ -16,6 +16,7 @@ import Sigma from 'sigma';
 import { useEffect, useRef } from 'react';
 import { colorForType } from './graphColors';
 import type { HippoGraphLink, HippoGraphNode } from '@/server/routers/hippo';
+import { useText } from '@/components/TranslationProvider';
 
 // Edges are drawn faint on purpose: hundreds of dark lines are what turns a
 // graph into a hairball. A node's own edges become visible when it is hovered
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export default function HippoSigmaGraph({ nodes, links, selectedId, onSelect }: Props) {
+  const tu = useText('ui');
   const container = useRef<HTMLDivElement>(null);
   const sigmaRef = useRef<Sigma | null>(null);
   // Mutable view state read by Sigma's reducers (see below). Kept in a ref so
@@ -186,9 +188,9 @@ export default function HippoSigmaGraph({ nodes, links, selectedId, onSelect }: 
     <div style={{ position: 'absolute', inset: 0 }}>
       <div ref={container} style={{ width: '100%', height: '100%' }} />
       <div style={{ position: 'absolute', right: 8, top: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <button type="button" style={btn} aria-label="Zoom in" onClick={() => camera()?.animatedZoom({ duration: 250 })}>+</button>
-        <button type="button" style={btn} aria-label="Zoom out" onClick={() => camera()?.animatedUnzoom({ duration: 250 })}>−</button>
-        <button type="button" style={btn} aria-label="Fit to screen" onClick={() => camera()?.animatedReset({ duration: 300 })}>⤢</button>
+        <button type="button" style={btn} aria-label={tu('zoomIn')} onClick={() => camera()?.animatedZoom({ duration: 250 })}>+</button>
+        <button type="button" style={btn} aria-label={tu('zoomOut')} onClick={() => camera()?.animatedUnzoom({ duration: 250 })}>−</button>
+        <button type="button" style={btn} aria-label={tu('fitToScreen')} onClick={() => camera()?.animatedReset({ duration: 300 })}>⤢</button>
       </div>
     </div>
   );
