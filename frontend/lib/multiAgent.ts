@@ -361,21 +361,6 @@ const ChunkSelectionSchema = z.object({
 
 export { contextChunkNumbers } from './agentUtils';
 
-/** Build the <document> context string passed to the answer generator. */
-function buildContextString(docs: RetrievedDocument[]): string {
-  if (!docs?.length) return '';
-  return docs
-    .map((doc, di) => {
-      const lines = doc.chunks
-        .map((c, ci) => `[${ci + 1}] ${c.text}`)
-        .join('\n');
-      return `<document id="DOC_${di + 1}" name="${
-        doc.title
-      }">\n${lines}\n</document>`;
-    })
-    .join('\n\n');
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // MultiAgentSystem Class
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1587,9 +1572,9 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
   // ─────────────────────────────────────────────────────────────────────────
 
   private async answerEvaluator(state: AgentState): Promise<EvaluationResult> {
-    const contextExcerpt = (
-      state.answerContext || buildContextString(state.fusedResults)
-    ).slice(0, 3000);
+    // The whole context the answer was written from: judged against an excerpt,
+    // facts found further down look invented and the rewrite drops them.
+    const context = this.answerContextFor(state);
 
     const system = `You are an Answer Quality Evaluation Agent.
 Critically evaluate the generated answer against the context and the user's query.
@@ -1616,7 +1601,7 @@ RESPOND ONLY WITH THE JSON OBJECT.`;
     return this.askJSON<EvaluationResult>({
       agent: 'AnswerEvaluator',
       system,
-      user: `User query: ${state.searchQuery}\n\nContext (excerpt):\n${contextExcerpt}\n\nGenerated answer:\n${state.draftAnswer}`,
+      user: `User query: ${state.searchQuery}\n\nContext:\n${context}\n\nGenerated answer:\n${state.draftAnswer}`,
       schema: EvaluationSchema,
       fallback: {
         isGood: true,
