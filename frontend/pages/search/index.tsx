@@ -1,7 +1,12 @@
 import { useClickOutside, useForm } from '@/hooks';
 import { useInfiniteQuery, useQuery } from '@/utils/trpc';
 import { useSession, getSession } from 'next-auth/react';
-import { MessageCircle, SearchIcon } from 'lucide-react';
+import {
+  MessageCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
+  SearchIcon,
+} from 'lucide-react';
 import { useRouter } from 'next/router';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -34,6 +39,10 @@ const variants = {
   isFetching: { opacity: 0.5 },
   isNotFetching: { opacity: 1 },
 };
+
+// Below this width (px) of the area holding filters and results, the filter
+// panel closes to leave room for the cards.
+const FILTERS_MIN_WIDTH = 680;
 
 const getFacetsFromUrl = (
   facets: Record<string, string | string[] | undefined>
@@ -172,6 +181,22 @@ const Search = () => {
   const [resultsScrollEl, setResultsScrollEl] = useState<HTMLDivElement | null>(
     null
   );
+  // The filter panel is open by default. It closes when the page gets too
+  // narrow (chat panel widened, small window) and reopens when there is room
+  // again; in between, the toolbar button decides.
+  const [searchMainEl, setSearchMainEl] = useState<HTMLDivElement | null>(null);
+  const [isNarrow, setIsNarrow] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  useEffect(() => {
+    if (!searchMainEl) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setIsNarrow(entry.contentRect.width < FILTERS_MIN_WIDTH)
+    );
+    observer.observe(searchMainEl);
+    return () => observer.disconnect();
+  }, [searchMainEl]);
+  useEffect(() => setFiltersOpen(!isNarrow), [isNarrow]);
+
   const { ref, inView } = useInView({
     threshold: 0,
     root: resultsScrollEl,
@@ -464,11 +489,29 @@ const Search = () => {
               loading={isFetching}
             />
           </form>
-          <h2 id="search-documents-heading" className="text-2xl font-bold">
-            {t('documents')}
-          </h2>
+          <div className="flex flex-row items-center gap-4">
+            <h2 id="search-documents-heading" className="text-2xl font-bold">
+              {t('documents')}
+            </h2>
+            <button
+              id="toggle-filters"
+              type="button"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="facets-container"
+              className="flex flex-row items-center gap-2 rounded-md border border-solid border-slate-200 bg-white px-2 py-1 text-sm cursor-pointer hover:bg-slate-50"
+            >
+              {filtersOpen ? (
+                <PanelLeftClose size={16} />
+              ) : (
+                <PanelLeftOpen size={16} />
+              )}
+              {filtersOpen ? t('hideFilters') : t('showFilters')}
+            </button>
+          </div>
         </div>
         <motion.div
+          ref={setSearchMainEl}
           id="search-main"
           style={{ ...(isFetching && { pointerEvents: 'none' }) }}
           // the wide right margin gives way to the docked chat panel
@@ -478,7 +521,7 @@ const Search = () => {
           transition={{ duration: 0.5 }}
         >
           {(facetsCache || (data && data.pages?.[0]?.facets)) && (
-            <div id="facets-container">
+            <div id="facets-container" className={filtersOpen ? '' : 'hidden'}>
               <Facets
                 facets={facetsCache || data.pages[0].facets}
                 selectedFilters={(selectedFilters || [])
@@ -507,7 +550,9 @@ const Search = () => {
             ref={setResultsScrollEl}
             // no top padding: the sticky header below would stop that far from
             // the top, with the cards showing through the gap
-            className="flex-grow flex flex-col gap-4 pl-6 pr-2 pb-6 overflow-y-auto overscroll-contain h-full"
+            className={`flex-grow flex flex-col gap-4 ${
+              filtersOpen ? 'pl-6' : 'pl-0'
+            } pr-2 pb-6 overflow-y-auto overscroll-contain h-full`}
             style={{ zIndex: 5 }}
           >
             {/* top-0, not top-16: this header sticks relative to the

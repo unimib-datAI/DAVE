@@ -346,6 +346,8 @@ const t: Translation = {
     findFilter: 'Find filter',
     noMatchingFilters: 'No matching filters',
     clearAllFilters: 'Clear all filters',
+    showFilters: 'Show filters',
+    hideFilters: 'Hide filters',
     searchDocuments: 'Search documents',
     findFacet: 'Find {facet}',
     showLess: 'Show less',

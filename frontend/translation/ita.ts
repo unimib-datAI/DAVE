@@ -348,6 +348,8 @@ const t: Translation = {
     findFilter: 'Trova filtro',
     noMatchingFilters: 'Nessun filtro corrispondente',
     clearAllFilters: 'Cancella tutti i filtri',
+    showFilters: 'Mostra filtri',
+    hideFilters: 'Nascondi filtri',
     searchDocuments: 'Cerca documenti',
     findFacet: 'Trova {facet}',
     showLess: 'Mostra meno',

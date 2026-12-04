@@ -480,6 +480,8 @@ export type Translation = {
     findFilter: string;
     noMatchingFilters: string;
     clearAllFilters: string;
+    showFilters: string;
+    hideFilters: string;
     searchDocuments: string;
     findFacet: string;
     showLess: string;
