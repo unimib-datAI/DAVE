@@ -16,6 +16,7 @@
 //   at indexing time.
 
 import { createHash } from 'crypto';
+import { pickExactTitle, titleCandidates, titleKey } from './documentTitles';
 import { getElasticClient } from './elasticClient';
 import { embedMain, embedChunks, rerank } from './embedClient';
 import { retrieveDocument } from './documentRetrievers';
@@ -487,6 +488,13 @@ export async function findNamedDocument(params: {
   if (!reference.trim()) return null;
   const client = getElasticClient();
   try {
+    // A document called exactly what the user wrote wins over text scores,
+    // which can't separate documents with similar names and content.
+    const titled = await findByTitle(client, collectionName, collectionId, filterIds, reference);
+    if (titled) {
+      const terms = await identifyingTerms(client, collectionName, collectionId, reference);
+      return { ...titled, stripTerms: terms.join(' ') };
+    }
     const best = await standOut(client, collectionName, collectionId, filterIds, reference);
     // The reference's generic words ("Outsourcing Agreement", "Services",
     // "Company") also match other contracts of the same type, which can keep
@@ -511,6 +519,69 @@ export async function findNamedDocument(params: {
   } catch (error) {
     console.warn('[vectorSearch] Document lookup failed', error);
     return null;
+  }
+}
+
+// Documents whose title shares words with `reference` (up to 50).
+async function searchTitles(
+  client: any,
+  collectionName: string,
+  collectionId: string | null | undefined,
+  filterIds: string[] | null | undefined,
+  reference: string
+): Promise<NamedDocument[]> {
+  const resp: any = await client.search({
+    index: collectionName,
+    body: {
+      _source: ['id', 'name_text', 'name'],
+      size: 50,
+      query: {
+        bool: {
+          filter: scopeFilters(collectionId, filterIds),
+          must: { match: { name_text: { query: reference, operator: 'or' } } },
+        },
+      },
+    },
+  } as any);
+  return (resp.hits?.hits ?? []).map((h: any) => ({
+    id: String(h._source?.id ?? h._id),
+    title: String(h._source?.name_text || h._source?.name || ''),
+  }));
+}
+
+// The document whose title is exactly `reference` (lib/documentTitles.ts).
+async function findByTitle(
+  client: any,
+  collectionName: string,
+  collectionId: string | null | undefined,
+  filterIds: string[] | null | undefined,
+  reference: string
+): Promise<NamedDocument | null> {
+  if (!titleKey(reference)) return null;
+  const hits = await searchTitles(client, collectionName, collectionId, filterIds, reference);
+  return pickExactTitle(reference, hits);
+}
+
+/**
+ * The documents `reference` could mean going by their titles, for asking the
+ * user which one when findNamedDocument can't tell. Empty if the lookup fails.
+ */
+export async function findTitleCandidates(params: {
+  collectionName: string;
+  collectionId?: string | null;
+  filterIds?: string[] | null;
+  reference: string;
+}): Promise<NamedDocument[]> {
+  const { collectionName, collectionId, filterIds, reference } = params;
+  if (!titleKey(reference)) return [];
+  try {
+    const hits = await searchTitles(
+      getElasticClient(), collectionName, collectionId, filterIds, reference
+    );
+    return titleCandidates(reference, hits);
+  } catch (error) {
+    console.warn('[vectorSearch] Title lookup failed', error);
+    return [];
   }
 }
 

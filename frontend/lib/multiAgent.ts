@@ -32,7 +32,8 @@ import {
 } from './agentCore';
 import { previewForQuery } from './chunkSpans';
 import { decomposeQuery } from './queryDecomposer';
-import { fetchDocTexts, findNamedDocument } from './vectorSearch';
+import { fetchDocTexts, findNamedDocument, findTitleCandidates } from './vectorSearch';
+import { whichDocumentReply } from './documentTitles';
 import {
   DOCUMENT_SCOPE_FALLBACK,
   DOCUMENT_SCOPE_SYSTEM,
@@ -197,6 +198,8 @@ interface AgentState {
   scopedDocument: { id: string; title: string } | null;
   /** Set by DocumentScope: the document found for the reference is not the one meant. */
   namedDocumentRejected: boolean;
+  /** Set by DocumentScope: titles the reference could mean; the user is asked which. */
+  ambiguousTitles: string[];
   entityLookupDone: boolean;
   /** Passages returned by the legal-assistant service (when enabled). */
   legalResults: RetrievedDocument[];
@@ -444,6 +447,7 @@ class MultiAgentSystem {
         documentResults: [],
         scopedDocument: null,
         namedDocumentRejected: false,
+        ambiguousTitles: [],
         fullDocIds: [],
         fullDocsRead: false,
         entityLookupDone: false,
@@ -499,6 +503,19 @@ class MultiAgentSystem {
         ).catch((err) => {
           console.warn('[MultiAgent][DocumentScope] failed:', err);
         });
+      }
+
+      // The question is about one document, but which one is unclear: ask,
+      // rather than answer from several.
+      if (state.ambiguousTitles.length) {
+        const reply = whichDocumentReply(
+          state.queryAnalysis!.documentReference.trim(),
+          state.ambiguousTitles,
+          state.queryAnalysis!.language
+        );
+        onChunk?.(reply);
+        this.logTrace(state);
+        return reply;
       }
 
       // ── 2 + 3. Query Rewriting & Orchestration — run IN PARALLEL ─────────────
@@ -1111,16 +1128,23 @@ RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
    * "single document" the pipeline's filter becomes that document, so every
    * later search (early retrieval, rewritten queries, sub-queries, entities,
    * gap queries) stays inside it. A wrong candidate is kept out of the
-   * context. If the lookup or the call fails nothing changes.
+   * context. When no document stands out but several titles fit the reference
+   * and the question wants one document, they are left in ambiguousTitles so
+   * the user is asked. If the lookup or the call fails nothing changes.
    */
   private async documentScopeChecker(state: AgentState) {
     const reference = state.queryAnalysis!.documentReference.trim();
-    const doc = await findNamedDocument({
+    const lookup = {
       collectionName: this.indexName,
       collectionId: this.collectionId,
       filterIds: this.filterIds,
       reference,
-    });
+    };
+    const found = await findNamedDocument(lookup);
+    const candidates = found ? [] : await findTitleCandidates(lookup);
+    // With several candidates, the first one stands for them in the check of
+    // whether the question wants a single document at all.
+    const doc = found ?? (candidates.length > 1 ? candidates[0] : null);
     if (!doc) return { reference, document: null, scope: 'none' };
 
     const texts = await fetchDocTexts(this.indexName, [doc.id], this.collectionId).catch(
@@ -1141,6 +1165,16 @@ RESPOND ONLY WITH THE JSON OBJECT. No other text.`;
       fallback: DOCUMENT_SCOPE_FALLBACK,
       maxTokens: JSON_AGENT_TOKENS,
     });
+
+    if (!found) {
+      if (verdict.singleDocument) state.ambiguousTitles = candidates.map((c) => c.title);
+      return {
+        reference,
+        candidates: candidates.map((c) => c.title),
+        scope: verdict.singleDocument ? 'ambiguous' : 'collection',
+        reason: verdict.reason,
+      };
+    }
 
     const action = scopeAction(verdict);
     if (action === 'restrict') {

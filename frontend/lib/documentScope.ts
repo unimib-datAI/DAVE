@@ -12,6 +12,8 @@
 //  - single document + right candidate -> the whole pipeline is limited to
 //    that document (every search, the coverage loop, the answer);
 //  - wrong candidate                   -> its chunks are kept out of the context;
+//  - single document, several titles fit and none stands out -> the user is
+//    asked which one (lib/documentTitles.ts);
 //  - otherwise                         -> the pipeline runs as before.
 //
 // Pure helpers only (prompt, parsing, decision): the lookups and the LLM call
