@@ -504,7 +504,9 @@ const Search = () => {
           )}
           <div
             ref={setResultsScrollEl}
-            className="flex-grow flex flex-col gap-4 p-6 overflow-y-auto overscroll-contain h-full"
+            // no top padding: the sticky header below would stop that far from
+            // the top, with the cards showing through the gap
+            className="flex-grow flex flex-col gap-4 px-6 pb-6 overflow-y-auto overscroll-contain h-full"
             style={{ zIndex: 5 }}
           >
             {/* top-0, not top-16: this header sticks relative to the
