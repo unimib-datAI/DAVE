@@ -18,7 +18,6 @@ import { useSession } from 'next-auth/react';
 import { message } from 'antd';
 import { useDocumentPermissions } from '@/hooks/use-permissions';
 import { Button } from '@heroui/react';
-import UnsavedChangesGuard from './UnsavedChangesGuard';
 
 const Container = styled.div({
   flexGrow: 1,
@@ -263,11 +262,6 @@ const ToolbarContent = () => {
           {saveButtonLabel}
         </Button>
       </div>
-      <UnsavedChangesGuard
-        dirty={dirty}
-        onSave={canUpdate ? handleSave : undefined}
-        saveFailed={saveStatus === 'error'}
-      />
     </Container>
   );
 };

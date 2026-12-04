@@ -307,12 +307,6 @@ const t: Translation = {
       savedTooltip: 'All changes saved',
       errorTooltip: 'Failed to save changes. Click to retry.',
       unsavedChanges: 'Unsaved changes',
-      leaveTitle: 'Unsaved changes',
-      leaveMessage: 'This document has changes that are not saved. If you leave now, they will be lost.',
-      leaveStay: 'Stay',
-      leaveDiscard: 'Leave without saving',
-      leaveSave: 'Save and leave',
-      leaveSaveFailed: 'Saving failed. Try again, or leave without saving.',
     },
     subToolbar: {
       anonimize: "Anonymize person's names",

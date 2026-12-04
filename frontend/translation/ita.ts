@@ -309,12 +309,6 @@ const t: Translation = {
       savedTooltip: 'Tutte le modifiche salvate',
       errorTooltip: 'Errore durante il salvataggio. Clicca per riprovare.',
       unsavedChanges: 'Modifiche non salvate',
-      leaveTitle: 'Modifiche non salvate',
-      leaveMessage: 'Questo documento ha modifiche non salvate. Se esci ora, andranno perse.',
-      leaveStay: 'Resta',
-      leaveDiscard: 'Esci senza salvare',
-      leaveSave: 'Salva ed esci',
-      leaveSaveFailed: 'Salvataggio non riuscito. Riprova, oppure esci senza salvare.',
     },
     subToolbar: {
       anonimize: 'Anonimizza i nomi di persona',

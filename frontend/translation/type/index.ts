@@ -265,12 +265,6 @@ export type Translation = {
       savedTooltip: string;
       errorTooltip: string;
       unsavedChanges: string;
-      leaveTitle: string;
-      leaveMessage: string;
-      leaveStay: string;
-      leaveDiscard: string;
-      leaveSave: string;
-      leaveSaveFailed: string;
     };
     subToolbar: {
       anonimize: string;

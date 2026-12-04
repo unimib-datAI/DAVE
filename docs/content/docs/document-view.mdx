@@ -1,6 +1,6 @@
 ---
 title: Document view
-description: Showing, editing and saving a document's annotations, and the warning before leaving with unsaved changes.
+description: Showing, editing and saving a document's annotations.
 ---
 
 ## Text and scrolling
@@ -20,13 +20,4 @@ Adding, editing or deleting an annotation keeps the type filter as the user set 
 
 The document state has a `dirty` flag (`frontend/modules/document/DocumentProvider`). The reducer sets it for the actions that change the document - adding, editing or deleting annotations, annotation sets or types (`DIRTYING_ACTIONS` in `reducer.ts`) - and clears it when a save succeeds (`markSaved`). The toolbar's save button and status indicator show it.
 
-## Leaving with unsaved changes
-
-`UnsavedChangesGuard` (`frontend/modules/document/ToolbarContent/UnsavedChangesGuard.tsx`, rendered by the toolbar) asks before the user leaves a document that has unsaved changes:
-
-- **In-app navigation** - links, the toolbar's back arrow, the browser's back and forward buttons - is stopped and the app's own dialog offers **Stay**, **Leave without saving** and **Save and leave**. "Save and leave" runs the toolbar's normal save and leaves once it has gone through; if the save fails the dialog stays open with an error. It is shown only to users who can edit the document.
-- **Closing or reloading the tab** cannot show a custom dialog: browsers only allow their own built-in prompt there (`beforeunload`), so that one appears instead.
-
-Moving within the same document (another `#annotation`, a different query string) is not treated as leaving.
-
-In-app navigation is stopped by emitting `routeChangeError` and throwing from a `routeChangeStart` listener. The event must carry the arguments Next.js passes (`error, url, { shallow }`), because other listeners, such as the progress bar, read them. In development, Next.js may still report the thrown abort message in its error overlay.
+There is no warning when leaving a document: navigating away, closing or reloading the tab discards unsaved changes.
