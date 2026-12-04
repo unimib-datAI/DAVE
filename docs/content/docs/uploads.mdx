@@ -24,6 +24,6 @@ Details:
 
 ## Processing
 
-Jobs run inside the Next.js server process (`server/routers/document.ts`, `createUploadJob`), at most `UPLOAD_JOB_CONCURRENCY` at a time (default 2). Each job processes its files one after another; extra jobs wait as `pending`. A job can be cancelled between files.
+Jobs run inside the Next.js server process (`server/routers/document.ts`, `createUploadJob`), at most `UPLOAD_JOB_CONCURRENCY` at a time (default 2). Each job processes its files one after another, as they arrive (`UPLOAD_FILE_CONCURRENCY` currently has no effect); extra jobs wait as `pending`. A job can be cancelled between files.
 
 The job reads its files from an in-memory **feed** (`UploadFileFeed` in `frontend/lib/upload/feeds.ts`, keyed by job id and kept on `globalThis`, so the tRPC router and the upload route share it). Files are processed as soon as they arrive, while later ones are still being sent, and each file's content is dropped once it has been taken. File *i* is matched to the job's *i*-th file entry, so duplicate names do not collide. If no file arrives for 10 minutes (`UPLOAD_FEED_TIMEOUT_MS`: tab closed, network lost), the files still missing are marked failed with "The upload was interrupted before this file was sent". Cancelling a job also releases a feed that is waiting.
