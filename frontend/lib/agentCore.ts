@@ -209,7 +209,9 @@ export function buildContextSentinel(
   const payload = JSON.stringify({
     ...(answerChunks ? { answerChunks } : {}),
     docs: docs.map((doc) => ({
-      id: typeof doc.id === 'string' ? parseInt(doc.id, 10) || doc.id : doc.id,
+      // As stored: ids are hex hashes, and parsing one as a number keeps only
+      // its leading digits, which breaks the link to the document view.
+      id: doc.id,
       title: doc.title,
       preview: doc.preview,
       chunks: doc.chunks.map((c) => ({

@@ -99,7 +99,7 @@ export type DocumentChunk = {
 };
 
 export type DocumentWithChunk = {
-  id: number;
+  id: number | string;
   title: string;
   preview: string;
   chunks: DocumentChunk[];
