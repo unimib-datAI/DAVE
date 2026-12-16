@@ -116,6 +116,7 @@ export type Translation = {
     newCollection: string;
     addCollection: string;
     searchPlaceholder: string;
+    noSearchResults: string;
     descriptionPlaceholder: string;
     documentsCount: string;
     documentCountSingular: string;

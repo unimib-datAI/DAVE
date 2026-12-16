@@ -78,7 +78,7 @@ const CollectionRow = ({
       >
         <div className="flex items-center gap-3">
           <Folder
-            className="h-6 w-6 shrink-0 text-muted-foreground"
+            className="h-5 w-5 shrink-0 text-primary"
             strokeWidth={1.75}
           />
           <h2 className="min-w-0 truncate text-lg font-semibold leading-snug text-foreground">

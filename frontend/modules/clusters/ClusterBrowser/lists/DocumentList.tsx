@@ -6,6 +6,10 @@ import { collectionDocInfo } from '@/server/routers/collection';
 import { ListItem } from '../ui/ListItem';
 import { ListPane } from '../ui/ListPane';
 
+const DocumentFolderIcon = () => (
+  <FiFolder size={12} color="var(--primary)" aria-hidden="true" />
+);
+
 type DocumentListProps = {
   selectedDocId: string | undefined;
   docsInfo: collectionDocInfo[];
@@ -24,7 +28,7 @@ export function DocumentList({
   return (
     <ListPane
       title={t('documents')}
-      icon={FiFolder}
+      icon={DocumentFolderIcon}
       isLoading={isLoading}
       isEmpty={docsInfo?.length == 0}
       emptyMessage={t('collectionEmpty')}

@@ -21,6 +21,7 @@ const Homepage = () => {
   const { data: session, status } = useSession();
   const { canCreate, canUpdate, canDelete } = useCollectionPermissions();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [collectionToEdit, setCollectionToEdit] = useState<Collection | null>(
     null
   );
@@ -40,6 +41,12 @@ const Homepage = () => {
   });
 
   const collections = (collectionsData ?? []) as Collection[];
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const filteredCollections = trimmedQuery
+    ? collections.filter((collection) =>
+        collection.name.toLowerCase().includes(trimmedQuery)
+      )
+    : collections;
   const isLoadingView =
     (authEnabled && status === 'loading') || (queryEnabled && isLoading);
 
@@ -65,9 +72,11 @@ const Homepage = () => {
                 />
                 <input
                   type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
                   aria-label={t('searchPlaceholder')}
                   placeholder={t('searchPlaceholder')}
-                  className="h-full w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  className="h-full w-full appearance-none bg-transparent p-0 text-sm leading-10 text-foreground outline-none placeholder:text-muted-foreground"
                 />
               </div>
               <Button
@@ -98,9 +107,13 @@ const Homepage = () => {
                 <p className="py-10 text-center text-sm text-muted-foreground">
                   {t('emptyState')}
                 </p>
+              ) : filteredCollections.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  {t('noSearchResults')}
+                </p>
               ) : (
                 <CollectionList
-                  collections={collections}
+                  collections={filteredCollections}
                   canDelete={canDelete}
                   canEdit={canUpdate}
                   onDelete={setCollectionToDelete}
