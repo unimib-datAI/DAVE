@@ -453,16 +453,18 @@ export const collections = createRouter()
   .mutation('create', {
     input: z.object({
       name: z.string().min(1),
+      description: z.string().optional(),
       allowedUserIds: z.array(z.string()).optional(),
       token: z.string().optional(),
     }),
     async resolve({ input }) {
-      const { name, allowedUserIds, token } = input;
+      const { name, description, allowedUserIds, token } = input;
       try {
         const user = await getRequestUser(token);
         await requirePermission(user, 'collections', 'create');
         return (await CollectionController.create({
           name,
+          description,
           ownerId: user.sub,
           allowedUserIds: allowedUserIds || [],
         })) as any;
@@ -477,6 +479,7 @@ export const collections = createRouter()
     input: z.object({
       id: z.string(),
       name: z.string().min(1).optional(),
+      description: z.string().optional(),
       allowedUserIds: z.array(z.string()).optional(),
       config: z
         .object({
@@ -490,12 +493,13 @@ export const collections = createRouter()
       token: z.string().optional(),
     }),
     async resolve({ input }) {
-      const { id, name, allowedUserIds, config, token } = input;
+      const { id, name, description, allowedUserIds, config, token } = input;
       try {
         const user = await getRequestUser(token);
         await requirePermission(user, 'collections', 'update');
         return (await CollectionController.update(id, user.sub, {
           name,
+          description,
           allowedUserIds,
           config,
         })) as any;

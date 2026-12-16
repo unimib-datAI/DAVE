@@ -4,10 +4,12 @@ import { atomWithStorage } from 'jotai/utils';
 export interface Collection {
   id: string;
   name: string;
+  description?: string;
   ownerId: string;
   allowedUserIds: string[];
   createdAt: string;
   updatedAt: string;
+  documentCount?: number;
   config: {
     typesToHide: string[];
     typesOrder?: string[];

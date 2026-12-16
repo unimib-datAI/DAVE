@@ -1,94 +1,118 @@
-import { useForm, useCollectionPermissions } from '@/hooks';
-import { LLMButton } from '@/modules/search/LLMButton';
-import { Searchbar } from '@/modules/search/Searchbar';
-
-import { useRouter } from 'next/router';
-import { UploadDocumentsModal } from '@/components/UploadDocumentsModal';
-import { UploadProgressIndicator } from '@/components/UploadProgressIndicator';
-import { useAtom } from 'jotai';
-import { uploadModalOpenAtom } from '@/atoms/upload';
-import { ToolbarLayout } from '@/components/ToolbarLayout';
+import { useState } from 'react';
 import { GetServerSideProps } from 'next';
-import { getSession } from 'next-auth/react';
+import { getSession, useSession } from 'next-auth/react';
+import { Button, Spinner } from '@heroui/react';
+import { Plus, Search } from 'lucide-react';
+import { useQuery } from '@/utils/trpc';
+import { Collection } from '@/atoms/collection';
+import { CollectionList } from '@/components/CollectionList';
+import { NewCollectionPanel } from '@/components/NewCollectionPanel';
+import { ToolbarLayout } from '@/components/ToolbarLayout';
 import { useText } from '@/components/TranslationProvider';
-import { Button, Tooltip } from '@heroui/react';
+import { useCollectionPermissions } from '@/hooks';
+import { isAuthEnabled } from '@/utils/auth';
+import { cn } from '@/lib/utils';
 import { loadLocale } from '@/translation';
 
 const Homepage = () => {
-  const router = useRouter();
-  const [, setUploadModalOpen] = useAtom(uploadModalOpenAtom);
-  const { canUpdate } = useCollectionPermissions();
-  const { register, onSubmit, setValue } = useForm({
-    text: '',
-  });
-  const t = useText('home');
+  const t = useText('collections');
+  const authEnabled = isAuthEnabled();
+  const { data: session, status } = useSession();
+  const { canCreate } = useCollectionPermissions();
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const token = (session as any)?.accessToken as string | undefined;
+  const currentUserId = (session as any)?.user?.userId as string | undefined;
+  const queryEnabled = !authEnabled || (status === 'authenticated' && !!token);
 
-  const handleSubmit = ({ text }: { text: string }) => {
-    const url = {
-      pathname: '/search',
-      query: { ...router.query, text },
-    };
-    router.push(url, undefined, { shallow: true });
-  };
+  const {
+    data: collectionsData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery(['collection.getAll', { token }], {
+    enabled: queryEnabled,
+  });
+
+  const collections = (collectionsData ?? []) as Collection[];
+  const isLoadingView =
+    (authEnabled && status === 'loading') || (queryEnabled && isLoading);
 
   return (
     <ToolbarLayout>
-      <div className="flex flex-col items-center justify-center text-center w-full gap-14 h-screen">
-        <div className="flex flex-col items-center text-center -mt-40 gap-2">
-          <h1 className="text-7xl font-bold leading-tight">{t('title')}</h1>
-          <h2 className="text-3xl font-normal leading-snug">
-            {t('subtitle.document')}
-            <span className="inline-block underline-yellow">Assistant</span>
-            {' for '}
-            <span className="inline-block underline-blue">
-              {t('subtitle.validation')}
-            </span>
-          </h2>
-          <h2 className="text-3xl font-normal leading-snug">
-            and{' '}
-            <span className="inline-block underline-green">
-              {t('subtitle.exploration')}
-            </span>
-            .
-          </h2>
+      <div className="relative">
+        <div
+          className={cn(
+            'transition-[margin-right] duration-300 ease-out',
+            isPanelOpen && 'lg:mr-[600px]'
+          )}
+        >
+          <main className="mx-auto w-full max-w-3xl px-6 py-10">
+            <h1 className="text-2xl font-semibold text-foreground">
+              {t('title')}
+            </h1>
+
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex h-10 flex-1 items-center gap-2 rounded-md bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+                <Search
+                  className="h-4 w-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  aria-label={t('searchPlaceholder')}
+                  placeholder={t('searchPlaceholder')}
+                  className="h-full w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                />
+              </div>
+              <Button
+                color="primary"
+                radius="sm"
+                className="h-10 min-w-0 px-4 text-sm font-medium"
+                startContent={<Plus size={16} aria-hidden="true" />}
+                isDisabled={!canCreate}
+                onPress={() => setIsPanelOpen(true)}
+              >
+                {t('addCollection')}
+              </Button>
+            </div>
+
+            {isLoadingView ? (
+              <div className="mt-10 flex justify-center py-10">
+                <Spinner size="lg" />
+              </div>
+            ) : isError ? (
+              <p className="mt-10 text-center text-sm text-destructive">
+                {t('loadError')}
+              </p>
+            ) : collections.length === 0 ? (
+              <p className="mt-10 text-center text-sm text-muted-foreground">
+                {t('emptyState')}
+              </p>
+            ) : (
+              <CollectionList collections={collections} />
+            )}
+          </main>
         </div>
 
-        <form onSubmit={onSubmit(handleSubmit)} className="w-full max-w-2xl">
-          <Searchbar
-            {...register('text')}
-            placeholder={t('searchPlaceholder')}
-          />
-        </form>
-        <div style={{ display: 'flex', gap: '1rem' }}>
-          <Button
-            color="primary"
-            onPress={() => {
-              handleSubmit({ text: '' });
-            }}
-          >
-            {t('buttons.seeAllDocuments')}
-          </Button>
-          {canUpdate ? (
-            <Button color="secondary" onPress={() => setUploadModalOpen(true)}>
-              {t('buttons.uploadAnnotatedDocuments')}
-            </Button>
-          ) : (
-            <Tooltip
-              content={t('buttons.uploadNoPermission')}
-              placement="top"
-              color="foreground"
-            >
-              <span>
-                <Button color="secondary" isDisabled>
-                  {t('buttons.uploadAnnotatedDocuments')}
-                </Button>
-              </span>
-            </Tooltip>
+        <div
+          aria-hidden="true"
+          onClick={() => setIsPanelOpen(false)}
+          className={cn(
+            'fixed bottom-0 left-0 right-0 top-[var(--toolbar-height)] z-20 bg-secondary transition-opacity duration-300',
+            isPanelOpen
+              ? 'pointer-events-auto opacity-80'
+              : 'pointer-events-none opacity-0'
           )}
-        </div>
+        />
+
+        <NewCollectionPanel
+          isOpen={isPanelOpen}
+          token={token}
+          currentUserId={currentUserId}
+          onClose={() => setIsPanelOpen(false)}
+          onCreated={refetch}
+        />
       </div>
-      <LLMButton />
-      <UploadDocumentsModal />
     </ToolbarLayout>
   );
 };

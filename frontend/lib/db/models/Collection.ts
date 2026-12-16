@@ -4,6 +4,7 @@ import mongoose, { Schema, Document, Model } from 'mongoose';
 export interface ICollection extends Document {
   id: string;
   name: string;
+  description?: string;
   ownerId: string;
   config: Record<string, any>;
   allowedUserIds: string[];
@@ -21,6 +22,10 @@ const CollectionSchema = new Schema<ICollection>(
     name: {
       type: String,
       required: true,
+    },
+    description: {
+      type: String,
+      default: '',
     },
     ownerId: {
       type: String,

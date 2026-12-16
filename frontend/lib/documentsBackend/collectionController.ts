@@ -156,11 +156,13 @@ export const CollectionController = {
   /** Create a new collection */
   async create({
     name,
+    description = '',
     ownerId,
     allowedUserIds = [],
     config = {},
   }: {
     name: string;
+    description?: string;
     ownerId: string;
     allowedUserIds?: string[];
     config?: Record<string, any>;
@@ -169,6 +171,7 @@ export const CollectionController = {
     const collection = new CollectionModel({
       id: crypto.randomUUID(),
       name,
+      description,
       ownerId,
       allowedUserIds,
       config,
@@ -197,6 +200,13 @@ export const CollectionController = {
       } catch (e) {
         collObj = (coll as any).toObject ? (coll as any).toObject() : coll;
         collObj.collectionTypes = [];
+      }
+      try {
+        collObj.documentCount = await DocumentModel.countDocuments({
+          collectionId: coll.id,
+        });
+      } catch (e) {
+        collObj.documentCount = 0;
       }
       results.push(collObj);
     }
@@ -230,9 +240,15 @@ export const CollectionController = {
     userId: string,
     {
       name,
+      description,
       allowedUserIds,
       config,
-    }: { name?: string; allowedUserIds?: string[]; config?: Record<string, any> }
+    }: {
+      name?: string;
+      description?: string;
+      allowedUserIds?: string[];
+      config?: Record<string, any>;
+    }
   ) {
     await dbConnect();
     const collection = await CollectionModel.findOne({ id: collectionId });
@@ -248,6 +264,9 @@ export const CollectionController = {
 
     if (name !== undefined) {
       collection.name = name;
+    }
+    if (description !== undefined) {
+      collection.description = description;
     }
     if (allowedUserIds !== undefined) {
       collection.allowedUserIds = allowedUserIds;

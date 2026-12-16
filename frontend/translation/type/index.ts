@@ -114,6 +114,12 @@ export type Translation = {
     errorDeleting: string;
     title: string;
     newCollection: string;
+    addCollection: string;
+    searchPlaceholder: string;
+    descriptionPlaceholder: string;
+    documentsCount: string;
+    documentCountSingular: string;
+    loadError: string;
     emptyState: string;
     owner: string;
     download: string;
@@ -128,6 +134,14 @@ export type Translation = {
     newModalTitle: string;
     collectionNameLabel: string;
     collectionNamePlaceholder: string;
+    nameLabel: string;
+    nameInputPlaceholder: string;
+    descriptionLabel: string;
+    descriptionInputPlaceholder: string;
+    shareWithLabel: string;
+    noUsersAvailable: string;
+    createError: string;
+    confirm: string;
     shareWithUsers: string;
     cancel: string;
     update: string;
