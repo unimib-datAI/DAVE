@@ -122,8 +122,7 @@ const t: Translation = {
     newCollection: 'Nuova Collezione',
     addCollection: 'Aggiungi Collezione',
     searchPlaceholder: 'Cerca collezioni...',
-    descriptionPlaceholder:
-      'Questa è la descrizione della collezione che viene aggiunta durante la creazione',
+    descriptionPlaceholder: 'Nessuna descrizione',
     documentsCount: '{n} documenti',
     documentCountSingular: '{n} documento',
     loadError: 'Impossibile caricare le collezioni.',

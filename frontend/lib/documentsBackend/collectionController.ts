@@ -156,7 +156,7 @@ export const CollectionController = {
   /** Create a new collection */
   async create({
     name,
-    description = '',
+    description,
     ownerId,
     allowedUserIds = [],
     config = {},
@@ -168,10 +168,11 @@ export const CollectionController = {
     config?: Record<string, any>;
   }) {
     await dbConnect();
+    const trimmedDescription = description?.trim();
     const collection = new CollectionModel({
       id: crypto.randomUUID(),
       name,
-      description,
+      ...(trimmedDescription ? { description: trimmedDescription } : {}),
       ownerId,
       allowedUserIds,
       config,

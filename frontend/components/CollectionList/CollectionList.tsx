@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { ReactNode } from 'react';
-import { Download, Folder, Pencil, Trash2 } from 'lucide-react';
+import { Download, File, Folder, List, Pencil, Trash2 } from 'lucide-react';
 import { Collection } from '@/atoms/collection';
 import { useText } from '@/components/TranslationProvider';
+import { cn } from '@/lib/utils';
 
 type CollectionListProps = {
   collections: Collection[];
@@ -18,7 +19,7 @@ const ActionButton = ({ label, children }: ActionButtonProps) => (
     type="button"
     aria-label={label}
     title={label}
-    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
   >
     {children}
   </button>
@@ -40,33 +41,54 @@ const CollectionRow = ({ collection }: { collection: Collection }) => {
       <Link
         href={`/collections/${collection.id}`}
         passHref
-        className="flex items-start gap-4 border-l-4 border-transparent py-5 pl-4 pr-28 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        className="flex flex-col gap-3 border-l-4 border-transparent py-7 pl-5 pr-32 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
-        <Folder
-          className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground"
-          strokeWidth={1.75}
-        />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold leading-snug text-foreground">
+        <div className="flex items-center gap-3">
+          <Folder
+            className="h-6 w-6 shrink-0 text-muted-foreground"
+            strokeWidth={1.75}
+          />
+          <h2 className="min-w-0 truncate text-lg font-semibold leading-snug text-foreground">
             {collection.name}
           </h2>
-          <p className="mt-1 whitespace-pre-line text-sm leading-snug text-foreground">
-            {collection.description || t('descriptionPlaceholder')}
-          </p>
-          <span className="mt-2.5 inline-flex items-center rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors group-hover:bg-accent">
-            {countLabel}
-          </span>
+        </div>
+        <div className="flex flex-col gap-2 pl-9">
+          <div className="flex items-start gap-2">
+            <List
+              className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
+              strokeWidth={1.75}
+            />
+            <p
+              className={cn(
+                'whitespace-pre-line text-base leading-relaxed',
+                collection.description
+                  ? 'text-foreground'
+                  : 'text-muted-foreground'
+              )}
+            >
+              {collection.description || t('descriptionPlaceholder')}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <File
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+              strokeWidth={1.75}
+            />
+            <span className="text-base text-muted-foreground">
+              {countLabel}
+            </span>
+          </div>
         </div>
       </Link>
-      <div className="invisible absolute right-4 top-5 flex items-center gap-1 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+      <div className="invisible absolute right-5 top-7 flex items-center gap-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         <ActionButton label={t('delete')}>
-          <Trash2 size={18} strokeWidth={1.75} />
+          <Trash2 size={20} strokeWidth={1.75} />
         </ActionButton>
         <ActionButton label={t('download')}>
-          <Download size={18} strokeWidth={1.75} />
+          <Download size={20} strokeWidth={1.75} />
         </ActionButton>
         <ActionButton label={t('edit')}>
-          <Pencil size={18} strokeWidth={1.75} />
+          <Pencil size={20} strokeWidth={1.75} />
         </ActionButton>
       </div>
     </li>
@@ -74,7 +96,7 @@ const CollectionRow = ({ collection }: { collection: Collection }) => {
 };
 
 const CollectionList = ({ collections }: CollectionListProps) => (
-  <ul className="mt-10 border-t border-border">
+  <ul className="border-t border-border">
     {collections.map((collection) => (
       <CollectionRow key={collection.id} collection={collection} />
     ))}

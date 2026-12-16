@@ -82,10 +82,11 @@ const NewCollectionPanel = ({
 
   const submit = () => {
     const trimmedName = name.trim();
+    const trimmedDescription = description.trim();
     if (!trimmedName || createMutation.isLoading) return;
     createMutation.mutate({
       name: trimmedName,
-      description: description.trim(),
+      ...(trimmedDescription ? { description: trimmedDescription } : {}),
       allowedUserIds,
       token: authDisabled ? undefined : token,
     });

@@ -121,8 +121,7 @@ const t: Translation = {
     newCollection: 'New Collection',
     addCollection: 'Add Collection',
     searchPlaceholder: 'Search collections...',
-    descriptionPlaceholder:
-      'This is the description of the collection that is added when creating it',
+    descriptionPlaceholder: 'No description yet',
     documentsCount: '{n} documents',
     documentCountSingular: '{n} document',
     loadError: 'Unable to load collections.',

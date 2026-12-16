@@ -39,19 +39,19 @@ const Homepage = () => {
 
   return (
     <ToolbarLayout>
-      <div className="relative">
+      <div className="relative h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
         <div
           className={cn(
-            'transition-[margin-right] duration-300 ease-out',
+            'h-full transition-[margin-right] duration-300 ease-out',
             isPanelOpen && 'lg:mr-[600px]'
           )}
         >
-          <main className="mx-auto w-full max-w-3xl px-6 py-10">
-            <h1 className="text-2xl font-semibold text-foreground">
+          <main className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden px-6 py-10">
+            <h1 className="shrink-0 text-2xl font-semibold text-foreground">
               {t('title')}
             </h1>
 
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-4 flex shrink-0 items-center gap-3">
               <div className="flex h-10 flex-1 items-center gap-2 rounded-md bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
                 <Search
                   className="h-4 w-4 shrink-0 text-muted-foreground"
@@ -76,21 +76,23 @@ const Homepage = () => {
               </Button>
             </div>
 
-            {isLoadingView ? (
-              <div className="mt-10 flex justify-center py-10">
-                <Spinner size="lg" />
-              </div>
-            ) : isError ? (
-              <p className="mt-10 text-center text-sm text-destructive">
-                {t('loadError')}
-              </p>
-            ) : collections.length === 0 ? (
-              <p className="mt-10 text-center text-sm text-muted-foreground">
-                {t('emptyState')}
-              </p>
-            ) : (
-              <CollectionList collections={collections} />
-            )}
+            <div className="mt-10 min-h-0 flex-1 overflow-y-auto">
+              {isLoadingView ? (
+                <div className="flex justify-center py-10">
+                  <Spinner size="lg" />
+                </div>
+              ) : isError ? (
+                <p className="py-10 text-center text-sm text-destructive">
+                  {t('loadError')}
+                </p>
+              ) : collections.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  {t('emptyState')}
+                </p>
+              ) : (
+                <CollectionList collections={collections} />
+              )}
+            </div>
           </main>
         </div>
 

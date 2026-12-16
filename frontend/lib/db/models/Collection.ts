@@ -25,7 +25,6 @@ const CollectionSchema = new Schema<ICollection>(
     },
     description: {
       type: String,
-      default: '',
     },
     ownerId: {
       type: String,
