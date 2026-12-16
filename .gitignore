@@ -60,3 +60,5 @@ neo4j
 docs/node_modules/
 docs/.next/
 docs/.source/
+
+AGENTS.md
