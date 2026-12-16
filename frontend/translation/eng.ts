@@ -146,6 +146,7 @@ const t: Translation = {
     shareWithLabel: 'Share with...',
     noUsersAvailable: 'No users available.',
     createError: 'Failed to create collection.',
+    updateError: 'Failed to update collection.',
     deleteModalTitle: 'Delete “{name}”',
     deleteModalWarning:
       'Warning! This action is permanent, all the files and annotations in this collection will be removed. To confirm, type “{name}” in the box below',

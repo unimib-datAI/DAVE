@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Button, Spinner } from '@heroui/react';
+import { Collection } from '@/atoms/collection';
 import { cn } from '@/lib/utils';
 import { useMutation, useQuery } from '@/utils/trpc';
 import { isAuthDisabled } from '@/utils/auth';
@@ -14,21 +15,25 @@ type ShareableUser = {
 
 type NewCollectionPanelProps = {
   isOpen: boolean;
+  collection?: Collection | null;
   token?: string;
   currentUserId?: string;
   onClose: () => void;
-  onCreated: () => void;
+  onSaved: () => void;
 };
 
 const NewCollectionPanel = ({
   isOpen,
+  collection,
   token,
   currentUserId,
   onClose,
-  onCreated,
+  onSaved,
 }: NewCollectionPanelProps) => {
   const t = useText('collections');
   const authDisabled = isAuthDisabled();
+  const isEditing = !!collection;
+  const panelTitle = isEditing ? t('editModalTitle') : t('newModalTitle');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [allowedUserIds, setAllowedUserIds] = useState<string[]>([]);
@@ -43,7 +48,7 @@ const NewCollectionPanel = ({
 
   const createMutation = useMutation(['collection.create'], {
     onSuccess: () => {
-      onCreated();
+      onSaved();
       onClose();
     },
     onError: (err: any) => {
@@ -51,13 +56,26 @@ const NewCollectionPanel = ({
     },
   });
 
+  const updateMutation = useMutation(['collection.update'], {
+    onSuccess: () => {
+      onSaved();
+      onClose();
+    },
+    onError: (err: any) => {
+      console.warn('[collection.update] error', err);
+    },
+  });
+
+  const isSaving = createMutation.isLoading || updateMutation.isLoading;
+  const isSaveError = createMutation.isError || updateMutation.isError;
+
   useEffect(() => {
     if (isOpen) {
-      setName('');
-      setDescription('');
-      setAllowedUserIds([]);
+      setName(collection?.name ?? '');
+      setDescription(collection?.description ?? '');
+      setAllowedUserIds(collection?.allowedUserIds ?? []);
     }
-  }, [isOpen]);
+  }, [isOpen, collection?.id]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,13 +101,25 @@ const NewCollectionPanel = ({
   const submit = () => {
     const trimmedName = name.trim();
     const trimmedDescription = description.trim();
-    if (!trimmedName || createMutation.isLoading) return;
-    createMutation.mutate({
+    if (!trimmedName || isSaving) return;
+    const basePayload = {
       name: trimmedName,
-      ...(trimmedDescription ? { description: trimmedDescription } : {}),
       allowedUserIds,
       token: authDisabled ? undefined : token,
-    });
+    };
+
+    if (collection) {
+      updateMutation.mutate({
+        id: collection.id,
+        ...basePayload,
+        description: trimmedDescription,
+      });
+    } else {
+      createMutation.mutate({
+        ...basePayload,
+        ...(trimmedDescription ? { description: trimmedDescription } : {}),
+      });
+    }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -101,7 +131,7 @@ const NewCollectionPanel = ({
     <aside
       aria-hidden={!isOpen}
       inert={!isOpen}
-      aria-label={t('newModalTitle')}
+      aria-label={panelTitle}
       className={cn(
         'fixed bottom-0 right-0 top-[var(--toolbar-height)] z-30 flex w-full max-w-[600px] flex-col border-l border-border bg-background transition-transform duration-300 ease-out',
         isOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
@@ -111,9 +141,7 @@ const NewCollectionPanel = ({
         onSubmit={handleSubmit}
         className="flex h-full flex-col overflow-y-auto px-10 py-10"
       >
-        <h2 className="text-2xl font-semibold text-foreground">
-          {t('newModalTitle')}
-        </h2>
+        <h2 className="text-2xl font-semibold text-foreground">{panelTitle}</h2>
 
         <div className="mt-8 space-y-5">
           <div>
@@ -197,9 +225,9 @@ const NewCollectionPanel = ({
         </div>
 
         <div className="mt-auto pt-10">
-          {createMutation.isError && (
+          {isSaveError && (
             <p role="alert" className="text-sm text-destructive">
-              {t('createError')}
+              {isEditing ? t('updateError') : t('createError')}
             </p>
           )}
           <div className="mt-4 flex items-center justify-end gap-2">
@@ -217,7 +245,7 @@ const NewCollectionPanel = ({
               color="primary"
               radius="sm"
               className="h-9 px-4 text-sm font-medium"
-              isDisabled={!name.trim() || createMutation.isLoading}
+              isDisabled={!name.trim() || isSaving}
               onPress={submit}
             >
               {t('confirm')}

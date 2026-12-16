@@ -141,6 +141,7 @@ export type Translation = {
     shareWithLabel: string;
     noUsersAvailable: string;
     createError: string;
+    updateError: string;
     deleteModalTitle: string;
     deleteModalWarning: string;
     typeToConfirmPlaceholder: string;

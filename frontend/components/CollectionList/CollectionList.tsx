@@ -9,7 +9,9 @@ import { cn } from '@/lib/utils';
 type CollectionListProps = {
   collections: Collection[];
   canDelete?: boolean;
+  canEdit?: boolean;
   onDelete?: (collection: Collection) => void;
+  onEdit?: (collection: Collection) => void;
 };
 
 type ActionButtonProps = {
@@ -43,14 +45,18 @@ const ActionButton = ({
 type CollectionRowProps = {
   collection: Collection;
   canDelete: boolean;
+  canEdit: boolean;
   onDelete?: (collection: Collection) => void;
+  onEdit?: (collection: Collection) => void;
   onDownload: (collection: Collection) => void;
 };
 
 const CollectionRow = ({
   collection,
   canDelete,
+  canEdit,
   onDelete,
+  onEdit,
   onDownload,
 }: CollectionRowProps) => {
   const t = useText('collections');
@@ -121,7 +127,11 @@ const CollectionRow = ({
         >
           <Download size={20} strokeWidth={1.75} />
         </ActionButton>
-        <ActionButton label={t('edit')}>
+        <ActionButton
+          label={t('edit')}
+          onClick={() => onEdit?.(collection)}
+          disabled={!canEdit || !onEdit}
+        >
           <Pencil size={20} strokeWidth={1.75} />
         </ActionButton>
       </div>
@@ -132,7 +142,9 @@ const CollectionRow = ({
 const CollectionList = ({
   collections,
   canDelete = false,
+  canEdit = false,
   onDelete,
+  onEdit,
 }: CollectionListProps) => {
   const router = useRouter();
 
@@ -154,7 +166,9 @@ const CollectionList = ({
           key={collection.id}
           collection={collection}
           canDelete={canDelete}
+          canEdit={canEdit}
           onDelete={onDelete}
+          onEdit={onEdit}
           onDownload={handleDownload}
         />
       ))}

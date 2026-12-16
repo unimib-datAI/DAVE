@@ -19,8 +19,11 @@ const Homepage = () => {
   const t = useText('collections');
   const authEnabled = isAuthEnabled();
   const { data: session, status } = useSession();
-  const { canCreate, canDelete } = useCollectionPermissions();
+  const { canCreate, canUpdate, canDelete } = useCollectionPermissions();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [collectionToEdit, setCollectionToEdit] = useState<Collection | null>(
+    null
+  );
   const [collectionToDelete, setCollectionToDelete] =
     useState<Collection | null>(null);
   const token = (session as any)?.accessToken as string | undefined;
@@ -73,7 +76,10 @@ const Homepage = () => {
                 className="h-10 min-w-0 px-4 text-sm font-medium"
                 startContent={<Plus size={16} aria-hidden="true" />}
                 isDisabled={!canCreate}
-                onPress={() => setIsPanelOpen(true)}
+                onPress={() => {
+                  setCollectionToEdit(null);
+                  setIsPanelOpen(true);
+                }}
               >
                 {t('addCollection')}
               </Button>
@@ -96,7 +102,12 @@ const Homepage = () => {
                 <CollectionList
                   collections={collections}
                   canDelete={canDelete}
+                  canEdit={canUpdate}
                   onDelete={setCollectionToDelete}
+                  onEdit={(collection) => {
+                    setCollectionToEdit(collection);
+                    setIsPanelOpen(true);
+                  }}
                 />
               )}
             </div>
@@ -116,10 +127,11 @@ const Homepage = () => {
 
         <NewCollectionPanel
           isOpen={isPanelOpen}
+          collection={collectionToEdit}
           token={token}
           currentUserId={currentUserId}
           onClose={() => setIsPanelOpen(false)}
-          onCreated={refetch}
+          onSaved={refetch}
         />
 
         <DeleteCollectionModal
