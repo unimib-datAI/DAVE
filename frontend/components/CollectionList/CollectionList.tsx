@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { ReactNode } from 'react';
 import { Download, File, Folder, List, Pencil, Trash2 } from 'lucide-react';
 import { Collection } from '@/atoms/collection';
@@ -43,12 +44,14 @@ type CollectionRowProps = {
   collection: Collection;
   canDelete: boolean;
   onDelete?: (collection: Collection) => void;
+  onDownload: (collection: Collection) => void;
 };
 
 const CollectionRow = ({
   collection,
   canDelete,
   onDelete,
+  onDownload,
 }: CollectionRowProps) => {
   const t = useText('collections');
   const documentCount = collection.documentCount ?? 0;
@@ -112,7 +115,10 @@ const CollectionRow = ({
         >
           <Trash2 size={20} strokeWidth={1.75} />
         </ActionButton>
-        <ActionButton label={t('download')}>
+        <ActionButton
+          label={t('download')}
+          onClick={() => onDownload(collection)}
+        >
           <Download size={20} strokeWidth={1.75} />
         </ActionButton>
         <ActionButton label={t('edit')}>
@@ -127,17 +133,33 @@ const CollectionList = ({
   collections,
   canDelete = false,
   onDelete,
-}: CollectionListProps) => (
-  <ul>
-    {collections.map((collection) => (
-      <CollectionRow
-        key={collection.id}
-        collection={collection}
-        canDelete={canDelete}
-        onDelete={onDelete}
-      />
-    ))}
-  </ul>
-);
+}: CollectionListProps) => {
+  const router = useRouter();
+
+  const handleDownload = (collection: Collection) => {
+    const anchor = document.createElement('a');
+    anchor.href = `${router.basePath}/api/collection/${encodeURIComponent(
+      collection.id
+    )}/download`;
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+  };
+
+  return (
+    <ul>
+      {collections.map((collection) => (
+        <CollectionRow
+          key={collection.id}
+          collection={collection}
+          canDelete={canDelete}
+          onDelete={onDelete}
+          onDownload={handleDownload}
+        />
+      ))}
+    </ul>
+  );
+};
 
 export default CollectionList;
