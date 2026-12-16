@@ -1,19 +1,13 @@
-import { useClickOutside, useForm } from '@/hooks';
+import { useForm } from '@/hooks';
 import { useInfiniteQuery, useQuery } from '@/utils/trpc';
 import { useSession, getSession } from 'next-auth/react';
-import { MessageCircle, SearchIcon } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
-import { Button } from '@/components';
-import { ActiveFiltersList } from '@/modules/search/ActiveFilters';
-import { Facets } from '@/modules/search/Facets';
-import { DocumentHit } from '@/modules/search/DocumentHit';
-import { LLMSearch } from '@/modules/search/LLMSearch';
+import { Button, Spinner } from '@heroui/react';
+import { DocumentList } from '@/modules/search/DocumentList';
 import { Searchbar } from '@/modules/search/Searchbar';
-import LoadingOverlay from '@/modules/review/LoadingOverlay';
-import Link from 'next/link';
 import { LLMButton } from '@/modules/search/LLMButton';
 import { useAtom } from 'jotai';
 import {
@@ -27,13 +21,7 @@ import { ToolbarLayout } from '@/components/ToolbarLayout';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { GetServerSideProps } from 'next';
 import { useText } from '@/components/TranslationProvider';
-import FilterChip from '@/components/FilterChip';
 import { loadLocale } from '@/translation';
-
-const variants = {
-  isFetching: { opacity: 0.5 },
-  isNotFetching: { opacity: 1 },
-};
 
 const getFacetsFromUrl = (
   facets: Record<string, string | string[] | undefined>
@@ -72,7 +60,10 @@ const Search = () => {
   // real name is resolved at render time only, so switching back to the
   // anonymized view never leaves real names behind in chips/highlights.
   const resolveFacetName = useDeanonymizedFacetNames(
-    useMemo(() => (selectedFilters || []).map((f) => f?.display_name), [selectedFilters])
+    useMemo(
+      () => (selectedFilters || []).map((f) => f?.display_name),
+      [selectedFilters]
+    )
   );
   const [seelctedFiltersDetails, setSelectedFiltersDetails] = useState([]);
   const [activeCollection] = useAtom(activeCollectionAtom);
@@ -154,7 +145,9 @@ const Search = () => {
 
   // Normalize cached facets - extract facets array from paginated response
   const normalizedCachedFacets =
-    facetsCache?.facets && Array.isArray(facetsCache.facets) && facetsCache.facets.length > 0
+    facetsCache?.facets &&
+    Array.isArray(facetsCache.facets) &&
+    facetsCache.facets.length > 0
       ? { annotations: facetsCache.facets, metadata: [] }
       : undefined;
 
@@ -202,8 +195,7 @@ const Search = () => {
     setFacetedDocuments([]);
   }, [text, activeCollection?.id]);
   // Log facetedDocuments whenever it changes (helps debug merges from facet fetches)
-  useEffect(() => {
-  }, [facetedDocuments]);
+  useEffect(() => {}, [facetedDocuments]);
 
   // Build id_ER to display_name map from facets (prefer cache when available)
   const filterIdToDisplayName = useMemo(() => {
@@ -291,7 +283,8 @@ const Search = () => {
       id: f.id_ER.toLowerCase().trim(),
       name: (f.display_name || '').toLowerCase().trim(),
       display:
-        resolveFacetName(f.display_name || filterIdToDisplayName[f.id_ER]) || f.id_ER,
+        resolveFacetName(f.display_name || filterIdToDisplayName[f.id_ER]) ||
+        f.id_ER,
     }));
 
     return (hit: any): string[] => {
@@ -310,23 +303,31 @@ const Search = () => {
           const annId = (ann.id_ER || '').toLowerCase().trim();
           const annName = (ann.display_name || '').toLowerCase().trim();
           const match = normalized.find(
-            (n) =>
-              (n.id && n.id === annId) || (n.name && n.name === annName)
+            (n) => (n.id && n.id === annId) || (n.name && n.name === annName)
           );
-          if (match) names.add(resolveFacetName(ann.display_name) || match.display);
+          if (match)
+            names.add(resolveFacetName(ann.display_name) || match.display);
         });
       }
 
       return Array.from(names);
     };
-  }, [selectedFilters, filterIdToDocIds, filterIdToDisplayName, resolveFacetName]);
+  }, [
+    selectedFilters,
+    filterIdToDocIds,
+    filterIdToDisplayName,
+    resolveFacetName,
+  ]);
 
   // Wrapper to ensure we never set empty filters. Accepts an array of `id_ER` strings
   // and stores objects of shape `{ id_ER, display_name }` in the atom, where
   // `display_name` is the RAW stored name (a vault key for anonymized
   // entities) - see resolveFacetName. `names` (from FacetFilter) covers ids
   // this page's facet data doesn't include, e.g. loaded via "show more".
-  const setSelectedFilters = (filters: string[], names?: Record<string, string>) => {
+  const setSelectedFilters = (
+    filters: string[],
+    names?: Record<string, string>
+  ) => {
     const validFilters = filters.filter((f) => f && f.trim() !== '');
     const unique = Array.from(new Set(validFilters));
     const previousNames = new Map(
@@ -416,163 +417,63 @@ const Search = () => {
     router.push(url, undefined, { shallow: true });
   };
 
-  return data ? (
+  return (
     <ToolbarLayout>
-      {/* overflow-hidden here: the page itself must never scroll as one
-          document - the facets sidebar and the results column below each
-          get their own independent overflow-y-auto region instead. Without
-          this, there is no bounded scroll container for either column, so
-          "scrolling the sidebar" actually just scrolls the whole page. */}
-      <div className="flex flex-col h-screen overflow-hidden">
-        <div className="flex flex-col py-6 mt-16 px-24">
-          <form
-            id="search-form"
-            onSubmit={onSubmit(handleSubmit)}
-            className="mb-4"
-          >
-            <Searchbar
-              id="searchbar"
-              {...register('text')}
-              loading={isFetching}
-            />
-          </form>
-          <h2 id="search-documents-heading" className="text-2xl font-bold">
+      <div className="h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
+        <main className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden px-6 py-10">
+          <h1 className="shrink-0 text-2xl font-semibold text-foreground">
             {t('documents')}
-          </h2>
-        </div>
-        <motion.div
-          id="search-main"
-          style={{ ...(isFetching && { pointerEvents: 'none' }) }}
-          className="flex relative px-24 flex-1 overflow-hidden"
-          variants={variants}
-          animate={isFetching ? 'isFetching' : 'isNotFetching'}
-          transition={{ duration: 0.5 }}
-        >
-          {(facetsCache || (data && data.pages?.[0]?.facets)) && (
-            <div id="facets-container">
-              <Facets
-                facets={facetsCache || data.pages[0].facets}
-                selectedFilters={(selectedFilters || [])
-                  .filter((f) => f && f.id_ER && f.id_ER.trim() !== '')
-                  .map((f) => f.id_ER)}
-                // pass currently loaded backend hit ids so facets don't re-fetch documents already present
-                loadedDocIds={
-                  data
-                    ? data.pages
-                        .flatMap((p) => p.hits)
-                        .map((h: any) => String(h.id))
-                    : []
-                }
-                setSelectedFilters={(filters, names) => {
-                  // Filter out empty strings or whitespace-only strings
-                  const validFilters = filters.filter(
-                    (f) => f && f.trim() !== ''
-                  );
-                  setSelectedFilters(validFilters, names);
-                }}
-              />
-            </div>
-          )}
-          <div
-            ref={setResultsScrollEl}
-            className="flex-grow flex flex-col gap-4 p-6 overflow-y-auto overscroll-contain h-full"
-            style={{ zIndex: 5 }}
-          >
-            {/* top-0, not top-16: this header sticks relative to the
-                results column's own scroll container (see overflow-y-auto
-                above), which no longer has a fixed navbar overlapping its
-                internal top edge the way the old window-level scroll did. */}
-            <div className="flex flex-col sticky top-0 bg-white py-6 z-10">
-              <h4 id="results-count" className="text-lg font-semibold">
-                {`${data.pages[0].pagination.total_hits} ${t('results')}`}
-                {text &&
-                  typeof text === 'string' &&
-                  text.trim() !== '' &&
-                  ` ${t('for')} "${text}"`}
-              </h4>
-              {selectedFilters && selectedFilters.length > 0 && (
-                <div
-                  id="selected-filters"
-                  className="flex flex-row flex-wrap gap-2 mt-2"
-                >
-                  {
-                    // Group selected filters by their display_name so chips with
-                    // identical names are shown once. Clearing a grouped chip
-                    // will remove all filters having that display_name.
-                  }
-                  {Object.entries(
-                    (selectedFilters || []).reduce((acc: any, f: any) => {
-                      // Group by the resolved name: one de-anonymized person
-                      // spans many vault keys (one per mention).
-                      const name = resolveFacetName(f && f.display_name) || '';
-                      if (!acc[name]) acc[name] = [];
-                      acc[name].push(f.id_ER);
-                      return acc;
-                    }, {})
-                  ).map(([displayName, ids]) => (
-                    <FilterChip
-                      key={String(displayName) + (ids as string[]).join('-')}
-                      value={displayName}
-                      handleClear={() =>
-                        // remove all filters in this chip
-                        setSelectedFilters(
-                          (selectedFilters || [])
-                            .filter((filter) => !(ids as string[]).includes(filter.id_ER))
-                            .map((f) => f.id_ER)
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-              {(normalizedCachedFacets || (data && data.pages[0].facets)) && (
-                <ActiveFiltersList
-                  facets={normalizedCachedFacets || data.pages[0].facets}
-                />
-              )}
-            </div>
-            <div
-              id="documents-grid"
-              className="grid gap-x-8 gap-y-8"
-              style={{
-                gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))',
-              }}
+          </h1>
+
+          <div className="mt-4 flex shrink-0 items-center gap-3">
+            <form
+              id="search-form"
+              onSubmit={onSubmit(handleSubmit)}
+              className="min-w-0 flex-1"
             >
-              {reorderedDocuments.map((hit) => {
-                const matchedDisplayNames = matchedFilterNamesForHit(hit);
-                return (
-                  <DocumentHit
-                    key={hit._id}
-                    hit={hit}
-                    highlight={matchedDisplayNames.length > 0}
-                    matchedDisplayNames={matchedDisplayNames}
-                    selectedFilters={(selectedFilters || []).map(
-                      (f) => f.id_ER
-                    )}
-                    filterIdToDisplayName={filterIdToDisplayName}
-                  />
-                );
-              })}
-            </div>
-            {hasNextPage && (
-              <div ref={ref} id="load-more-container" className="w-full">
-                <Button
-                  id="load-more-btn"
-                  loading={isFetching}
-                  onClick={() => fetchNextPage()}
-                  className="bg-slate-900 mx-auto"
-                >
-                  {t('loadMore')}
-                </Button>
+              <Searchbar
+                id="searchbar"
+                {...register('text')}
+                loading={isFetching}
+              />
+            </form>
+            <Button
+              color="primary"
+              radius="sm"
+              className="h-10 min-w-0 px-4 text-sm font-medium"
+              startContent={<Plus size={16} aria-hidden="true" />}
+            >
+              {t('addDocuments')}
+            </Button>
+          </div>
+
+          <div className="mt-8 min-h-0 flex-1 overflow-hidden">
+            {!data ? (
+              <div className="flex justify-center py-10">
+                <Spinner size="lg" />
+              </div>
+            ) : reorderedDocuments.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                {t('noDocuments')}
+              </p>
+            ) : (
+              <div
+                ref={setResultsScrollEl}
+                className="h-full overflow-y-auto overscroll-contain"
+              >
+                <DocumentList documents={reorderedDocuments} />
+                {hasNextPage && (
+                  <div ref={ref} className="flex justify-center py-6">
+                    {isFetching && <Spinner size="sm" />}
+                  </div>
+                )}
               </div>
             )}
           </div>
-        </motion.div>
+        </main>
       </div>
       <LLMButton />
     </ToolbarLayout>
-  ) : (
-    <LoadingOverlay show />
   );
 };
 

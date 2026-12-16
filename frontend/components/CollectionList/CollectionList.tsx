@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useAtom } from 'jotai';
 import { ReactNode } from 'react';
-import { Download, File, Folder, List, Pencil, Trash2 } from 'lucide-react';
-import { Collection } from '@/atoms/collection';
+import { Download, FileText, Folder, List, Pencil, Trash2 } from 'lucide-react';
+import { activeCollectionAtom, Collection } from '@/atoms/collection';
 import { useText } from '@/components/TranslationProvider';
 import { cn } from '@/lib/utils';
 
@@ -49,6 +50,7 @@ type CollectionRowProps = {
   onDelete?: (collection: Collection) => void;
   onEdit?: (collection: Collection) => void;
   onDownload: (collection: Collection) => void;
+  onSelect: (collection: Collection) => void;
 };
 
 const CollectionRow = ({
@@ -58,6 +60,7 @@ const CollectionRow = ({
   onDelete,
   onEdit,
   onDownload,
+  onSelect,
 }: CollectionRowProps) => {
   const t = useText('collections');
   const documentCount = collection.documentCount ?? 0;
@@ -72,8 +75,12 @@ const CollectionRow = ({
       className="group relative border-b border-border last:border-b-0"
     >
       <Link
-        href={`/collections/${collection.id}`}
+        href="/search?text="
         passHref
+        onClick={(event) => {
+          event.preventDefault();
+          onSelect(collection);
+        }}
         className="flex flex-col gap-3 border-l-4 border-transparent py-7 pl-5 pr-32 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
         <div className="flex items-center gap-3">
@@ -103,7 +110,7 @@ const CollectionRow = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <File
+            <FileText
               className="h-4 w-4 shrink-0 text-muted-foreground"
               strokeWidth={1.75}
             />
@@ -147,6 +154,16 @@ const CollectionList = ({
   onEdit,
 }: CollectionListProps) => {
   const router = useRouter();
+  const [, setActiveCollection] = useAtom(activeCollectionAtom);
+
+  const handleSelect = (collection: Collection) => {
+    setActiveCollection(collection);
+    router.push(
+      { pathname: '/search', query: { ...router.query, text: '' } },
+      undefined,
+      { shallow: true }
+    );
+  };
 
   const handleDownload = (collection: Collection) => {
     const anchor = document.createElement('a');
@@ -170,6 +187,7 @@ const CollectionList = ({
           onDelete={onDelete}
           onEdit={onEdit}
           onDownload={handleDownload}
+          onSelect={handleSelect}
         />
       ))}
     </ul>

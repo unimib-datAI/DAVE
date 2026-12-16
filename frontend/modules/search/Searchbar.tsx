@@ -1,8 +1,7 @@
 import { cn } from '@/lib/utils';
 import { Spinner } from '@heroui/react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { SearchIcon, ArrowRight } from 'lucide-react';
-import { HTMLAttributes, forwardRef, useState } from 'react';
+import { Search } from 'lucide-react';
+import { HTMLAttributes, forwardRef } from 'react';
 import { useText } from '@/components/TranslationProvider';
 
 type SearchbarProps = HTMLAttributes<HTMLInputElement> & {
@@ -10,54 +9,35 @@ type SearchbarProps = HTMLAttributes<HTMLInputElement> & {
 };
 
 const Searchbar = forwardRef<HTMLInputElement, SearchbarProps>((props, ref) => {
-  const [focused, setFocused] = useState(false);
   const t = useText('search');
+  const { loading, className, id: _id, ...inputProps } = props;
 
   return (
-    <div className={cn('relative flex flex-col', props.className)}>
-      <AnimatePresence>
-        {focused && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            className="bg-gradient-colors absolute -inset-1  rounded-full"
-          />
-        )}
-      </AnimatePresence>
-      <div
-        id="searchbar-container"
-        className={cn(
-          'flex flex-row items-center border-[1px] border-solid  border-slate-200 rounded-full py-1 px-3 w-full gap-4 bg-background'
-        )}
-      >
-        <SearchIcon />
-        <input
-          {...props}
-          id="search-input"
-          ref={ref}
-          className="text-slate-800 resize-none bg-transparent w-full h-full border-none"
-          spellCheck="false"
-          placeholder={t('searchDocuments')}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-        />
-        <button
-          id="search-submit-btn"
-          className={cn(
-            'flex flex-col items-center justify-center bg-slate-950 text-white border-none rounded-full h-9 w-9 cursor-pointer transition-all',
-            {
-              'opacity-20': !focused,
-            }
-          )}
-        >
-          {props.loading ? (
-            <Spinner color="current" size="sm" />
-          ) : (
-            <ArrowRight />
-          )}
-        </button>
-      </div>
+    <div
+      className={cn(
+        'flex h-10 w-full items-center gap-2 rounded-md bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary',
+        className
+      )}
+    >
+      <Search
+        className="h-4 w-4 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <input
+        {...inputProps}
+        id="search-input"
+        ref={ref}
+        type="search"
+        className="h-full w-full appearance-none bg-transparent p-0 text-sm leading-10 text-foreground outline-none placeholder:text-muted-foreground"
+        spellCheck="false"
+        placeholder={t('searchDocuments')}
+      />
+      <button
+        type="submit"
+        className="sr-only"
+        aria-label={t('searchDocuments')}
+      />
+      {loading && <Spinner size="sm" />}
     </div>
   );
 });
