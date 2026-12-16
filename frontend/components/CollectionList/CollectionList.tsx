@@ -7,25 +7,49 @@ import { cn } from '@/lib/utils';
 
 type CollectionListProps = {
   collections: Collection[];
+  canDelete?: boolean;
+  onDelete?: (collection: Collection) => void;
 };
 
 type ActionButtonProps = {
   label: string;
+  onClick?: () => void;
+  disabled?: boolean;
   children: ReactNode;
 };
 
-const ActionButton = ({ label, children }: ActionButtonProps) => (
+const ActionButton = ({
+  label,
+  onClick,
+  disabled,
+  children,
+}: ActionButtonProps) => (
   <button
     type="button"
     aria-label={label}
     title={label}
-    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    onClick={(event) => {
+      event.stopPropagation();
+      onClick?.();
+    }}
+    disabled={disabled}
+    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
   >
     {children}
   </button>
 );
 
-const CollectionRow = ({ collection }: { collection: Collection }) => {
+type CollectionRowProps = {
+  collection: Collection;
+  canDelete: boolean;
+  onDelete?: (collection: Collection) => void;
+};
+
+const CollectionRow = ({
+  collection,
+  canDelete,
+  onDelete,
+}: CollectionRowProps) => {
   const t = useText('collections');
   const documentCount = collection.documentCount ?? 0;
   const countLabel =
@@ -36,7 +60,7 @@ const CollectionRow = ({ collection }: { collection: Collection }) => {
   return (
     <li
       id={`collection-${collection.id}`}
-      className="group relative border-b border-border"
+      className="group relative border-b border-border last:border-b-0"
     >
       <Link
         href={`/collections/${collection.id}`}
@@ -81,7 +105,11 @@ const CollectionRow = ({ collection }: { collection: Collection }) => {
         </div>
       </Link>
       <div className="invisible absolute right-5 top-7 flex items-center gap-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <ActionButton label={t('delete')}>
+        <ActionButton
+          label={t('delete')}
+          onClick={() => onDelete?.(collection)}
+          disabled={!canDelete || !onDelete}
+        >
           <Trash2 size={20} strokeWidth={1.75} />
         </ActionButton>
         <ActionButton label={t('download')}>
@@ -95,10 +123,19 @@ const CollectionRow = ({ collection }: { collection: Collection }) => {
   );
 };
 
-const CollectionList = ({ collections }: CollectionListProps) => (
-  <ul className="border-t border-border">
+const CollectionList = ({
+  collections,
+  canDelete = false,
+  onDelete,
+}: CollectionListProps) => (
+  <ul>
     {collections.map((collection) => (
-      <CollectionRow key={collection.id} collection={collection} />
+      <CollectionRow
+        key={collection.id}
+        collection={collection}
+        canDelete={canDelete}
+        onDelete={onDelete}
+      />
     ))}
   </ul>
 );

@@ -6,6 +6,7 @@ import { Plus, Search } from 'lucide-react';
 import { useQuery } from '@/utils/trpc';
 import { Collection } from '@/atoms/collection';
 import { CollectionList } from '@/components/CollectionList';
+import { DeleteCollectionModal } from '@/components/DeleteCollectionModal';
 import { NewCollectionPanel } from '@/components/NewCollectionPanel';
 import { ToolbarLayout } from '@/components/ToolbarLayout';
 import { useText } from '@/components/TranslationProvider';
@@ -18,8 +19,10 @@ const Homepage = () => {
   const t = useText('collections');
   const authEnabled = isAuthEnabled();
   const { data: session, status } = useSession();
-  const { canCreate } = useCollectionPermissions();
+  const { canCreate, canDelete } = useCollectionPermissions();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [collectionToDelete, setCollectionToDelete] =
+    useState<Collection | null>(null);
   const token = (session as any)?.accessToken as string | undefined;
   const currentUserId = (session as any)?.user?.userId as string | undefined;
   const queryEnabled = !authEnabled || (status === 'authenticated' && !!token);
@@ -46,7 +49,7 @@ const Homepage = () => {
             isPanelOpen && 'lg:mr-[600px]'
           )}
         >
-          <main className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden px-6 py-10">
+          <main className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden px-6 py-10">
             <h1 className="shrink-0 text-2xl font-semibold text-foreground">
               {t('title')}
             </h1>
@@ -90,7 +93,11 @@ const Homepage = () => {
                   {t('emptyState')}
                 </p>
               ) : (
-                <CollectionList collections={collections} />
+                <CollectionList
+                  collections={collections}
+                  canDelete={canDelete}
+                  onDelete={setCollectionToDelete}
+                />
               )}
             </div>
           </main>
@@ -113,6 +120,13 @@ const Homepage = () => {
           currentUserId={currentUserId}
           onClose={() => setIsPanelOpen(false)}
           onCreated={refetch}
+        />
+
+        <DeleteCollectionModal
+          collection={collectionToDelete}
+          token={token}
+          onClose={() => setCollectionToDelete(null)}
+          onDeleted={refetch}
         />
       </div>
     </ToolbarLayout>

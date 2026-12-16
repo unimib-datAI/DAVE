@@ -6,8 +6,8 @@ const GlobalStyles = css`
     min-height: 100vh;
     padding: 0;
     margin: 0;
-    font-family: 'Inter', sans-serif;
-    --nextui-fonts-sans: 'Inter', sans-serif;
+    font-family: var(--font-sans);
+    --nextui-fonts-sans: var(--font-sans);
     background: #FFF;
   }
 

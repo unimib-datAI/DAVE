@@ -146,6 +146,11 @@ const t: Translation = {
     shareWithLabel: 'Share with...',
     noUsersAvailable: 'No users available.',
     createError: 'Failed to create collection.',
+    deleteModalTitle: 'Delete “{name}”',
+    deleteModalWarning:
+      'Warning! This action is permanent, all the files and annotations in this collection will be removed. To confirm, type “{name}” in the box below',
+    typeToConfirmPlaceholder: 'Type here...',
+    deleteError: 'Failed to delete collection.',
     confirm: 'Confirm',
     shareWithUsers: 'Share with users:',
     cancel: 'Cancel',

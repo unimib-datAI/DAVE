@@ -147,6 +147,11 @@ const t: Translation = {
     shareWithLabel: 'Condividi con...',
     noUsersAvailable: 'Nessun utente disponibile.',
     createError: 'Impossibile creare la collezione.',
+    deleteModalTitle: 'Elimina “{name}”',
+    deleteModalWarning:
+      'Attenzione! Questa azione è permanente, tutti i file e le annotazioni in questa collezione verranno rimossi. Per confermare, digita “{name}” nel campo sottostante',
+    typeToConfirmPlaceholder: 'Scrivi qui...',
+    deleteError: 'Impossibile eliminare la collezione.',
     confirm: 'Conferma',
     shareWithUsers: 'Condividi con utenti:',
     cancel: 'Annulla',
