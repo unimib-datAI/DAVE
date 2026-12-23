@@ -114,6 +114,10 @@ const t: Translation = {
     },
     noPreview: 'Anteprima non disponibile',
     deleteDocument: 'Elimina documento',
+    deleteDocumentTitle: 'Eliminare il documento?',
+    deleteDocumentBody:
+      '“{name}” verrà eliminato definitivamente. Non potrai annullare questa azione.',
+    deleteDocumentError: 'Impossibile eliminare il documento.',
     deleteConfirmation: 'Sei sicuro di voler eliminare questo documento?',
     uploadAnnotatedDocuments: 'Carica documenti',
     documentDeleted: 'Documento eliminato con successo',

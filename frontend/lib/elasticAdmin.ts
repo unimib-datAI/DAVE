@@ -70,6 +70,7 @@ export async function deleteElasticDocument(
   try {
     const response: any = await client.deleteByQuery({
       index: indexName,
+      refresh: true,
       query: collectionId
         ? {
             bool: {

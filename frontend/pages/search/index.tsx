@@ -1,5 +1,5 @@
 import { useForm } from '@/hooks';
-import { useInfiniteQuery, useQuery } from '@/utils/trpc';
+import { useContext, useInfiniteQuery, useQuery } from '@/utils/trpc';
 import { useSession, getSession } from 'next-auth/react';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/router';
@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { Button, Spinner } from '@heroui/react';
 import { DocumentList } from '@/modules/search/DocumentList';
+import { UploadDocumentsModal } from '@/components/UploadDocumentsModal';
+import { uploadModalOpenAtom } from '@/atoms/upload';
 import { Searchbar } from '@/modules/search/Searchbar';
 import { LLMButton } from '@/modules/search/LLMButton';
 import { useAtom } from 'jotai';
@@ -22,6 +24,7 @@ import { activeCollectionAtom } from '@/atoms/collection';
 import { GetServerSideProps } from 'next';
 import { useText } from '@/components/TranslationProvider';
 import { loadLocale } from '@/translation';
+import { FacetedQueryHit } from '@/server/routers/search';
 
 const getFacetsFromUrl = (
   facets: Record<string, string | string[] | undefined>
@@ -52,6 +55,7 @@ const getFacetsFromUrl = (
 
 const Search = () => {
   const router = useRouter();
+  const utils = useContext();
   const t = useText('search');
   const [facetedDocuments, setFacetedDocuments] = useAtom(facetsDocumentsAtom);
   const [selectedFilters, setSelectedFiltersRaw] = useAtom(selectedFiltersAtom);
@@ -67,6 +71,7 @@ const Search = () => {
   );
   const [seelctedFiltersDetails, setSelectedFiltersDetails] = useState([]);
   const [activeCollection] = useAtom(activeCollectionAtom);
+  const [, setUploadModalOpen] = useAtom(uploadModalOpenAtom);
   const [isAnonymized] = useAtom(globalAnonymizationAtom);
   // Wrapper to ensure we never set empty filters. (Defined below after we build
   // `filterIdToDisplayName` so we can populate `display_name`.)
@@ -89,31 +94,61 @@ const Search = () => {
     }
   }, [router.query]);
 
-  const { data, hasNextPage, fetchNextPage, isFetching } = useInfiniteQuery(
-    [
-      'search.facetedSearch',
+  const searchQueryInput = {
+    text: (text as string) || '',
+    ...facets,
+    limit: 20,
+    collectionId:
+      activeCollection && activeCollection.id ? activeCollection.id : 'N/A',
+    isAnonymized,
+  };
+  const searchQueryKey = [
+    'search.facetedSearch',
+    searchQueryInput,
+  ] as ['search.facetedSearch', typeof searchQueryInput];
+
+  const { data, hasNextPage, fetchNextPage, isFetching, refetch } =
+    useInfiniteQuery(
+      searchQueryKey,
       {
-        text: (text as string) || '',
-        ...facets,
-        limit: 20,
-        collectionId:
-          activeCollection && activeCollection.id ? activeCollection.id : 'N/A',
-        isAnonymized,
-      },
-    ],
-    {
-      staleTime: Infinity,
-      getNextPageParam: (lastPage) =>
-        lastPage.pagination.current_page < lastPage.pagination.total_pages
-          ? lastPage.pagination.current_page + 1
-          : undefined,
-      getPreviousPageParam: (firstPage) =>
-        firstPage.pagination.current_page > 1
-          ? firstPage.pagination.current_page - 1
-          : undefined,
-      keepPreviousData: true,
-    }
-  );
+        staleTime: Infinity,
+        getNextPageParam: (lastPage) =>
+          lastPage.pagination.current_page < lastPage.pagination.total_pages
+            ? lastPage.pagination.current_page + 1
+            : undefined,
+        getPreviousPageParam: (firstPage) =>
+          firstPage.pagination.current_page > 1
+            ? firstPage.pagination.current_page - 1
+            : undefined,
+        keepPreviousData: true,
+      }
+    );
+
+  const handleDocumentDeleted = (document: FacetedQueryHit) => {
+    const isSameDocument = (hit: any) =>
+      String(hit._id) === String(document._id) ||
+      String(hit.id) === String(document.id);
+
+    utils.setQueryData(searchQueryKey, (oldData: any) =>
+      oldData
+        ? {
+            ...oldData,
+            pages: oldData.pages.map((page: any) => ({
+              ...page,
+              hits: (page.hits ?? []).filter(
+                (hit: any) => !isSameDocument(hit)
+              ),
+            })),
+          }
+        : oldData
+    );
+    setFacetedDocuments((previous) =>
+      (previous ?? []).filter((hit: any) => !isSameDocument(hit))
+    );
+    refetch();
+    utils.invalidateQueries(['collection.getAll']);
+    utils.invalidateQueries(['collection.facetsCachePaginated']);
+  };
 
   // Fetch facets cache for active collection via tRPC
   const { data: session } = useSession();
@@ -442,6 +477,7 @@ const Search = () => {
               radius="sm"
               className="h-10 min-w-0 px-4 text-sm font-medium"
               startContent={<Plus size={16} aria-hidden="true" />}
+              onPress={() => setUploadModalOpen(true)}
             >
               {t('addDocuments')}
             </Button>
@@ -461,7 +497,10 @@ const Search = () => {
                 ref={setResultsScrollEl}
                 className="h-full overflow-y-auto overscroll-contain"
               >
-                <DocumentList documents={reorderedDocuments} />
+                <DocumentList
+                  documents={reorderedDocuments}
+                  onDocumentDeleted={handleDocumentDeleted}
+                />
                 {hasNextPage && (
                   <div ref={ref} className="flex justify-center py-6">
                     {isFetching && <Spinner size="sm" />}
@@ -472,6 +511,10 @@ const Search = () => {
           </div>
         </main>
       </div>
+      <UploadDocumentsModal
+        collectionId={activeCollection?.id}
+        doneUploading={refetch}
+      />
       <LLMButton />
     </ToolbarLayout>
   );

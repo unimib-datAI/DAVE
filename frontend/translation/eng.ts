@@ -113,6 +113,10 @@ const t: Translation = {
     },
     noPreview: 'No preview available',
     deleteDocument: 'Delete document',
+    deleteDocumentTitle: 'Delete document?',
+    deleteDocumentBody:
+      '“{name}” will be permanently deleted. You will not be able to undo this action.',
+    deleteDocumentError: 'Failed to delete document.',
     deleteConfirmation: 'Are you sure you want to delete this document?',
     uploadAnnotatedDocuments: 'Upload documents',
     documentDeleted: 'Document deleted successfully',

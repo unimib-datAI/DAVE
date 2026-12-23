@@ -108,6 +108,9 @@ export type Translation = {
     };
     noPreview: string;
     deleteDocument: string;
+    deleteDocumentTitle: string;
+    deleteDocumentBody: string;
+    deleteDocumentError: string;
     deleteConfirmation: string;
     uploadAnnotatedDocuments: string;
     documentDeleted: string;

@@ -5,166 +5,22 @@ import {
   ModalBody,
   ModalFooter,
   Button,
-  Progress,
-  Checkbox,
-  Input,
 } from '@heroui/react';
 import { useAtom } from 'jotai';
 import { uploadModalOpenAtom } from '@/atoms/upload';
 import { useUploadJobs } from '@/hooks/upload';
-
-import { useMutation, useContext, useQuery } from '@/utils/trpc';
-import { useRef, useState, useEffect } from 'react';
-import styled from '@emotion/styled';
-import { FiUpload } from '@react-icons/all-files/fi/FiUpload';
-import { FiX } from '@react-icons/all-files/fi/FiX';
+import { useQuery } from '@/utils/trpc';
+import { useState, useEffect } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { activeCollectionAtom } from '@/atoms/collection';
-import { message, Select, Progress as AntProgress } from 'antd';
+import { message } from 'antd';
 import { useSession } from 'next-auth/react';
 import { useText } from '@/components/TranslationProvider';
-
-const UploadContainer = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '1rem',
-  padding: '1rem 0',
-});
-
-const TabsList = styled(Tabs.List)({
-  display: 'flex',
-  borderBottom: '1px solid #e5e5e5',
-  marginBottom: '1rem',
-});
-
-const TabsTrigger = styled(Tabs.Trigger)<{ active?: boolean }>((props) => ({
-  flex: 1,
-  padding: '0.75rem 1rem',
-  border: 'none',
-  background: 'transparent',
-  cursor: 'pointer',
-  fontSize: '0.875rem',
-  fontWeight: 500,
-  color: props.active ? '#0070f3' : '#666',
-  borderBottom: props.active ? '2px solid #0070f3' : '2px solid transparent',
-  transition: 'all 0.2s',
-  '&:hover': {
-    color: '#0070f3',
-  },
-  '&[data-state="active"]': {
-    color: '#0070f3',
-    borderBottom: '2px solid #0070f3',
-  },
-}));
-
-const TabsContent = styled(Tabs.Content)({
-  '&[data-state="active"]': {
-    display: 'block',
-  },
-  '&[data-state="inactive"]': {
-    display: 'none',
-  },
-});
-
-const FileInputLabel = styled.label<{ isDragOver?: boolean }>((props) => ({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '2rem',
-  border: `2px dashed ${props.isDragOver ? '#0070f3' : '#ccc'}`,
-  borderRadius: '8px',
-  cursor: 'pointer',
-  transition: 'all 0.2s',
-  backgroundColor: props.isDragOver ? '#e6f3ff' : 'transparent',
-  '&:hover': {
-    borderColor: '#888',
-    backgroundColor: '#f9f9f9',
-  },
-}));
-
-const FileInput = styled.input({
-  display: 'none',
-});
-
-const FileList = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '0.5rem',
-  maxHeight: '200px',
-  overflowY: 'auto',
-});
-
-const FileItem = styled.div({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '0.5rem',
-  backgroundColor: '#f5f5f5',
-  borderRadius: '4px',
-});
-
-const ErrorList = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '0.5rem',
-  marginTop: '1rem',
-  maxHeight: '150px',
-  overflowY: 'auto',
-});
-
-const ErrorItem = styled.div({
-  padding: '0.5rem',
-  backgroundColor: '#fee',
-  borderRadius: '4px',
-  fontSize: '0.875rem',
-  color: '#c00',
-});
-
-const JobsPanel = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '0.75rem',
-  marginTop: '1rem',
-  maxHeight: '260px',
-  overflowY: 'auto',
-});
-
-const JobCard = styled.div({
-  padding: '0.75rem',
-  backgroundColor: '#f9fafb',
-  border: '1px solid #eee',
-  borderRadius: '6px',
-});
-
-const JobCardHeader = styled.div({
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  marginBottom: '0.5rem',
-  gap: '0.5rem',
-});
-
-const JobTitle = styled.span({
-  fontSize: '0.8125rem',
-  fontWeight: 600,
-  color: '#333',
-});
-
-const JobSubtitle = styled.span({
-  fontSize: '0.75rem',
-  color: '#666',
-});
-
-const DismissButton = styled.button({
-  border: 'none',
-  background: 'transparent',
-  cursor: 'pointer',
-  color: '#999',
-  display: 'flex',
-  alignItems: 'center',
-  '&:hover': { color: '#333' },
-});
+import { UploadFileType } from './types';
+import AnonymizeOptions from './AnonymizeOptions';
+import JsonUploadTab from './JsonUploadTab';
+import TxtUploadTab from './TxtUploadTab';
+import UploadJobsPanel from './UploadJobsPanel';
 
 interface props {
   collectionId?: string;
@@ -178,23 +34,19 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     useUploadJobs();
   const [activeCollection, setActiveCollection] = useAtom(activeCollectionAtom);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [isDragOver, setIsDragOver] = useState(false);
   const [activeTab, setActiveTab] = useState<'json' | 'txt'>('json');
   const [selectedConfigId, setSelectedConfigId] = useState<string | null>(null);
   const [toAnonymize, setToAnonymize] = useState(false);
   const [anonymizeTypes, setAnonymizeTypes] = useState<string[]>([]);
   const [anonymizeTypesInput, setAnonymizeTypesInput] = useState('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [jsonEntityTypes, setJsonEntityTypes] = useState<string[]>([]);
   const [loadingJsonEntityTypes, setLoadingJsonEntityTypes] = useState(false);
   // Sync input value with anonymizeTypes state
   useEffect(() => {
     setAnonymizeTypesInput(anonymizeTypes.join(', '));
   }, [anonymizeTypes]);
-  const txtFileInputRef = useRef<HTMLInputElement>(null);
-  const trpcContext = useContext();
   const token = session?.accessToken as string | undefined;
-  const refreshToken = session?.refreshToken as string | undefined;
+  const refreshToken = (session as any)?.refreshToken as string | undefined;
   const authDisabled = process.env.NEXT_PUBLIC_USE_AUTH === 'false';
   // When auth is disabled, pass an empty string token to satisfy backend schema validation.
   const tokenForApi = token ?? '';
@@ -211,49 +63,30 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
   };
 
   // Fetch configurations
-  const { data: configurations = [], isLoading: configurationsLoading } =
-    useQuery(['document.getConfigurations', { token: tokenForApi }], {
+  const { data: configurations = [] } = useQuery(
+    ['document.getConfigurations', { token: tokenForApi }],
+    {
       enabled: authDisabled || (status === 'authenticated' && !!token),
-    });
+    }
+  );
 
   // Get active configuration
-  const { data: activeConfig, isLoading: activeConfigLoading } = useQuery(
+  const { data: activeConfig } = useQuery(
     ['document.getActiveConfiguration', { token: tokenForApi }],
     {
       enabled: authDisabled || (status === 'authenticated' && !!token),
     }
   );
 
-  const handleFileSelect = (
-    event: React.ChangeEvent<HTMLInputElement>,
-    fileType: 'json' | 'txt'
-  ) => {
-    const files = event.target.files;
-    if (files) {
-      const extension = fileType === 'json' ? '.json' : '.txt';
-      const filteredFiles = Array.from(files).filter((file) =>
-        file.name.endsWith(extension)
+  const handleFilesSelected = (files: File[], fileType: UploadFileType) => {
+    const extension = fileType === 'json' ? '.json' : '.txt';
+    const filteredFiles = files.filter((file) => file.name.endsWith(extension));
+    setSelectedFiles(filteredFiles);
+    if (fileType === 'json') {
+      getEntityTypesFromJson(
+        filteredFiles.filter((file) => file.name.endsWith('.json'))
       );
-      setSelectedFiles(filteredFiles);
-      // For JSONs, extract entity types immediately when selecting via file input
-      if (fileType === 'json') {
-        getEntityTypesFromJson(
-          filteredFiles.filter((file) => file.name.endsWith('.json'))
-        );
-      }
     }
-  };
-
-  const handleDragOver = (event: React.DragEvent<HTMLLabelElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (event: React.DragEvent<HTMLLabelElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setIsDragOver(false);
   };
   const getEntityTypesFromJson = async (files: File[]) => {
     setLoadingJsonEntityTypes(true);
@@ -288,27 +121,6 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
     setJsonEntityTypes(typesArray);
     setLoadingJsonEntityTypes(false);
   };
-  const handleDrop = (
-    event: React.DragEvent<HTMLLabelElement>,
-    fileType: 'json' | 'txt'
-  ) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setIsDragOver(false);
-
-    const files = event.dataTransfer.files;
-    if (files) {
-      const extension = fileType === 'json' ? '.json' : '.txt';
-      const filteredFiles = Array.from(files).filter((file) =>
-        file.name.endsWith(extension)
-      );
-      setSelectedFiles(filteredFiles);
-      getEntityTypesFromJson(
-        filteredFiles.filter((file) => file.name.endsWith('.json'))
-      );
-    }
-  };
-
   const handleRemoveFile = (index: number) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
@@ -432,362 +244,104 @@ const UploadDocumentsModal = ({ collectionId, doneUploading }: props) => {
       onOpenChange={(v) => {
         if (!v) handleClose();
       }}
+      size="3xl"
+      scrollBehavior="inside"
+      classNames={{
+        base: 'rounded-xl bg-background text-foreground',
+        header: 'px-8 pb-2 pt-8',
+        body: 'px-8 py-4',
+        footer: 'px-8 pb-8 pt-4',
+      }}
     >
       <ModalContent>
-        {(close) => (
+        {() => (
           <>
-            <ModalHeader>
-              <strong style={{ fontSize: 18 }}>{t('header')}</strong>
+            <ModalHeader className="flex-col items-start gap-1">
+              <h2 className="text-2xl font-semibold leading-tight text-foreground">
+                {t('header')}
+              </h2>
             </ModalHeader>
-            <ModalBody>
-              <div style={{ marginBottom: '1rem' }}>
-                <Checkbox
-                  checked={toAnonymize}
-                  onChange={(e: any) =>
-                    setToAnonymize(Boolean(e?.target?.checked ?? e))
-                  }
-                >
-                  {t('anonymize')}
-                </Checkbox>
-                {toAnonymize && (
-                  <div style={{ marginTop: '0.5rem', marginLeft: '1.5rem' }}>
-                    <span style={{ display: 'block', marginBottom: '0.25rem' }}>
-                      {t('anonymizeTypesLabel')}
-                    </span>
-
-                    {activeTab === 'json' ? (
-                      // Ant Design Select for JSON tab
-                      <Select
-                        mode="multiple"
-                        placeholder={t('anonymizeTypesPlaceholder')}
-                        value={anonymizeTypes}
-                        onChange={(values: any) => {
-                          const vals = Array.isArray(values)
-                            ? values
-                            : [values];
-                          setAnonymizeTypes(vals as string[]);
-                          setAnonymizeTypesInput((vals as string[]).join(', '));
-                        }}
-                        loading={loadingJsonEntityTypes}
-                        allowClear
-                        style={{ width: '100%' }}
-                        options={jsonEntityTypes.map((type) => ({
-                          label: type,
-                          value: type,
-                        }))}
-                        getPopupContainer={(trigger) =>
-                          trigger.parentElement || document.body
-                        }
-                        dropdownStyle={{ zIndex: 10000 }}
-                      />
-                    ) : (
-                      <>
-                        <Input
-                          placeholder={t('anonymizeTypesPlaceholder')}
-                          value={anonymizeTypesInput}
-                          onChange={(e) =>
-                            setAnonymizeTypesInput(e.target.value)
-                          }
-                          onBlur={() => {
-                            const types = anonymizeTypesInput
-                              .split(',')
-                              .map((type) => type.trim())
-                              .filter((type) => type.length > 0);
-                            setAnonymizeTypes(types);
-                          }}
-                          style={{ width: '100%' }}
-                        />
-                        <span
-                          style={{
-                            fontSize: 10,
-                            color: '#666',
-                            marginTop: '0.25rem',
-                            display: 'block',
-                          }}
-                        >
-                          {t('anonymizeTypesHelp')}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
+            <ModalBody
+              onDragEnter={(e) => e.preventDefault()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => e.preventDefault()}
+            >
+              <AnonymizeOptions
+                toAnonymize={toAnonymize}
+                onToAnonymizeChange={setToAnonymize}
+                activeTab={activeTab}
+                anonymizeTypes={anonymizeTypes}
+                onAnonymizeTypesChange={(types) => setAnonymizeTypes(types)}
+                anonymizeTypesInput={anonymizeTypesInput}
+                onAnonymizeTypesInputChange={setAnonymizeTypesInput}
+                jsonEntityTypes={jsonEntityTypes}
+                loadingJsonEntityTypes={loadingJsonEntityTypes}
+              />
 
               <Tabs.Root value={activeTab} onValueChange={handleTabChange}>
-                <TabsList>
-                  <TabsTrigger value="json">{t('tabs.json')}</TabsTrigger>
-                  <TabsTrigger value="txt">{t('tabs.txt')}</TabsTrigger>
-                </TabsList>
+                <Tabs.List className="mb-4 flex gap-1 rounded-lg bg-secondary p-1">
+                  <Tabs.Trigger
+                    value="json"
+                    className="flex-1 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                  >
+                    {t('tabs.json')}
+                  </Tabs.Trigger>
+                  <Tabs.Trigger
+                    value="txt"
+                    className="flex-1 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                  >
+                    {t('tabs.txt')}
+                  </Tabs.Trigger>
+                </Tabs.List>
 
-                <TabsContent value="json">
-                  <UploadContainer>
-                    {selectedFiles.length === 0 && (
-                        <>
-                          <FileInputLabel
-                            htmlFor="upload-file-input"
-                            isDragOver={isDragOver && activeTab === 'json'}
-                            onDragOver={handleDragOver}
-                            onDragLeave={handleDragLeave}
-                            onDrop={(e) => handleDrop(e, 'json')}
-                          >
-                            <FiUpload size={32} />
-                            <span
-                              style={{ marginTop: '0.5rem', display: 'block' }}
-                            >
-                              {isDragOver
-                                ? t('jsonTab.dropFiles')
-                                : t('jsonTab.clickSelect')}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: 12,
-                                color: '#888',
-                                marginTop: '0.25rem',
-                                display: 'block',
-                              }}
-                            >
-                              {t('jsonTab.description')}
-                            </span>
-                          </FileInputLabel>
-                          <FileInput
-                            ref={fileInputRef}
-                            id="upload-file-input"
-                            data-testid="upload-file-input"
-                            type="file"
-                            accept=".json"
-                            multiple
-                            onChange={(e) => handleFileSelect(e, 'json')}
-                          />
-                        </>
-                      )}
+                <Tabs.Content
+                  value="json"
+                  className="data-[state=inactive]:hidden"
+                >
+                  <JsonUploadTab
+                    selectedFiles={selectedFiles}
+                    onFiles={handleFilesSelected}
+                    onRemoveFile={handleRemoveFile}
+                  />
+                </Tabs.Content>
 
-                    {selectedFiles.length > 0 && (
-                        <FileList>
-                          <strong style={{ fontSize: 14 }}>
-                            {t('selectedFiles', { n: selectedFiles.length })}
-                          </strong>
-                          {selectedFiles.map((file, index) => (
-                            <FileItem
-                              data-testid="upload-file-item"
-                              key={index}
-                            >
-                              <span style={{ fontSize: 14 }}>{file.name}</span>
-                              <Button onPress={() => handleRemoveFile(index)}>
-                                <FiX />
-                              </Button>
-                            </FileItem>
-                          ))}
-                        </FileList>
-                      )}
-                  </UploadContainer>
-                </TabsContent>
+                <Tabs.Content
+                  value="txt"
+                  className="data-[state=inactive]:hidden"
+                >
+                  <TxtUploadTab
+                    selectedFiles={selectedFiles}
+                    onFiles={handleFilesSelected}
+                    onRemoveFile={handleRemoveFile}
+                    configurations={configurations}
+                    activeConfig={activeConfig}
+                    selectedConfigId={selectedConfigId}
+                    onConfigChange={setSelectedConfigId}
+                  />
+                </Tabs.Content>
 
-                <TabsContent value="txt">
-                  <UploadContainer>
-                    <div style={{ marginBottom: '1rem' }}>
-                      <strong
-                        style={{
-                          fontSize: 14,
-                          marginBottom: '0.5rem',
-                          display: 'block',
-                        }}
-                      >
-                        {t('txtTab.configLabel')}
-                      </strong>
-                      <Select
-                        style={{ width: '100%' }}
-                        placeholder={t('txtTab.configPlaceholder')}
-                        value={selectedConfigId}
-                        onChange={(value) => setSelectedConfigId(value)}
-                        allowClear
-                        getPopupContainer={(trigger) =>
-                          trigger.parentElement || document.body
-                        }
-                        dropdownStyle={{ zIndex: 10000 }}
-                        options={[
-                          ...(activeConfig
-                            ? [
-                                {
-                                  label: `${activeConfig.name} (Active)`,
-                                  value: activeConfig._id,
-                                },
-                              ]
-                            : []),
-                          ...configurations
-                            .filter((c: any) => c._id !== activeConfig?._id)
-                            .map((config: any) => ({
-                              label: config.name,
-                              value: config._id,
-                            })),
-                        ]}
-                      />
-                      <span
-                        style={{
-                          color: '#666',
-                          marginTop: '0.25rem',
-                          display: 'block',
-                        }}
-                      >
-                        {selectedConfigId
-                          ? t('txtTab.configText', {
-                              name:
-                                configurations.find(
-                                  (c: any) => c._id === selectedConfigId
-                                )?.name || 'Selected',
-                            })
-                          : activeConfig
-                          ? t('txtTab.configActive', {
-                              name: activeConfig.name,
-                            })
-                          : t('txtTab.configDefault')}
-                      </span>
-                    </div>
-
-                    {selectedFiles.length === 0 && (
-                        <>
-                          <FileInputLabel
-                            htmlFor="txt-file-upload"
-                            isDragOver={isDragOver && activeTab === 'txt'}
-                            onDragOver={handleDragOver}
-                            onDragLeave={handleDragLeave}
-                            onDrop={(e) => handleDrop(e, 'txt')}
-                          >
-                            <FiUpload size={32} />
-                            <span
-                              style={{ marginTop: '0.5rem', display: 'block' }}
-                            >
-                              {isDragOver
-                                ? t('txtTab.dropFiles')
-                                : t('txtTab.clickSelect')}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: 12,
-                                color: '#888',
-                                marginTop: '0.25rem',
-                                display: 'block',
-                              }}
-                            >
-                              {t('txtTab.description')}
-                            </span>
-                          </FileInputLabel>
-                          <FileInput
-                            ref={txtFileInputRef}
-                            id="txt-file-upload"
-                            type="file"
-                            accept=".txt"
-                            multiple
-                            onChange={(e) => handleFileSelect(e, 'txt')}
-                          />
-                        </>
-                      )}
-
-                    {selectedFiles.length > 0 && (
-                        <FileList>
-                          <strong style={{ fontSize: 14 }}>
-                            {t('selectedFiles', { n: selectedFiles.length })}
-                          </strong>
-                          {selectedFiles.map((file, index) => (
-                            <FileItem
-                              data-testid="upload-file-item"
-                              key={index}
-                            >
-                              <span style={{ fontSize: 14 }}>{file.name}</span>
-                              <Button onPress={() => handleRemoveFile(index)}>
-                                <FiX />
-                              </Button>
-                            </FileItem>
-                          ))}
-                        </FileList>
-                      )}
-                  </UploadContainer>
-                </TabsContent>
-
-                {jobs.length > 0 && (
-                  <div>
-                    <strong style={{ fontSize: 14 }}>Uploads</strong>
-                    <JobsPanel data-testid="upload-jobs-panel">
-                      {jobs.map((job) => {
-                        const pct =
-                          job.statistics.total > 0
-                            ? ((job.statistics.completed +
-                                job.statistics.failed) /
-                                job.statistics.total) *
-                              100
-                            : 0;
-                        const isActive =
-                          job.status === 'pending' ||
-                          job.status === 'processing';
-                        return (
-                          <JobCard key={job.jobId} data-testid="upload-job-item">
-                            <JobCardHeader>
-                              <div>
-                                <JobTitle>
-                                  {job.uploadType.toUpperCase()} ·{' '}
-                                  {job.statistics.total} file
-                                  {job.statistics.total !== 1 ? 's' : ''}
-                                </JobTitle>
-                                <br />
-                                <JobSubtitle>
-                                  {isActive
-                                    ? `Uploading… ${job.statistics.completed}/${job.statistics.total} done`
-                                    : job.status === 'failed'
-                                    ? `Failed: ${job.error || 'unknown error'}`
-                                    : job.status === 'cancelled'
-                                    ? `Cancelled — ${job.statistics.completed}/${job.statistics.total} done`
-                                    : `${job.statistics.completed} succeeded${
-                                        job.statistics.failed > 0
-                                          ? `, ${job.statistics.failed} failed`
-                                          : ''
-                                      }`}
-                                </JobSubtitle>
-                              </div>
-                              {isActive ? (
-                                <DismissButton
-                                  onClick={() => handleCancelJob(job.jobId)}
-                                  aria-label="Cancel upload"
-                                  title="Cancel upload"
-                                >
-                                  <FiX />
-                                </DismissButton>
-                              ) : (
-                                <DismissButton
-                                  onClick={() => handleDismissJob(job.jobId)}
-                                  aria-label="Dismiss"
-                                  title="Dismiss"
-                                >
-                                  <FiX />
-                                </DismissButton>
-                              )}
-                            </JobCardHeader>
-                            <AntProgress
-                              percent={Math.round(pct)}
-                              size="small"
-                              status={
-                                job.status === 'failed'
-                                  ? 'exception'
-                                  : job.status === 'cancelled'
-                                  ? 'normal'
-                                  : job.statistics.failed > 0 && !isActive
-                                  ? 'exception'
-                                  : isActive
-                                  ? 'active'
-                                  : 'success'
-                              }
-                            />
-                          </JobCard>
-                        );
-                      })}
-                    </JobsPanel>
-                  </div>
-                )}
+                <UploadJobsPanel
+                  jobs={jobs}
+                  onCancelJob={handleCancelJob}
+                  onDismissJob={handleDismissJob}
+                />
               </Tabs.Root>
             </ModalBody>
-            <ModalFooter>
-              <Button onPress={handleClose}>{t('buttons.close')}</Button>
+            <ModalFooter className="px-8 pb-8 pt-4">
+              <Button
+                variant="flat"
+                radius="sm"
+                className="h-10 bg-secondary px-5 text-sm font-medium text-primary"
+                onPress={handleClose}
+              >
+                {t('buttons.close')}
+              </Button>
               {selectedFiles.length > 0 && (
                 <Button
                   id="submitUploadButton"
+                  color="primary"
+                  radius="sm"
+                  className="h-10 px-5 text-sm font-medium"
                   onPress={handleUpload}
                   isDisabled={isSubmitting}
                 >
