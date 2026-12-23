@@ -15,7 +15,7 @@ import { ScrollArea } from '@/components/ScrollArea';
 import { Checkbox } from '@/components/Checkbox';
 import { useMutation } from '@/utils/trpc';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/Tabs';
-import { MostSimilarDocumentsListSkeleton } from './MostSimilarDocumentsListSkeleton';
+import { MostSimilarDocumentsListSkeleton } from '../documents/MostSimilarDocumentsListSkeleton';
 import Link from 'next/link';
 import { DocumentWithChunk } from '@/server/routers/search';
 import { ButtonSend } from './ButtonSend';

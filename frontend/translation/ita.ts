@@ -324,6 +324,13 @@ const t: Translation = {
     searchHelpPartialBody:
       'Usa * per trovare tutte le desinenze. Ad esempio, contratt* trova contratto, contratti e contrattuale. Usa ? per una singola lettera mancante. Ad esempio, avvocat? trova avvocato e avvocati.',
     searchHelpClose: 'Chiudi',
+    sidePanel: {
+      ribbonLabel: 'Pannelli dei documenti',
+      chat: 'Chat con i documenti',
+      filters: 'Filtri',
+      entities: 'Entità',
+      resizeHandle: 'Ridimensiona il pannello laterale',
+    },
   },
   document: {
     typeFilterAll: 'Tutti',

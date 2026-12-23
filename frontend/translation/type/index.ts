@@ -415,6 +415,13 @@ export type Translation = {
     searchHelpPartialTitle: string;
     searchHelpPartialBody: string;
     searchHelpClose: string;
+    sidePanel: {
+      ribbonLabel: string;
+      chat: string;
+      filters: string;
+      entities: string;
+      resizeHandle: string;
+    };
   };
   settings: {
     title: string;

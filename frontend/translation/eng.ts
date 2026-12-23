@@ -322,6 +322,13 @@ const t: Translation = {
     searchHelpPartialBody:
       'Use * to match any ending. For example, contract* finds contract, contracts and contractual. Use ? for a single unknown letter. For example, wom?n finds woman and women.',
     searchHelpClose: 'Close',
+    sidePanel: {
+      ribbonLabel: 'Document panels',
+      chat: 'Chat with documents',
+      filters: 'Filters',
+      entities: 'Entities',
+      resizeHandle: 'Resize side panel',
+    },
   },
   document: {
     typeFilterAll: 'All',

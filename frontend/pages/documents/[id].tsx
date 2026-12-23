@@ -15,7 +15,7 @@ import { MultiPane } from '@/components/MultiPane';
 import dynamic from 'next/dynamic';
 import withLocale from '@/components/TranslationProvider/withLocale';
 import { useRouter } from 'next/router';
-import { LLMButton } from '@/modules/search/LLMButton';
+import { LLMButton } from '@/modules/search/chat/LLMButton';
 
 const SidebarAnnotationDetails = dynamic(
   () =>

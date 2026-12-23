@@ -6,11 +6,11 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { Button, Spinner } from '@heroui/react';
-import { DocumentList } from '@/modules/search/DocumentList';
+import { DocumentList } from '@/modules/search/documents/DocumentList';
 import { UploadDocumentsModal } from '@/components/UploadDocumentsModal';
 import { uploadModalOpenAtom } from '@/atoms/upload';
-import { Searchbar } from '@/modules/search/Searchbar';
-import { LLMButton } from '@/modules/search/LLMButton';
+import { Searchbar } from '@/modules/search/shared/Searchbar';
+import { LLMButton } from '@/modules/search/chat/LLMButton';
 import { useAtom } from 'jotai';
 import {
   facetsDocumentsAtom,
@@ -18,13 +18,14 @@ import {
   globalAnonymizationAtom,
   filteredDocumentIdsAtom,
 } from '@/utils/atoms';
-import { useDeanonymizedFacetNames } from '@/modules/search/useDeanonymizedFacetNames';
+import { useDeanonymizedFacetNames } from '@/modules/search/facets/useDeanonymizedFacetNames';
 import { ToolbarLayout } from '@/components/ToolbarLayout';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { GetServerSideProps } from 'next';
 import { useText } from '@/components/TranslationProvider';
 import { loadLocale } from '@/translation';
 import { FacetedQueryHit } from '@/server/routers/search';
+import DocumentsSidePanel from '@/modules/search/documents/sidepanel/DocumentsSidePanel';
 
 const getFacetsFromUrl = (
   facets: Record<string, string | string[] | undefined>
@@ -455,68 +456,70 @@ const Search = () => {
   return (
     <ToolbarLayout>
       <div className="h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
-        <main className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden px-6 py-10">
-          <h1 className="shrink-0 text-2xl font-semibold text-foreground">
-            {t('documents')}
-          </h1>
+        <DocumentsSidePanel>
+          <main className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden px-6 py-10">
+            <h1 className="shrink-0 text-2xl font-semibold text-foreground">
+              {t('documents')}
+            </h1>
 
-          <div className="mt-4 flex shrink-0 items-center gap-3">
-            <form
-              id="search-form"
-              onSubmit={onSubmit(handleSubmit)}
-              className="min-w-0 flex-1"
-            >
-              <Searchbar
-                id="searchbar"
-                {...register('text')}
-                loading={isFetching}
-              />
-            </form>
-            <Button
-              color="primary"
-              radius="sm"
-              className="h-10 min-w-0 px-4 text-sm font-medium"
-              startContent={<Plus size={16} aria-hidden="true" />}
-              onPress={() => setUploadModalOpen(true)}
-            >
-              {t('addDocuments')}
-            </Button>
-          </div>
-
-          <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-hidden">
-            {searchText && data && (
-              <p className="mb-4 shrink-0 text-sm text-muted-foreground">
-                {t('resultsFor', { count: totalHits, query: searchText })}
-              </p>
-            )}
-            <div className="min-h-0 flex-1 overflow-hidden">
-              {!data ? (
-                <div className="flex justify-center py-10">
-                  <Spinner size="lg" />
-                </div>
-              ) : reorderedDocuments.length === 0 ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">
-                  {t('noDocuments')}
-                </p>
-              ) : (
-                <div
-                  ref={setResultsScrollEl}
-                  className="h-full overflow-y-auto overscroll-contain"
-                >
-                  <DocumentList
-                    documents={reorderedDocuments}
-                    onDocumentDeleted={handleDocumentDeleted}
-                  />
-                  {hasNextPage && (
-                    <div ref={ref} className="flex justify-center py-6">
-                      {isFetching && <Spinner size="sm" />}
-                    </div>
-                  )}
-                </div>
-              )}
+            <div className="mt-4 flex shrink-0 items-center gap-3">
+              <form
+                id="search-form"
+                onSubmit={onSubmit(handleSubmit)}
+                className="min-w-0 flex-1"
+              >
+                <Searchbar
+                  id="searchbar"
+                  {...register('text')}
+                  loading={isFetching}
+                />
+              </form>
+              <Button
+                color="primary"
+                radius="sm"
+                className="h-10 min-w-0 px-4 text-sm font-medium"
+                startContent={<Plus size={16} aria-hidden="true" />}
+                onPress={() => setUploadModalOpen(true)}
+              >
+                {t('addDocuments')}
+              </Button>
             </div>
-          </div>
-        </main>
+
+            <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-hidden">
+              {searchText && data && (
+                <p className="mb-4 shrink-0 text-sm text-muted-foreground">
+                  {t('resultsFor', { count: totalHits, query: searchText })}
+                </p>
+              )}
+              <div className="min-h-0 flex-1 overflow-hidden">
+                {!data ? (
+                  <div className="flex justify-center py-10">
+                    <Spinner size="lg" />
+                  </div>
+                ) : reorderedDocuments.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    {t('noDocuments')}
+                  </p>
+                ) : (
+                  <div
+                    ref={setResultsScrollEl}
+                    className="h-full overflow-y-auto overscroll-contain"
+                  >
+                    <DocumentList
+                      documents={reorderedDocuments}
+                      onDocumentDeleted={handleDocumentDeleted}
+                    />
+                    {hasNextPage && (
+                      <div ref={ref} className="flex justify-center py-6">
+                        {isFetching && <Spinner size="sm" />}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </main>
+        </DocumentsSidePanel>
       </div>
       <UploadDocumentsModal
         collectionId={activeCollection?.id}
