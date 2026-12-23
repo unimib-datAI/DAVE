@@ -389,6 +389,7 @@ export type Translation = {
     documents: string;
     results: string;
     for: string;
+    resultsFor: string;
     loadMore: string;
     filter: string;
     findFilter: string;
@@ -400,6 +401,20 @@ export type Translation = {
     findFacet: string;
     showLess: string;
     showMore: string;
+    searchHelpButtonLabel: string;
+    searchHelpTitle: string;
+    searchHelpIntro: string;
+    searchHelpExactMatchTitle: string;
+    searchHelpExactMatchBody: string;
+    searchHelpExcludeTitle: string;
+    searchHelpExcludeBody: string;
+    searchHelpCombinedTitle: string;
+    searchHelpCombinedBody: string;
+    searchHelpTypoTitle: string;
+    searchHelpTypoBody: string;
+    searchHelpPartialTitle: string;
+    searchHelpPartialBody: string;
+    searchHelpClose: string;
   };
   settings: {
     title: string;

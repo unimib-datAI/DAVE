@@ -290,6 +290,7 @@ const t: Translation = {
     documents: 'Documents',
     results: 'results',
     for: 'for',
+    resultsFor: '{count} results for “{query}”',
     loadMore: 'Load More',
     filter: 'Filter',
     findFilter: 'Find filter',
@@ -301,6 +302,26 @@ const t: Translation = {
     findFacet: 'Find {facet}',
     showLess: 'Show less',
     showMore: 'Show more',
+    searchHelpButtonLabel: 'How to search',
+    searchHelpTitle: 'How to search',
+    searchHelpIntro:
+      'By default, all search terms must appear in the document (AND), in any order.',
+    searchHelpExactMatchTitle: 'Exact match',
+    searchHelpExactMatchBody:
+      'Put a word or phrase inside quotes. For example, “plea agreement”.',
+    searchHelpExcludeTitle: 'Exclude words',
+    searchHelpExcludeBody:
+      'Put - in front of a word you want to leave out. For example, lawyer -defendant.',
+    searchHelpCombinedTitle: 'Combined search',
+    searchHelpCombinedBody:
+      'Use OR or | to search for either term. For example, lawyer OR defendant.',
+    searchHelpTypoTitle: 'Spelling mistakes',
+    searchHelpTypoBody:
+      'Add ~1 after a word to also match similar spellings. For example, defendent~1 finds defendant.',
+    searchHelpPartialTitle: 'Partial words',
+    searchHelpPartialBody:
+      'Use * to match any ending. For example, contract* finds contract, contracts and contractual. Use ? for a single unknown letter. For example, wom?n finds woman and women.',
+    searchHelpClose: 'Close',
   },
   document: {
     typeFilterAll: 'All',

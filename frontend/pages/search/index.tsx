@@ -102,27 +102,24 @@ const Search = () => {
       activeCollection && activeCollection.id ? activeCollection.id : 'N/A',
     isAnonymized,
   };
-  const searchQueryKey = [
+  const searchQueryKey = ['search.facetedSearch', searchQueryInput] as [
     'search.facetedSearch',
-    searchQueryInput,
-  ] as ['search.facetedSearch', typeof searchQueryInput];
+    typeof searchQueryInput
+  ];
 
   const { data, hasNextPage, fetchNextPage, isFetching, refetch } =
-    useInfiniteQuery(
-      searchQueryKey,
-      {
-        staleTime: Infinity,
-        getNextPageParam: (lastPage) =>
-          lastPage.pagination.current_page < lastPage.pagination.total_pages
-            ? lastPage.pagination.current_page + 1
-            : undefined,
-        getPreviousPageParam: (firstPage) =>
-          firstPage.pagination.current_page > 1
-            ? firstPage.pagination.current_page - 1
-            : undefined,
-        keepPreviousData: true,
-      }
-    );
+    useInfiniteQuery(searchQueryKey, {
+      staleTime: Infinity,
+      getNextPageParam: (lastPage) =>
+        lastPage.pagination.current_page < lastPage.pagination.total_pages
+          ? lastPage.pagination.current_page + 1
+          : undefined,
+      getPreviousPageParam: (firstPage) =>
+        firstPage.pagination.current_page > 1
+          ? firstPage.pagination.current_page - 1
+          : undefined,
+      keepPreviousData: true,
+    });
 
   const handleDocumentDeleted = (document: FacetedQueryHit) => {
     const isSameDocument = (hit: any) =>
@@ -149,6 +146,9 @@ const Search = () => {
     utils.invalidateQueries(['collection.getAll']);
     utils.invalidateQueries(['collection.facetsCachePaginated']);
   };
+
+  const totalHits = data?.pages?.[0]?.pagination?.total_hits ?? 0;
+  const searchText = typeof text === 'string' ? text.trim() : '';
 
   // Fetch facets cache for active collection via tRPC
   const { data: session } = useSession();
@@ -483,31 +483,38 @@ const Search = () => {
             </Button>
           </div>
 
-          <div className="mt-8 min-h-0 flex-1 overflow-hidden">
-            {!data ? (
-              <div className="flex justify-center py-10">
-                <Spinner size="lg" />
-              </div>
-            ) : reorderedDocuments.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted-foreground">
-                {t('noDocuments')}
+          <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-hidden">
+            {searchText && data && (
+              <p className="mb-4 shrink-0 text-sm text-muted-foreground">
+                {t('resultsFor', { count: totalHits, query: searchText })}
               </p>
-            ) : (
-              <div
-                ref={setResultsScrollEl}
-                className="h-full overflow-y-auto overscroll-contain"
-              >
-                <DocumentList
-                  documents={reorderedDocuments}
-                  onDocumentDeleted={handleDocumentDeleted}
-                />
-                {hasNextPage && (
-                  <div ref={ref} className="flex justify-center py-6">
-                    {isFetching && <Spinner size="sm" />}
-                  </div>
-                )}
-              </div>
             )}
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {!data ? (
+                <div className="flex justify-center py-10">
+                  <Spinner size="lg" />
+                </div>
+              ) : reorderedDocuments.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  {t('noDocuments')}
+                </p>
+              ) : (
+                <div
+                  ref={setResultsScrollEl}
+                  className="h-full overflow-y-auto overscroll-contain"
+                >
+                  <DocumentList
+                    documents={reorderedDocuments}
+                    onDocumentDeleted={handleDocumentDeleted}
+                  />
+                  {hasNextPage && (
+                    <div ref={ref} className="flex justify-center py-6">
+                      {isFetching && <Spinner size="sm" />}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </main>
       </div>

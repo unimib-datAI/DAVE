@@ -35,7 +35,11 @@ function buildQuery(params: FacetedSearchParams) {
   if (text && text.trim()) {
     const searchField = isAnonymized ? 'text' : 'text_deanonymized';
     query.bool.must.push({
-      query_string: { query: text, default_field: searchField },
+      query_string: {
+        query: text,
+        default_field: searchField,
+        default_operator: 'AND',
+      },
     });
   } else {
     query.bool.must.push({ match_all: {} });
@@ -125,12 +129,14 @@ function getFacetsAnnotationsNoAgg(hits: any) {
       }
     }
 
-    const children = Object.entries(aggregatedData).map(([idER, ment]: [string, any]) => ({
-      key: idER,
-      display_name: ment.display_name,
-      doc_count: ment.doc_count,
-      is_linked: ment.is_linked,
-    }));
+    const children = Object.entries(aggregatedData).map(
+      ([idER, ment]: [string, any]) => ({
+        key: idER,
+        display_name: ment.display_name,
+        doc_count: ment.doc_count,
+        is_linked: ment.is_linked,
+      })
+    );
 
     annFacets.push({
       key: bucketKey,
@@ -188,11 +194,13 @@ function getFacetsMetadata(searchRes: any) {
       }
     }
 
-    const children = Object.entries(aggregatedData).map(([value, agg]: [string, any]) => ({
-      key: value,
-      display_name: value,
-      doc_count: agg.doc_count,
-    }));
+    const children = Object.entries(aggregatedData).map(
+      ([value, agg]: [string, any]) => ({
+        key: value,
+        display_name: value,
+        doc_count: agg.doc_count,
+      })
+    );
 
     metadataFacets.push({
       key: bucketKey,

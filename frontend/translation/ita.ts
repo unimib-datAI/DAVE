@@ -292,6 +292,7 @@ const t: Translation = {
     documents: 'Documenti',
     results: 'risultati',
     for: 'per',
+    resultsFor: '{count} risultati per “{query}”',
     loadMore: 'Carica di più',
     filter: 'Filtro',
     findFilter: 'Trova filtro',
@@ -303,6 +304,26 @@ const t: Translation = {
     findFacet: 'Trova {facet}',
     showLess: 'Mostra meno',
     showMore: 'Mostra di più',
+    searchHelpButtonLabel: 'Come cercare',
+    searchHelpTitle: 'Come cercare',
+    searchHelpIntro:
+      'Per impostazione predefinita, tutti i termini di ricerca devono comparire nel documento (AND), in qualsiasi ordine.',
+    searchHelpExactMatchTitle: 'Corrispondenza esatta',
+    searchHelpExactMatchBody:
+      'Metti una parola o una frase tra virgolette. Ad esempio, “accordo transattivo”.',
+    searchHelpExcludeTitle: 'Escludi parole',
+    searchHelpExcludeBody:
+      'Metti - davanti a una parola da escludere. Ad esempio, avvocato -convenuto.',
+    searchHelpCombinedTitle: 'Ricerca combinata',
+    searchHelpCombinedBody:
+      'Usa OR o | per cercare uno dei due termini. Ad esempio, avvocato OR convenuto.',
+    searchHelpTypoTitle: 'Errori di ortografia',
+    searchHelpTypoBody:
+      'Aggiungi ~1 dopo una parola per includere anche grafie simili. Ad esempio, convenutu~1 trova anche convenuto.',
+    searchHelpPartialTitle: 'Parole parziali',
+    searchHelpPartialBody:
+      'Usa * per trovare tutte le desinenze. Ad esempio, contratt* trova contratto, contratti e contrattuale. Usa ? per una singola lettera mancante. Ad esempio, avvocat? trova avvocato e avvocati.',
+    searchHelpClose: 'Chiudi',
   },
   document: {
     typeFilterAll: 'Tutti',
