@@ -51,6 +51,26 @@ input[type='search']::-webkit-search-cancel-button {
   cursor: pointer;
 }
 
+input[type='checkbox']:not(.dave-checkbox-input) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--foreground);
+  border-radius: calc(var(--radius) / 4);
+  background-color: var(--muted);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0.75rem;
+  cursor: pointer;
+  transition: none;
+}
+
+input[type='checkbox']:not(.dave-checkbox-input):checked {
+  background-image: var(--checkbox-check-icon);
+}
+
 /* Global tooltip: white frosted-glass, black text, all browsers */
 [role='tooltip'] {
   background-color: rgba(255, 255, 255, 0.85) !important;
@@ -104,6 +124,8 @@ input[type='search']::-webkit-search-cancel-button {
 
   --ring: #304057;
 
+  --checkbox-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.75l6 6 9-13.5'/%3E%3C/svg%3E");
+
   /* Fonts */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
     Roboto, Helvetica, Arial, sans-serif;
@@ -152,6 +174,8 @@ input[type='search']::-webkit-search-cancel-button {
   --scrollbar-thumb-hover: #cbd5e1;
 
   --ring: #7c8fa8;
+
+  --checkbox-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f5f9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.75l6 6 9-13.5'/%3E%3C/svg%3E");
 
   --radius: 0.5rem;
 }

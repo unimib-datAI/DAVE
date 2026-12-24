@@ -1,7 +1,8 @@
 import { Candidate } from '@/server/routers/document';
 import { useQuery } from '@/utils/trpc';
 import styled from '@emotion/styled';
-import { Collapse, Checkbox, Text, Link } from '@heroui/react';
+import { Collapse, Text, Link } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { FiArrowUpRight } from '@react-icons/all-files/fi/FiArrowUpRight';
 import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';

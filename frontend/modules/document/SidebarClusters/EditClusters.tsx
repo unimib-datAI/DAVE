@@ -3,7 +3,8 @@ import { useSession } from 'next-auth/react';
 import { ArrowLeftRight } from 'lucide-react';
 import { ProcessedCluster } from '../DocumentProvider/types';
 import { Button, Tooltip } from '@heroui/react';
-import { Checkbox, Col, Drawer, message, Modal, Row, Select, Tag } from 'antd';
+import { Col, Drawer, message, Modal, Row, Select, Tag } from 'antd';
+import { Checkbox } from '@/components/Checkbox';
 import {
   selectCurrentAnnotationSetName,
   selectDocumentId,
@@ -30,7 +31,6 @@ import { CSS } from '@dnd-kit/utilities';
 import { useMutation } from '@/utils/trpc';
 
 import { getClustersGroups, groupBy } from '@/utils/shared';
-import { CheckboxChangeEvent } from 'antd/es/checkbox';
 import { useText } from '@/components';
 import { useDocumentPermissions } from '@/hooks';
 
@@ -76,8 +76,7 @@ const SortableItem: React.FC<SortableItemProps> = ({
   const startIndex = mentionText.indexOf(name);
   const endIndex = startIndex + name.length - 1;
   const isSelected = selectedItems.has(id.toString());
-  const handleCheckboxChange = (event: CheckboxChangeEvent) => {
-    event.stopPropagation();
+  const handleCheckboxChange = () => {
     onCheckboxChange(id.toString());
   };
   const style: React.CSSProperties = {
@@ -112,8 +111,8 @@ const SortableItem: React.FC<SortableItemProps> = ({
         <Col flex="none">
           <Checkbox
             style={{ zIndex: 10 }}
-            checked={isSelected}
-            onChange={handleCheckboxChange}
+            isSelected={isSelected}
+            onValueChange={handleCheckboxChange}
           />
         </Col>
         <Col flex="auto" style={{ minWidth: 0 }}>

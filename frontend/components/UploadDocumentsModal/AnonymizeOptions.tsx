@@ -1,4 +1,5 @@
-import { Checkbox, Input, Select, SelectItem } from '@heroui/react';
+import { Input, Select, SelectItem } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { useText } from '@/components/TranslationProvider';
 import { UploadFileType } from './types';
 

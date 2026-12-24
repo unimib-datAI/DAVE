@@ -745,15 +745,14 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                       <div className="flex flex-row items-center gap-2 w-full">
                         <Checkbox
                           id="force-rag"
-                          checked={fieldForceRag.value}
-                          onCheckedChange={fieldForceRag.onChange}
-                        />
-                        <label
-                          htmlFor="force-rag"
-                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                          isSelected={Boolean(fieldForceRag.value)}
+                          onValueChange={fieldForceRag.onChange}
+                          classNames={{
+                            label: 'text-sm font-medium leading-none',
+                          }}
                         >
                           {t('forceRag')}
-                        </label>
+                        </Checkbox>
                       </div>
                     </Tooltip>
                   </div>
@@ -766,17 +765,16 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanel) => {
                       <div className="flex flex-row items-center gap-2 w-full">
                         <Checkbox
                           id="use-multi-agent"
-                          checked={value.mode === 'agent'}
-                          onCheckedChange={(checked) =>
+                          isSelected={value.mode === 'agent'}
+                          onValueChange={(checked) =>
                             setValue({ mode: checked ? 'agent' : 'standard' })
                           }
-                        />
-                        <label
-                          htmlFor="use-multi-agent"
-                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                          classNames={{
+                            label: 'text-sm font-medium leading-none',
+                          }}
                         >
                           {t('useMultiAgentSystem')}
-                        </label>
+                        </Checkbox>
                       </div>
                     </Tooltip>
                   </div>

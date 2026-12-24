@@ -1,5 +1,5 @@
 import { Facet } from '@/server/routers/search';
-import { Checkbox } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { ChevronDown, Link } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useMemo } from 'react';

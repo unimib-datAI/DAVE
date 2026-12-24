@@ -1,28 +1,69 @@
-import * as React from "react"
-import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
-import { Check } from "lucide-react"
+import * as React from 'react';
+import {
+  Checkbox as HeroUICheckbox,
+  type CheckboxIconProps,
+  type CheckboxProps,
+} from '@heroui/react';
 
-import { cn } from "@/lib/utils"
+import { cn } from '@/lib/utils';
 
-const Checkbox = React.forwardRef<
-  React.ElementRef<typeof CheckboxPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
->(({ className, ...props }, ref) => (
-  <CheckboxPrimitive.Root
-    ref={ref}
-    className={cn(
-      "flex items-center justify-center bg-background peer h-4 w-4 shrink-0 rounded-sm border-[1px] border-solid border-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
-      className
-    )}
-    {...props}
+const wrapperClasses =
+  'bg-muted border border-foreground rounded-[calc(var(--radius)/4)] text-foreground before:hidden after:hidden';
+const iconClasses = 'text-foreground';
+const iconSizeClasses = {
+  sm: 'w-3 h-3',
+  md: 'w-[14px] h-[14px]',
+  lg: 'w-[18px] h-[18px]',
+};
+
+const CheckIcon = ({
+  className,
+  isIndeterminate,
+}: {
+  className?: string;
+  isIndeterminate?: boolean;
+}) => (
+  <svg
+    aria-hidden="true"
+    role="presentation"
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={isIndeterminate ? 3 : 2.5}
+    strokeLinecap="round"
+    strokeLinejoin="round"
   >
-    <CheckboxPrimitive.Indicator
-      className={cn("flex items-center justify-center text-current")}
-    >
-      <Check className="h-4 w-4 flex-shrink-0" />
-    </CheckboxPrimitive.Indicator>
-  </CheckboxPrimitive.Root>
-))
-Checkbox.displayName = CheckboxPrimitive.Root.displayName
+    {isIndeterminate ? (
+      <path d="M6 12h12" />
+    ) : (
+      <path d="M4.5 12.75l6 6 9-13.5" />
+    )}
+  </svg>
+);
 
-export { Checkbox }
+const renderIcon = ({ className, isIndeterminate }: CheckboxIconProps) => (
+  <CheckIcon className={className} isIndeterminate={isIndeterminate} />
+);
+
+const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
+  ({ classNames, size = 'md', icon, ...props }, ref) => (
+    <HeroUICheckbox
+      ref={ref}
+      {...props}
+      icon={icon ?? renderIcon}
+      size={size}
+      disableAnimation
+      classNames={{
+        ...classNames,
+        wrapper: cn(wrapperClasses, classNames?.wrapper),
+        icon: cn(iconClasses, iconSizeClasses[size], classNames?.icon),
+        hiddenInput: cn('dave-checkbox-input', classNames?.hiddenInput),
+      }}
+    />
+  )
+);
+Checkbox.displayName = 'Checkbox';
+
+export { Checkbox };
+export type { CheckboxProps };

@@ -1,6 +1,6 @@
 import { useText } from '@/components/TranslationProvider';
 import { BaseSelect, Option } from '@/components/BaseSelect';
-import { Checkbox } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { useState, useMemo, MouseEvent } from 'react';
 import {
   selectDocumentTaxonomy,

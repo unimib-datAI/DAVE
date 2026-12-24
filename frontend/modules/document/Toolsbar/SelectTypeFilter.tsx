@@ -7,7 +7,7 @@ import {
   selectDocumentTaxonomy,
 } from '../DocumentProvider/selectors';
 import { MouseEvent, useMemo } from 'react';
-import { Checkbox } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { getAnnotationTypes } from '../DocumentProvider/utils';
 import { useViewIndex } from '../ViewProvider/ViewProvider';
 import { useText } from '@/components';

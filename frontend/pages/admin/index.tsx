@@ -7,7 +7,6 @@ import { useText } from '@/components/TranslationProvider';
 import { usePermissions, useIsAdmin } from '@/hooks';
 import { useMutation, useQuery, useContext } from '@/utils/trpc';
 import {
-  Checkbox,
   message,
   Modal,
   Form,
@@ -17,6 +16,7 @@ import {
   Popconfirm,
 } from 'antd';
 import { Button, Spinner } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { Shield, Lock, Users } from 'lucide-react';
 import type { DAVEPermissions } from '@/server/routers/permission';
 import type { User } from '@/server/routers/user';
@@ -465,8 +465,9 @@ const AdminPage: NextPage = () => {
                                     }}
                                   >
                                     <Checkbox
-                                      checked={currentRoles.includes(role)}
-                                      onChange={() =>
+                                      aria-label="Toggle permission"
+                                      isSelected={currentRoles.includes(role)}
+                                      onValueChange={() =>
                                         toggleRole(section.key, action, role)
                                       }
                                     />

@@ -3,7 +3,8 @@ import { useText } from '@/components';
 import { BaseSelect, Option } from '@/components/BaseSelect';
 import { useForm } from '@/hooks';
 import styled from '@emotion/styled';
-import { Button, Checkbox, FormElement, Input, Modal } from '@heroui/react';
+import { Button, FormElement, Input, Modal } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { ChangeEvent, MouseEvent, useEffect, useMemo, useState } from 'react';
 import {
   selectDocumentTaxonomy,

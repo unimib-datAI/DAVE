@@ -2,7 +2,7 @@ import { useText } from '@/components/TranslationProvider';
 import { Flex } from '@/components';
 import { Candidate } from '@/server/routers/document';
 import styled from '@emotion/styled';
-import { Checkbox } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { MouseEvent } from 'react';
 import { getCandidateId } from '../../DocumentProvider/utils';
 

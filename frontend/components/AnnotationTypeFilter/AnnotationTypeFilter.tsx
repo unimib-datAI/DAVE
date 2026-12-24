@@ -5,7 +5,7 @@ import {
 import { getAnnotationTypes } from '@/modules/document/DocumentProvider/utils';
 import { EntityAnnotation } from '@/server/routers/document';
 import styled from '@emotion/styled';
-import { Checkbox } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { useMemo, useState } from 'react';
 import { useText } from '@/components/TranslationProvider';
 

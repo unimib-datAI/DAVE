@@ -1,7 +1,8 @@
 import { useClickOutside, useInput, useWindowEventListener } from '@/hooks';
 import { removeStopScroll, stopScroll } from '@/utils/shared';
 import styled from '@emotion/styled';
-import { Checkbox, Input, InputProps } from '@heroui/react';
+import { Input, InputProps } from '@heroui/react';
+import { Checkbox } from '@/components/Checkbox';
 import { FiChevronDown } from '@react-icons/all-files/fi/FiChevronDown';
 import { FiSearch } from '@react-icons/all-files/fi/FiSearch';
 import {
