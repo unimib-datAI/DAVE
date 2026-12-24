@@ -292,6 +292,7 @@ const t: Translation = {
     for: 'for',
     resultsFor: '{count} results for “{query}”',
     loadMore: 'Load More',
+    loadLess: 'Load Less',
     filter: 'Filter',
     findFilter: 'Find filter',
     noMatchingFilters: 'No matching filters',

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { Button, Spinner } from '@heroui/react';
 import { DocumentList } from '@/modules/search/documents/DocumentList';
+import { FilterChip } from '@/components/FilterChip';
 import { UploadDocumentsModal } from '@/components/UploadDocumentsModal';
 import { uploadModalOpenAtom } from '@/atoms/upload';
 import { Searchbar } from '@/modules/search/shared/Searchbar';
@@ -492,7 +493,7 @@ const Search = () => {
             ),
           }}
         >
-          <main className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden px-6 py-10">
+          <main className="mx-auto flex h-full w-full max-w-7xl flex-col overflow-hidden px-6 py-10">
             <h1 className="flex shrink-0 items-baseline gap-2 text-2xl font-semibold text-foreground">
               {t('documents')}
               {activeCollectionDocumentCount != null && (
@@ -526,6 +527,36 @@ const Search = () => {
             </div>
 
             <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-hidden">
+              {selectedFilters && selectedFilters.length > 0 && (
+                <div
+                  id="selected-filters"
+                  className="mb-4 flex shrink-0 flex-row flex-wrap gap-2"
+                >
+                  {Object.entries(
+                    (selectedFilters || []).reduce((acc: any, f: any) => {
+                      const name = resolveFacetName(f && f.display_name) || '';
+                      if (!acc[name]) acc[name] = [];
+                      acc[name].push(f.id_ER);
+                      return acc;
+                    }, {})
+                  ).map(([displayName, ids]) => (
+                    <FilterChip
+                      key={String(displayName) + (ids as string[]).join('-')}
+                      value={displayName}
+                      handleClear={() =>
+                        setSelectedFilters(
+                          (selectedFilters || [])
+                            .filter(
+                              (filter) =>
+                                !(ids as string[]).includes(filter.id_ER)
+                            )
+                            .map((f) => f.id_ER)
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              )}
               {searchText && data && (
                 <p className="mb-4 shrink-0 text-sm text-muted-foreground">
                   {t('resultsFor', { count: totalHits, query: searchText })}
@@ -548,6 +579,7 @@ const Search = () => {
                     <DocumentList
                       documents={reorderedDocuments}
                       onDocumentDeleted={handleDocumentDeleted}
+                      getMatchedFilterNames={matchedFilterNamesForHit}
                     />
                     {hasNextPage && (
                       <div ref={ref} className="flex justify-center py-6">

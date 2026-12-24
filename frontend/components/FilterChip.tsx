@@ -13,23 +13,23 @@ export const FilterChip = ({ value, handleClear }: MatchChipProps) => {
   };
 
   return (
-    <span className="inline-flex items-center gap-2 px-2 py-1 rounded-full bg-blue-200 text-blue-900 text-xs font-semibold">
+    <span className="inline-flex items-center gap-2 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
       <span className="truncate max-w-[10rem]">{value}</span>
       <button
         type="button"
         aria-label={`Remove ${value}`}
         onClick={onClear}
-        className="flex items-center justify-center w-5 h-5 rounded-full bg-blue-700 text-white shadow-sm hover:bg-blue-800 focus:outline-none border-0 ring-0 focus:ring-0 appearance-none cursor-pointer"
+        className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-primary-foreground/80 hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="white"
+          stroke="currentColor"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="w-3 h-3"
+          className="h-3 w-3"
         >
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />

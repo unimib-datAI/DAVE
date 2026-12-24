@@ -749,7 +749,8 @@ export type Translation = {
         entity: string;
         type: string;
         mentions: string;
-        loadMore: string;
+    loadMore: string;
+    loadLess: string;
         foundSuggestions : string;
         noSuggestionsFound : string;
         errorMessage: string;

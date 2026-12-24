@@ -2,7 +2,7 @@ import { Facet } from '@/server/routers/search';
 import { Checkbox } from '@/components/Checkbox';
 import { ChevronDown, Link } from 'lucide-react';
 import { useSession } from 'next-auth/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useAtom } from 'jotai';
 import { facetsDocumentsAtom } from '@/utils/atoms';
 import { useMutation } from '@/utils/trpc';
@@ -33,7 +33,7 @@ const normalizeChild = (child: any) => {
 };
 const childIdentity = (child: any) => `${child.key}\u0000${child.display_name}`;
 
-// Items shown per facet at first. "Load more" is intentionally not wired yet.
+// Items shown per facet at first.
 const VISIBLE_STEP = 5;
 
 type FacetFilterProps = {
@@ -65,6 +65,7 @@ const FacetFilter = ({
   const t = useText('search');
   const { data: session } = useSession();
   const [facetedDocuments, setFacetedDocuments] = useAtom(facetsDocumentsAtom);
+  const [isExpanded, setIsExpanded] = useState(false);
   const getDocsByIdsMutation = useMutation(['document.fetchFacetDocuments']);
 
   const loadedChildren = useMemo(
@@ -132,6 +133,7 @@ const FacetFilter = ({
 
   const firstChildren = matchingChildren.slice(0, VISIBLE_STEP);
   const hasMore = matchingChildren.length > VISIBLE_STEP;
+  const visibleChildren = isExpanded ? matchingChildren : firstChildren;
 
   const handleChecked = (
     checked: boolean,
@@ -261,8 +263,8 @@ const FacetFilter = ({
       </button>
 
       {isOpen && (
-        <div className="flex flex-col gap-1 pl-6 pt-1">
-          {firstChildren.map((option) => {
+        <div className="flex flex-col gap-1 pl-2 pr-2 pt-1">
+          {visibleChildren.map((option) => {
             return (
               <Checkbox
                 id={`facet-${facet.key}-option-${option.key}`}
@@ -297,7 +299,7 @@ const FacetFilter = ({
                 <div className="flex w-full items-center justify-between gap-2">
                   <span
                     id={`facet-${facet.key}-option-label-${option.key}`}
-                    className="truncate text-sm font-medium text-foreground"
+                    className="truncate text-sm font-normal text-foreground"
                   >
                     {filterType === 'annotation'
                       ? option.display_name || option.key
@@ -320,9 +322,10 @@ const FacetFilter = ({
             <button
               id={`facet-${facet.key}-show-more`}
               type="button"
+              onClick={() => setIsExpanded((expanded) => !expanded)}
               className="mt-1 w-fit cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-foreground underline underline-offset-2"
             >
-              {t('loadMore')}
+              {isExpanded ? t('loadLess') : t('loadMore')}
             </button>
           ) : null}
         </div>

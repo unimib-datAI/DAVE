@@ -183,45 +183,45 @@ const Facets = ({
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex-1 overflow-y-auto overscroll-contain">
-        <div className="flex flex-col gap-8 px-8 py-6">
-          <div className="flex flex-col gap-4">
-            <h2 className="text-2xl font-semibold text-foreground">
-              {t('filtersTitle')}
-            </h2>
-            <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
-              <Search
-                className="h-4 w-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                id="facet-search-input"
-                type="search"
-                className="h-full w-full bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
-                spellCheck="false"
-                placeholder={t('searchFilter')}
-                {...register('filter')}
-              />
-            </div>
-            <div className="flex flex-row items-center gap-2 text-sm">
-              <button
-                type="button"
-                onClick={() => setSelectedFilters([])}
-                className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2"
-              >
-                {t('removeAll')}
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={collapseAll}
-                className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2"
-              >
-                {t('collapseAll')}
-              </button>
-            </div>
-          </div>
+      <div className="flex shrink-0 flex-col gap-4 px-8 pb-8 pt-6">
+        <h2 className="text-2xl font-semibold text-foreground">
+          {t('filtersTitle')}
+        </h2>
+        <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+          <Search
+            className="h-4 w-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            id="facet-search-input"
+            type="search"
+            className="h-full w-full bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            spellCheck="false"
+            placeholder={t('searchFilter')}
+            {...register('filter')}
+          />
+        </div>
+        <div className="flex flex-row items-center gap-2 text-sm">
+          <button
+            type="button"
+            onClick={() => setSelectedFilters([])}
+            className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2"
+          >
+            {t('removeAll')}
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={collapseAll}
+            className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2"
+          >
+            {t('collapseAll')}
+          </button>
+        </div>
+      </div>
 
+      <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex flex-col gap-8 px-8 pb-6">
           {isLoading && allFacets.length === 0 ? (
             <div className="flex justify-center py-6">
               <Spinner size="sm" />

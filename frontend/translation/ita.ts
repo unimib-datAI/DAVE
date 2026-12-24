@@ -294,6 +294,7 @@ const t: Translation = {
     for: 'per',
     resultsFor: '{count} risultati per “{query}”',
     loadMore: 'Carica di più',
+    loadLess: 'Carica di meno',
     filter: 'Filtro',
     findFilter: 'Trova filtro',
     noMatchingFilters: 'Nessun filtro corrispondente',
