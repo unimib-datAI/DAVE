@@ -16,7 +16,6 @@ const BASE = '/holmes24';
 const PAGES = [
   { path: '/', name: 'home' },
   { path: '/search', name: 'search' },
-  { path: '/collections', name: 'collections' },
   { path: '/settings', name: 'settings' },
   { path: '/settings/llm', name: 'settings/llm' },
   { path: '/annotation-configuration', name: 'annotation-configuration' },

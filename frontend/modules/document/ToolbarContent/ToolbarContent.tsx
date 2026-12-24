@@ -8,7 +8,9 @@ import {
 import { ToolbarHeading, useText } from '@/components';
 import { useMutation, useContext as useTrpcContext } from '@/utils/trpc';
 import { useRouter } from 'next/router';
+import { useAtomValue } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
+import { activeCollectionAtom } from '@/atoms/collection';
 import SaveStatusIndicator from './SaveStatusIndicator';
 import { AnnotationType } from '../DocumentProvider/types';
 import { EntityAnnotation } from '@/server/routers/document';
@@ -37,6 +39,7 @@ const ToolbarContent = () => {
   const save = useMutation(['document.save']);
   const trpcContext = useTrpcContext();
   const router = useRouter();
+  const activeCollection = useAtomValue(activeCollectionAtom);
   const currentAnnotationSetName = useSelector(selectCurrentAnnotationSetName);
   const { canUpdate } = useDocumentPermissions();
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -171,9 +174,13 @@ const ToolbarContent = () => {
       // Opened in new tab - try to close tab first, then redirect as fallback
       window.close();
 
-      // If tab closing is blocked, redirect to documents list
+      // If tab closing is blocked, redirect to the collection's document list
+      const collectionId =
+        typeof router.query.collectionId === 'string'
+          ? router.query.collectionId
+          : activeCollection?.id;
       setTimeout(() => {
-        router.push({ pathname: '/search', query: { text: '' } });
+        router.push(collectionId ? `/collections/${collectionId}` : '/');
       }, 100);
     }
   };

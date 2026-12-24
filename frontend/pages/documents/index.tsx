@@ -38,7 +38,7 @@ import { useRouter } from 'next/router';
 const Documents: NextPageWithLayout = () => {
   const router = useRouter();
   useEffect(() => {
-    router.replace('/search?text=');
+    router.replace('/');
   }, [router]);
   return null;
 };

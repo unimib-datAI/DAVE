@@ -93,7 +93,7 @@ const CollectionRow = ({
       className="group relative border-b border-border last:border-b-0"
     >
       <Link
-        href="/search?text="
+        href={`/collections/${collection.id}`}
         passHref
         onClick={(event) => {
           event.preventDefault();
@@ -196,11 +196,7 @@ const CollectionList = ({
 
   const handleSelect = (collection: Collection) => {
     setActiveCollection(collection);
-    router.push(
-      { pathname: '/search', query: { ...router.query, text: '' } },
-      undefined,
-      { shallow: true }
-    );
+    router.push(`/collections/${collection.id}`);
   };
 
   const handleDownload = (collection: Collection) => {

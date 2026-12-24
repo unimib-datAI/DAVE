@@ -83,7 +83,7 @@ const ClustersPage: NextPage = () => {
     if (collection) {
       setActiveCollection(collection);
     }
-    router.push({ pathname: '/search', query: { text: '' } });
+    router.push(collectionId ? `/collections/${collectionId}` : '/');
   };
 
   return (

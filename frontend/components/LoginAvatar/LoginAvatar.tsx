@@ -9,7 +9,6 @@ import {
   Spinner,
 } from '@heroui/react';
 import { FiSliders } from '@react-icons/all-files/fi/FiSliders';
-import { FiFolder } from '@react-icons/all-files/fi/FiFolder';
 import { FiSettings } from '@react-icons/all-files/fi/FiSettings';
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
@@ -67,6 +66,20 @@ const LoginAvatar = () => {
   const displayName = data?.user?.name || 'Anonymous';
   const avatarText = displayName.slice(0, 1).toUpperCase();
   const authEnabled = isAuthEnabled();
+  const menuItems = [
+    <DropdownItem key="settings" startContent={<FiSettings />}>
+      <Link href="/settings">
+        <span style={{ fontWeight: 700 }}>{t('toolbar.settings')}</span>
+      </Link>
+    </DropdownItem>,
+    ...(authEnabled
+      ? [
+          <DropdownItem key="logout" color="danger">
+            {t('toolbar.logout')}
+          </DropdownItem>,
+        ]
+      : []),
+  ];
 
   return (
     <Dropdown placement="bottom-end">
@@ -77,23 +90,7 @@ const LoginAvatar = () => {
         aria-label="User actions"
         onAction={(key) => handleAction(key as string)}
       >
-        <DropdownItem key="collections" startContent={<FiFolder />}>
-          <Link href="/collections">
-            <span style={{ fontWeight: 700 }}>
-              {t('toolbar.manageCollections')}
-            </span>
-          </Link>
-        </DropdownItem>
-        <DropdownItem key="settings" startContent={<FiSettings />}>
-          <Link href="/settings">
-            <span style={{ fontWeight: 700 }}>{t('toolbar.settings')}</span>
-          </Link>
-        </DropdownItem>
-        {authEnabled && (
-          <DropdownItem key="logout" color="danger">
-            {t('toolbar.logout')}
-          </DropdownItem>
-        )}
+        {menuItems}
       </DropdownMenu>
     </Dropdown>
   );

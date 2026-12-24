@@ -12,13 +12,13 @@ The document view shows **exactly the entity types its annotations carry**, unde
   - At upload, `pickTypeColor` gives each new type of a collection such a color and stores it in `config.typeColors`, where the user can change it.
   - The document view (`applyTypeColors`) and the collection config modal use `assignTypeColors`: stored colors are kept as they are, every other type gets a distinct one, assigned in alphabetical order so the result does not depend on the order types are met.
   - Collections colored before this change may still have near-identical stored colors; reset them from the collection config modal to get distinct ones.
-  - The modal is opened by the cog button to the right of **Add Documents** on the search page; it also edits `config.typesToHide` and `config.typesOrder`.
+  - The modal is opened by the cog button to the right of **Add Documents** on the document list page (`/collections/[id]`); it also edits `config.typesToHide` and `config.typesOrder`.
 - `getNode` (`frontend/components/Tree/utils.ts`) never falls back to a generic "Other" type: a type with no node yet (e.g. one typed in by hand) is shown as itself, with its stable color.
 - The type filters (chips and toolbar select), the entity sidebar groups and the type tags all list types as named, one entry per distinct name.
 
 **Entity clusters** (left sidebar) are shown with the type of the annotations their mentions point to, the most frequent one (`selectDocumentClusters`). The type stored on a cluster is used only when no mention matches an annotation: in existing data it is often a translated name (`persona`, `organizzazione`, `numeric`...), written back by an older version of the document view that mapped cluster types and saved them. That mapping has been removed.
 
-The collection page, the query view and the cluster browsers use the same functions, so a type has the same name and color everywhere.
+The document view, the collection config modal and the cluster browsers use the same functions, so a type has the same name and color everywhere.
 
 Stored annotations are never rewritten.
 
