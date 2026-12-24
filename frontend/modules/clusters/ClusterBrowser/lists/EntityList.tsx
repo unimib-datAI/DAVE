@@ -1,6 +1,7 @@
 import { useText } from '@/components';
 import { FiTag } from '@react-icons/all-files/fi/FiTag';
 import styled from '@emotion/styled';
+import { Button } from '@heroui/react';
 import { Cluster } from '@/server/routers/document';
 import { ListItem } from '../ui/ListItem';
 import { ListPane } from '../ui/ListPane';
@@ -14,6 +15,7 @@ type EntityListProps = {
   onEntitySelection: (e: Cluster) => void;
   showMergeButton?: boolean;
   onMergeButtonClick?: (c: ClusterWithDocId) => void;
+  onMergeClick?: () => void;
 };
 
 export function EntityList({
@@ -23,6 +25,7 @@ export function EntityList({
   onEntitySelection,
   showMergeButton = false,
   onMergeButtonClick,
+  onMergeClick,
 }: EntityListProps) {
   const t = useText('clusters');
 
@@ -41,6 +44,14 @@ export function EntityList({
         icon={FiTag}
         isEmpty={!selectedType}
         emptyMessage={t('selectType')}
+        actions={
+          onMergeClick ? (
+            <MergeClusters onPress={onMergeClick}>
+              <FiGitMerge />
+              <span>{t('mergeButtonLabel')}</span>
+            </MergeClusters>
+          ) : undefined
+        }
       >
         {selectedType &&
           entities.map((c, i) => {
@@ -99,5 +110,30 @@ const MergeButton = styled.button`
     svg {
       color: var(--foreground);
     }
+  }
+`;
+
+const MergeClusters = styled(Button)`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+
+  height: auto;
+  padding: 6px 12px;
+
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+
+  cursor: pointer;
+
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 150ms ease;
+
+  &:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
   }
 `;

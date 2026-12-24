@@ -1,4 +1,4 @@
-import { ToolbarLayout, useText } from '@/components';
+import { ToolbarHeading, ToolbarLayout, useText } from '@/components';
 import { useContext, useMutation, useQuery } from '@/utils/trpc';
 import { Button, Pagination, Spinner } from '@heroui/react';
 import { NextPage } from 'next';
@@ -291,7 +291,15 @@ const Collection: NextPage = () => {
   }
 
   return (
-    <ToolbarLayout>
+    <ToolbarLayout
+      toolbarLeft={
+        <ToolbarHeading
+          backHref="/collections"
+          backLabel={t('backToCollections')}
+          title={currentCollectionName || t('untitled')}
+        />
+      }
+    >
       <PageContainer>
         <Header>
           <div

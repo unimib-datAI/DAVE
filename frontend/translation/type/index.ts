@@ -270,6 +270,7 @@ export type Translation = {
     deleteAnnotationSetConfirm: string;
     toolbar: {
       logout: string;
+      backToDocuments: string;
       save: string;
       saving: string;
       saved: string;
@@ -630,6 +631,7 @@ export type Translation = {
     showNames: string;
     hideNames: string;
     toolbar: {
+      back: string;
       browseDocs: string;
       logout: string;
       login: string;

@@ -1,4 +1,3 @@
-import styled from '@emotion/styled';
 import {
   selectDocumentData,
   selectDocumentDirty,
@@ -6,11 +5,10 @@ import {
   useSelector,
   selectCurrentAnnotationSetName,
 } from '../DocumentProvider/selectors';
-import { HiArrowLeft } from '@react-icons/all-files/hi/HiArrowLeft';
-import { IconButton, useText } from '@/components';
+import { ToolbarHeading, useText } from '@/components';
 import { useMutation, useContext as useTrpcContext } from '@/utils/trpc';
 import { useRouter } from 'next/router';
-import { MouseEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SaveStatusIndicator from './SaveStatusIndicator';
 import { AnnotationType } from '../DocumentProvider/types';
 import { EntityAnnotation } from '@/server/routers/document';
@@ -18,16 +16,7 @@ import { useSession } from 'next-auth/react';
 import { message } from 'antd';
 import { useDocumentPermissions } from '@/hooks/use-permissions';
 import { Button } from '@heroui/react';
-
-const Container = styled.div({
-  flexGrow: 1,
-  display: 'flex',
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: '20px',
-  paddingRight: '15px',
-  minWidth: 0,
-});
+import { FileText } from 'lucide-react';
 
 const ToolbarContent = () => {
   const t = useText('document');
@@ -169,9 +158,7 @@ const ToolbarContent = () => {
     };
   }, []);
 
-  const handleBack = (event: MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-
+  const handleBack = () => {
     // Check if we have a referrer from the same origin
     const referrer = window.document.referrer || '';
     const isFromSameOrigin =
@@ -186,7 +173,7 @@ const ToolbarContent = () => {
 
       // If tab closing is blocked, redirect to documents list
       setTimeout(() => {
-        router.push('/documents');
+        router.push({ pathname: '/search', query: { text: '' } });
       }, 100);
     }
   };
@@ -202,29 +189,19 @@ const ToolbarContent = () => {
       : t('toolbar.saved');
 
   return (
-    <Container>
-      <IconButton onClick={handleBack} as="a">
-        <HiArrowLeft />
-      </IconButton>
-      <h4
-        style={{
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          maxWidth: '500px',
-          margin: 0,
-        }}
-      >
-        {document.name}
-      </h4>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          marginLeft: 'auto',
-          gap: 10,
-        }}
-      >
+    <ToolbarHeading
+      onBack={handleBack}
+      backLabel={t('toolbar.backToDocuments')}
+      icon={
+        <FileText
+          className="h-4 w-4 shrink-0 text-muted-foreground"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      }
+      title={document.name}
+    >
+      <div className="flex shrink-0 items-center gap-2.5 pl-2">
         <SaveStatusIndicator
           status={saveStatus === 'error' ? 'error' : saveStatus === 'saving' ? 'saving' : dirty ? 'idle' : 'saved'}
           lastSaveTime={lastSaveTime}
@@ -262,7 +239,7 @@ const ToolbarContent = () => {
           {saveButtonLabel}
         </Button>
       </div>
-    </Container>
+    </ToolbarHeading>
   );
 };
 

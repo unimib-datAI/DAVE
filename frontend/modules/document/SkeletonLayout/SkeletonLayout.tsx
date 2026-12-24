@@ -22,7 +22,7 @@ const SkeletonLayout = () => {
 
   return (
     <ToolbarLayout
-      toolbarContent={<ToolbarContentSkeleton />}>
+      toolbarLeft={<ToolbarContentSkeleton />}>
       <Container>
         <LeftSidebarSkeleton />
         <Content>

@@ -8,7 +8,11 @@ import { uploadModalOpenAtom } from '@/atoms/upload';
 import { LLMButton } from '@/modules/search/chat/LLMButton';
 import { useAtom } from 'jotai';
 import { globalAnonymizationAtom } from '@/utils/atoms';
-import { ToolbarLayout } from '@/components/ToolbarLayout';
+import {
+  ToolbarHeading,
+  ToolbarLayout,
+} from '@/components/ToolbarLayout';
+import { useText } from '@/components/TranslationProvider';
 import { activeCollectionAtom, collectionsAtom } from '@/atoms/collection';
 import { GetServerSideProps } from 'next';
 import { loadLocale } from '@/translation';
@@ -23,6 +27,7 @@ import { SelectedFilterChips } from '@/modules/search/documents/SelectedFilterCh
 import { ResultsArea } from '@/modules/search/documents/ResultsArea';
 
 const Search = () => {
+  const t = useText('collections');
   const router = useRouter();
   const { text } = router.query;
   const facets = useMemo(() => {
@@ -119,7 +124,15 @@ const Search = () => {
   };
 
   return (
-    <ToolbarLayout>
+    <ToolbarLayout
+      toolbarLeft={
+        <ToolbarHeading
+          backHref="/"
+          backLabel={t('backToCollections')}
+          title={activeCollection?.name ?? ''}
+        />
+      }
+    >
       <div className="h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
         <DocumentsSidePanel
           panels={{

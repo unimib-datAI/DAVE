@@ -1,6 +1,9 @@
 import { GetServerSideProps } from 'next';
 import { getSession } from 'next-auth/react';
-import { ToolbarLayout } from '@/components/ToolbarLayout';
+import {
+  SettingsToolbarHeading,
+  ToolbarLayout,
+} from '@/components/ToolbarLayout';
 import styled from '@emotion/styled';
 import Link from 'next/link';
 import { FiCpu } from '@react-icons/all-files/fi/FiCpu';
@@ -161,7 +164,7 @@ const SettingsPage = () => {
   };
 
   return (
-    <ToolbarLayout>
+    <ToolbarLayout toolbarLeft={<SettingsToolbarHeading fallbackHref="/" />}>
       <Container>
         <Title>{t('title')}</Title>
         <Subtitle>{t('subtitle')}</Subtitle>

@@ -1,7 +1,10 @@
 import { GetServerSideProps } from 'next';
 import { getSession, useSession } from 'next-auth/react';
 import { useMutation, useQuery } from '@/utils/trpc';
-import { ToolbarLayout } from '@/components/ToolbarLayout';
+import {
+  SettingsToolbarHeading,
+  ToolbarLayout,
+} from '@/components/ToolbarLayout';
 import styled from '@emotion/styled';
 import { useAtom } from 'jotai';
 import {
@@ -486,7 +489,7 @@ const LLMSettingsPage = () => {
 
   if (isLoading) {
     return (
-      <ToolbarLayout>
+      <ToolbarLayout toolbarLeft={<SettingsToolbarHeading />}>
         <Container>
           <Spinner size="lg" />
         </Container>
@@ -495,7 +498,7 @@ const LLMSettingsPage = () => {
   }
 
   return (
-    <ToolbarLayout>
+    <ToolbarLayout toolbarLeft={<SettingsToolbarHeading />}>
       <Container>
         <Header>
           <Breadcrumb>

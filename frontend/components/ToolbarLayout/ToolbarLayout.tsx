@@ -1,31 +1,23 @@
-import styled from "@emotion/styled";
-import { PropsWithChildren, ReactNode } from "react";
-import Content from "./Content";
-import Toolbar from "./Toolbar";
+import { PropsWithChildren, ReactNode } from 'react';
+import Content from './Content';
+import Toolbar from './Toolbar';
 
-type ToolbarSidebarLayoutProps = {
+type ToolbarLayoutProps = {
+  toolbarLeft?: ReactNode;
   toolbarContent?: ReactNode;
-  hideCollectionActions? : boolean;
-  // siderbarContent?: ReactNode;
-}
+};
 
-const Container = styled.div({
-  display: 'flex',
-  flexDirection: 'column'
-})
-
-
-const ToolbarLayout = ({ toolbarContent, hideCollectionActions = false, children }: PropsWithChildren<ToolbarSidebarLayoutProps>) => {
+const ToolbarLayout = ({
+  toolbarLeft,
+  toolbarContent,
+  children,
+}: PropsWithChildren<ToolbarLayoutProps>) => {
   return (
-    <Container>
-      <Toolbar hideCollectionActions={hideCollectionActions}>
-        {toolbarContent}
-      </Toolbar>
-      <Content>
-        {children}
-      </Content>
-    </Container>
-  )
-}
+    <div className="flex flex-col">
+      <Toolbar toolbarLeft={toolbarLeft}>{toolbarContent}</Toolbar>
+      <Content>{children}</Content>
+    </div>
+  );
+};
 
 export default ToolbarLayout;

@@ -1,11 +1,15 @@
-import { ToolbarLayout, useText } from '@/components';
+import { ToolbarHeading, ToolbarLayout, useText } from '@/components';
 import { GetServerSideProps, NextPage } from 'next';
 import { useQuery } from '@/utils/trpc';
 import { useSession, getSession } from 'next-auth/react';
 import styled from '@emotion/styled';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/router';
-import { activeCollectionAtom } from '@/atoms/collection';
+import {
+  activeCollectionAtom,
+  collectionsAtom,
+  Collection,
+} from '@/atoms/collection';
 import { useAtom } from 'jotai';
 import {
   DocumentClusterBrowser,
@@ -13,35 +17,12 @@ import {
   ModeSelectionTabs,
 } from '@/modules/clusters/ClusterBrowser';
 import { collectionDocInfo } from '@/server/routers/collection';
-import { Button, useDisclosure } from '@heroui/react';
-import { FiGitMerge } from '@react-icons/all-files/fi/FiGitMerge';
+import { useDisclosure } from '@heroui/react';
 import { loadLocale } from '@/translation';
 
 const PageContainer = styled.div`
   height: calc(100vh - var(--toolbar-height));
   overflow: hidden;
-`;
-
-const ToolbarCenteredContent = styled.div`
-  /* display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: end;
-  width: 100%;
-  padding: 0px 12px; */
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-`;
-
-const ToolbarContent = styled.div`
-  pointer-events: auto;
-  display: flex;
-  flex-direction: row;
-  gap: 12px;
 `;
 
 const Mode = {
@@ -51,27 +32,18 @@ const Mode = {
 
 const ClustersPage: NextPage = () => {
   const t = useText('clusters');
+  const commonT = useText('common');
 
   const router = useRouter();
-  const [activeCollection] = useAtom(activeCollectionAtom);
-  // The collection in the URL, not the toolbar's selection: documents are
+  const [activeCollection, setActiveCollection] = useAtom(
+    activeCollectionAtom
+  );
+  const [collections] = useAtom(collectionsAtom);
+  // The collection in the URL, not the active collection: documents are
   // looked up by (id, collectionId), as one file can be in several collections.
   const collectionId =
     typeof router.query.id === 'string' ? router.query.id : activeCollection?.id;
   const { data: session } = useSession();
-
-  // Picking another collection in the toolbar opens its entities page. Only a
-  // change counts: opening the URL of a collection other than the selected one
-  // must keep showing the URL's.
-  const selectedId = activeCollection?.id;
-  const previousSelectedId = useRef(selectedId);
-  useEffect(() => {
-    const previous = previousSelectedId.current;
-    previousSelectedId.current = selectedId;
-    if (previous && selectedId && selectedId !== previous) {
-      router.replace(`/collections/${selectedId}/clusters`);
-    }
-  }, [selectedId]);
 
   // Use this to open the merge drawer
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
@@ -91,26 +63,37 @@ const ClustersPage: NextPage = () => {
   // restored would fail and never be repeated.
   const token = (session as any)?.accessToken as string | undefined;
   const authDisabled = process.env.NEXT_PUBLIC_USE_AUTH === 'false';
+  const { data: allCollections } = useQuery(['collection.getAll', { token }], {
+    enabled: authDisabled || !!token,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const collection =
+    (allCollections as Collection[] | undefined)?.find(
+      (c) => c.id === collectionId
+    ) ??
+    collections.find((c) => c.id === collectionId) ??
+    (activeCollection?.id === collectionId ? activeCollection : undefined);
   const { data: docsInfo, isLoading: docsLoading } = useQuery(
     ['collection.getCollectionInfo', { id: collectionId ?? '', token }],
     { enabled: !!collectionId && (authDisabled || !!token) }
   ) as { data: collectionDocInfo[]; isLoading: boolean };
 
+  const handleBack = () => {
+    if (collection) {
+      setActiveCollection(collection);
+    }
+    router.push({ pathname: '/search', query: { text: '' } });
+  };
+
   return (
     <ToolbarLayout
-      toolbarContent={
-        <ToolbarCenteredContent>
-          <ToolbarContent>
-            {selectedMode === Mode.document && (
-              <MergeClustersButton onClick={onOpen} />
-            )}
-            {/* <ModeSelectionTabs
-              modes={modes}
-              selectedMode={selectedMode}
-              setSelectedMode={setSelectedMode}
-            /> */}
-          </ToolbarContent>
-        </ToolbarCenteredContent>
+      toolbarLeft={
+        <ToolbarHeading
+          onBack={handleBack}
+          backLabel={commonT('toolbar.back')}
+          title={collection?.name ?? activeCollection?.name ?? ''}
+        />
       }
     >
       <PageContainer>
@@ -138,44 +121,6 @@ const ClustersPage: NextPage = () => {
 };
 
 export default ClustersPage;
-
-type MergeClustersButtonProps = {
-  onClick: () => void;
-};
-
-function MergeClustersButton({ onClick }: MergeClustersButtonProps) {
-  const t = useText('clusters');
-  return (
-    <MergeClusters onPress={onClick}>
-      <FiGitMerge />
-      <span>{t('mergeButtonLabel')}</span>
-    </MergeClusters>
-  );
-}
-
-const MergeClusters = styled(Button)`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-
-  height: auto;
-  padding: 6px 12px;
-
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-
-  cursor: pointer;
-
-  font-size: 14px;
-  font-weight: 500;
-  transition: all 150ms ease;
-
-  &:hover {
-    background: #f9fafb;
-    border-color: #d1d5db;
-  }
-`;
 
 // Protect this page - require authentication unless USE_AUTH is false
 export const getServerSideProps: GetServerSideProps = async (context) => {

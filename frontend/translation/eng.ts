@@ -350,6 +350,7 @@ const t: Translation = {
     deleteAnnotationSetConfirm: 'You are about to delete an annotation set and all of its annotations. Are you sure?',
     toolbar: {
       logout: 'Logout',
+      backToDocuments: 'Back to documents',
       save: 'Save',
       saving: 'Saving...',
       saved: 'Saved',
@@ -704,6 +705,7 @@ const t: Translation = {
     showNames: 'Show Names',
     hideNames: 'Hide Names',
     toolbar: {
+      back: 'Back',
       browseDocs: 'Browse Documents',
       logout: 'Logout',
       login: 'Login',

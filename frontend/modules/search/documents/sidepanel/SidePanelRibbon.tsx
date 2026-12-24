@@ -1,5 +1,8 @@
 import { KeyboardEvent, PointerEvent, RefObject } from 'react';
+import { useRouter } from 'next/router';
+import { useAtom } from 'jotai';
 import { Filter, Sparkles, Tag } from 'lucide-react';
+import { activeCollectionAtom } from '@/atoms/collection';
 import { useText } from '@/components/TranslationProvider';
 import { cn } from '@/lib/utils';
 
@@ -48,11 +51,23 @@ const SidePanelRibbon = ({
   onSeparatorBlur,
 }: SidePanelRibbonProps) => {
   const t = useText('search');
+  const router = useRouter();
+  const [activeCollection] = useAtom(activeCollectionAtom);
   const isOpen = openPanel !== null;
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('button')) return;
     onDragStart(event);
+  };
+
+  const handlePanelClick = (id: DocumentsPanelId) => {
+    if (id === 'entities') {
+      if (activeCollection?.id) {
+        router.push(`/collections/${activeCollection.id}/clusters`);
+      }
+      return;
+    }
+    onTogglePanel(id);
   };
 
   return (
@@ -102,8 +117,8 @@ const SidePanelRibbon = ({
             type="button"
             aria-label={label}
             title={label}
-            aria-pressed={isActive}
-            onClick={() => onTogglePanel(id)}
+            aria-pressed={id === 'entities' ? undefined : isActive}
+            onClick={() => handlePanelClick(id)}
             className={cn(
               'relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
               isAiButton

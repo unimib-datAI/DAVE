@@ -352,6 +352,7 @@ const t: Translation = {
     deleteAnnotationSetConfirm: 'Stai per eliminare un insieme di annotazioni e tutte le sue annotazioni. Sei sicuro?',
     toolbar: {
       logout: 'Esci',
+      backToDocuments: 'Torna ai documenti',
       save: 'Salva',
       saving: 'Salvataggio...',
       saved: 'Salvato',
@@ -709,6 +710,7 @@ const t: Translation = {
     showNames: 'Mostra Nomi',
     hideNames: 'Nascondi Nomi',
     toolbar: {
+      back: 'Indietro',
       browseDocs: 'Sfoglia Documenti',
       logout: 'Esci',
       login: 'Accedi',

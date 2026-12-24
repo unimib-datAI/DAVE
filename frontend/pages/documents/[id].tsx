@@ -79,7 +79,7 @@ Document.getLayout = function getLayout(page: ReactElement) {
   return (
     <>
       <DocumentProvider>
-        <ToolbarLayout toolbarContent={<ToolbarContent />} hideCollectionActions>
+        <ToolbarLayout toolbarLeft={<ToolbarContent />}>
           <ContentLayout>{page}</ContentLayout>
         </ToolbarLayout>
       </DocumentProvider>

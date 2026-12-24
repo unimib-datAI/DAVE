@@ -184,6 +184,7 @@ export function DocumentClusterBrowser({
           onEntitySelection={handleEntitySelection}
           showMergeButton={true}
           onMergeButtonClick={onMergeButtonClick}
+          onMergeClick={openDrawer}
         />
         <MentionsList
           selectedEntity={currentEntity}

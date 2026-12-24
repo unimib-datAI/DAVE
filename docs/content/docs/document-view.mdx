@@ -18,6 +18,6 @@ Adding, editing or deleting an annotation keeps the type filter as the user set 
 
 ## Unsaved changes
 
-The document state has a `dirty` flag (`frontend/modules/document/DocumentProvider`). The reducer sets it for the actions that change the document - adding, editing or deleting annotations, annotation sets or types (`DIRTYING_ACTIONS` in `reducer.ts`) - and clears it when a save succeeds (`markSaved`). The toolbar's save button and status indicator show it.
+The document state has a `dirty` flag (`frontend/modules/document/DocumentProvider`). The reducer sets it for the actions that change the document - adding, editing or deleting annotations, annotation sets or types (`DIRTYING_ACTIONS` in `reducer.ts`) - and clears it when a save succeeds (`markSaved`). The toolbar shows the document's file icon and name next to the back arrow to the document list, and its save button and status indicator show the flag.
 
 There is no warning when leaving a document: navigating away, closing or reloading the tab discards unsaved changes.

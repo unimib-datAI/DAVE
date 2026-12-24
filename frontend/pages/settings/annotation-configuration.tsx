@@ -1,6 +1,9 @@
 import { GetServerSideProps } from 'next';
 import { getSession } from 'next-auth/react';
-import { ToolbarLayout } from '@/components/ToolbarLayout';
+import {
+  SettingsToolbarHeading,
+  ToolbarLayout,
+} from '@/components/ToolbarLayout';
 import AnnotationConfigurationPage from '../annotation-configuration';
 import { loadLocale } from '@/translation';
 
@@ -11,7 +14,7 @@ type Props = {
 export default function SettingsAnnotationConfigurationPage(_: Props) {
   // Render the existing annotation configuration page inside the settings layout
   return (
-    <ToolbarLayout>
+    <ToolbarLayout toolbarLeft={<SettingsToolbarHeading />}>
       <AnnotationConfigurationPage />
     </ToolbarLayout>
   );

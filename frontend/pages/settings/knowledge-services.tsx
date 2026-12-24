@@ -1,7 +1,10 @@
 import { GetServerSideProps } from 'next';
 import { getSession, useSession } from 'next-auth/react';
 import { useContext, useMutation, useQuery } from '@/utils/trpc';
-import { ToolbarLayout } from '@/components/ToolbarLayout';
+import {
+  SettingsToolbarHeading,
+  ToolbarLayout,
+} from '@/components/ToolbarLayout';
 import styled from '@emotion/styled';
 import { useState } from 'react';
 import { Button, Input, Switch } from '@heroui/react';
@@ -135,7 +138,7 @@ const KnowledgeServicesPage = () => {
   };
 
   return (
-    <ToolbarLayout>
+    <ToolbarLayout toolbarLeft={<SettingsToolbarHeading />}>
       <Container>
         <Crumb>
           <Link href="/settings">Settings</Link> / Knowledge services
