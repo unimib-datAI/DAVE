@@ -8,65 +8,7 @@ import { useAtom } from 'jotai';
 import { useDeanonymizedFacetNames } from './useDeanonymizedFacetNames';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { Spinner } from '@heroui/react';
-
-// Convert incoming facets (either cache array or live facets object)
-// into a simple list of groups the UI can render.
-const toGroupedFacets = (facetsInput: any) => {
-  if (!facetsInput) return [] as any[];
-
-  // Paginated/cache endpoints (e.g. collection.facetsCachePaginated) return
-  // `{ facets: [...], pagination }`. Unwrap before falling through to the
-  // array/annotations handling below.
-  if (!Array.isArray(facetsInput) && Array.isArray(facetsInput.facets)) {
-    return toGroupedFacets(facetsInput.facets);
-  }
-
-  // If the cache returns an array of grouped facets, use it directly
-  if (Array.isArray(facetsInput)) {
-    return (facetsInput as any[]).map((group) => ({
-      filterType: 'annotation',
-      key: group.key || group.name || '',
-      n_children: (group.children || []).length,
-      children: (group.children || []).map((child: any) => ({
-        display_name: child.display_name || child.displayName || '',
-        ids_ER: Array.isArray(child.ids_ER)
-          ? child.ids_ER
-          : child.ids_ER
-          ? [child.ids_ER]
-          : [],
-        doc_ids: Array.isArray(child.doc_ids)
-          ? child.doc_ids
-          : child.doc_ids
-          ? [child.doc_ids]
-          : [],
-        is_linked: !!child.is_linked,
-        key: child.key || child.id || '',
-      })),
-    }));
-  }
-
-  // Fallback: if given the live facets object, map annotations as-is
-  if (facetsInput && facetsInput.annotations) {
-    return (facetsInput.annotations || []).map((f: any) => ({
-      filterType: 'annotation',
-      key: f.key,
-      n_children: (f.children || []).length,
-      children: (f.children || []).map((c: any) => ({
-        display_name: c.display_name || c.displayName || '',
-        ids_ER: Array.isArray(c.ids_ER) ? c.ids_ER : c.ids_ER ? [c.ids_ER] : [],
-        doc_ids: Array.isArray(c.doc_ids)
-          ? c.doc_ids
-          : c.doc_ids
-          ? [c.doc_ids]
-          : [],
-        is_linked: !!c.is_linked,
-        key: c.key || c.id || '',
-      })),
-    }));
-  }
-
-  return [] as any[];
-};
+import { toGroupedFacets } from './facetUtils';
 
 type FacetsProps = {
   facets: FacetedQueryOutput['facets'] | undefined;

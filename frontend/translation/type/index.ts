@@ -391,6 +391,7 @@ export type Translation = {
     for: string;
     resultsFor: string;
     loadMore: string;
+    loadLess: string;
     filter: string;
     findFilter: string;
     noMatchingFilters: string;
@@ -750,7 +751,6 @@ export type Translation = {
         type: string;
         mentions: string;
     loadMore: string;
-    loadLess: string;
         foundSuggestions : string;
         noSuggestionsFound : string;
         errorMessage: string;
