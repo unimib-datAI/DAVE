@@ -33,9 +33,14 @@ const LinkButton = styled.div({
 
 const LoginAvatar = () => {
   const t = useText('common');
+  const router = useRouter();
   const { data, status } = useSession();
 
   const handleAction = (key: string | number) => {
+    if (key === 'settings') {
+      router.push('/settings');
+      return;
+    }
     if (key === 'logout' && isAuthEnabled()) {
       signOut({
         callbackUrl: '/',
@@ -67,14 +72,26 @@ const LoginAvatar = () => {
   const avatarText = displayName.slice(0, 1).toUpperCase();
   const authEnabled = isAuthEnabled();
   const menuItems = [
-    <DropdownItem key="settings" startContent={<FiSettings />}>
-      <Link href="/settings">
-        <span style={{ fontWeight: 700 }}>{t('toolbar.settings')}</span>
-      </Link>
+    <DropdownItem
+      key="settings"
+      startContent={<FiSettings />}
+      classNames={{
+        base: 'text-foreground data-[hover=true]:bg-accent data-[focus=true]:bg-accent',
+        title: 'font-semibold text-foreground',
+      }}
+    >
+      {t('toolbar.settings')}
     </DropdownItem>,
     ...(authEnabled
       ? [
-          <DropdownItem key="logout" color="danger">
+          <DropdownItem
+            key="logout"
+            color="danger"
+            classNames={{
+              base: 'text-danger data-[hover=true]:bg-danger/10 data-[focus=true]:bg-danger/10',
+              title: 'font-semibold text-danger',
+            }}
+          >
             {t('toolbar.logout')}
           </DropdownItem>,
         ]
@@ -82,12 +99,22 @@ const LoginAvatar = () => {
   ];
 
   return (
-    <Dropdown placement="bottom-end">
+    <Dropdown
+      placement="bottom-end"
+      classNames={{
+        content:
+          'overflow-hidden rounded-lg border border-border bg-background p-0 text-foreground shadow-md',
+      }}
+    >
       <DropdownTrigger>
         <Avatar name={avatarText} size="sm" style={{ cursor: 'pointer' }} />
       </DropdownTrigger>
       <DropdownMenu
         aria-label="User actions"
+        classNames={{
+          base: 'rounded-lg bg-background p-0 text-foreground',
+          list: 'gap-0.5 p-1',
+        }}
         onAction={(key) => handleAction(key as string)}
       >
         {menuItems}
