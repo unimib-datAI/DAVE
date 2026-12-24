@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAtom } from 'jotai';
 import { ReactNode } from 'react';
-import { Download, FileText, Folder, List, Pencil, Trash2 } from 'lucide-react';
+import { Download, FileText, Folder, Pencil, Trash2 } from 'lucide-react';
 import { activeCollectionAtom, Collection } from '@/atoms/collection';
 import { useText } from '@/components/TranslationProvider';
 import { cn } from '@/lib/utils';
@@ -81,46 +81,38 @@ const CollectionRow = ({
           event.preventDefault();
           onSelect(collection);
         }}
-        className="flex flex-col gap-3 border-l-4 border-transparent py-7 pl-5 pr-32 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        className="flex flex-col gap-2 border-l-4 border-transparent py-5 pl-5 pr-32 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <Folder
-            className="h-5 w-5 shrink-0 text-primary"
+            className="h-5 w-5 shrink-0 text-foreground"
             strokeWidth={1.75}
           />
           <h2 className="min-w-0 truncate text-lg font-semibold leading-snug text-foreground">
             {collection.name}
           </h2>
         </div>
-        <div className="flex flex-col gap-2 pl-9">
-          <div className="flex items-start gap-2">
-            <List
-              className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
-              strokeWidth={1.75}
-            />
-            <p
-              className={cn(
-                'whitespace-pre-line text-base leading-relaxed',
-                collection.description
-                  ? 'text-foreground'
-                  : 'text-muted-foreground'
-              )}
-            >
-              {collection.description || t('descriptionPlaceholder')}
-            </p>
-          </div>
+        <div className="flex flex-col gap-2">
+          <p
+            className={cn(
+              'whitespace-pre-line text-sm leading-relaxed',
+              collection.description
+                ? 'text-foreground'
+                : 'text-muted-foreground'
+            )}
+          >
+            {collection.description || t('descriptionPlaceholder')}
+          </p>
           <div className="flex items-center gap-2">
             <FileText
               className="h-4 w-4 shrink-0 text-muted-foreground"
               strokeWidth={1.75}
             />
-            <span className="text-base text-muted-foreground">
-              {countLabel}
-            </span>
+            <span className="text-sm text-muted-foreground">{countLabel}</span>
           </div>
         </div>
       </Link>
-      <div className="invisible absolute right-5 top-7 flex items-center gap-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+      <div className="invisible absolute right-5 top-5 flex items-center gap-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         <ActionButton
           label={t('delete')}
           onClick={() => onDelete?.(collection)}
