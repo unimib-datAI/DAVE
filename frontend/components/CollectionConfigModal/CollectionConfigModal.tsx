@@ -136,12 +136,14 @@ const CollectionConfigModal = ({
     const allTypes = Array.isArray(current.collectionTypes)
       ? current.collectionTypes
       : [];
-    const initialTypes = current.config?.typesToHide ?? allTypes;
+    const savedTypesToHide = Array.isArray(current.config?.typesToHide)
+      ? current.config.typesToHide
+      : [];
     const savedOrder = Array.isArray(current.config?.typesOrder)
       ? current.config.typesOrder
       : [];
 
-    setTypesToHide(Array.isArray(initialTypes) ? initialTypes : []);
+    setTypesToHide(savedTypesToHide);
     setTypesOrder(
       savedOrder.length > 0
         ? [
@@ -227,13 +229,14 @@ const CollectionConfigModal = ({
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    setTypesOrder((oldOrder) =>
-      arrayMove(
-        oldOrder,
-        oldOrder.indexOf(String(active.id)),
-        oldOrder.indexOf(String(over.id))
-      )
-    );
+    setTypesOrder((oldOrder) => {
+      const fromIndex = oldOrder.indexOf(String(active.id));
+      const toIndex = oldOrder.indexOf(String(over.id));
+      if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+        return oldOrder;
+      }
+      return arrayMove(oldOrder, fromIndex, toIndex);
+    });
   };
 
   const handleResetColor = (type: string) => {

@@ -80,10 +80,10 @@ const SearchPage = () => {
     : activeCollection;
 
   useEffect(() => {
-    if (routeCollection && activeCollection?.id !== routeCollection.id) {
+    if (routeCollection) {
       setActiveCollection(routeCollection);
     }
-  }, [routeCollection, activeCollection?.id, setActiveCollection]);
+  }, [routeCollection, setActiveCollection]);
 
   useEffect(() => {
     if (
@@ -165,7 +165,10 @@ const SearchPage = () => {
   const searchText = typeof text === 'string' ? text.trim() : '';
   const activeCollectionDocumentCount =
     collections.find((item) => item.id === collection?.id)?.documentCount ??
-    collection?.documentCount;
+    collection?.documentCount ??
+    (activeCollection?.id === collection?.id
+      ? activeCollection?.documentCount
+      : undefined);
 
   const handleSubmit = ({ text: submittedText }: { text: string }) => {
     facetsState.setSelectedFilters([]);

@@ -219,20 +219,23 @@ export const CollectionController = {
     await dbConnect();
     const collection = await CollectionModel.findOne({ id: collectionId });
     if (!collection) return collection;
+    const collObj: any = (collection as any).toObject
+      ? (collection as any).toObject()
+      : collection;
     try {
       const types = await FacetEntryModel.distinct('facetType', { collectionId });
-      const collObj: any = (collection as any).toObject
-        ? (collection as any).toObject()
-        : collection;
       collObj.collectionTypes = Array.isArray(types) ? types : [];
-      return collObj;
     } catch (e) {
-      const collObj: any = (collection as any).toObject
-        ? (collection as any).toObject()
-        : collection;
       collObj.collectionTypes = [];
-      return collObj;
     }
+    try {
+      collObj.documentCount = await DocumentModel.countDocuments({
+        collectionId,
+      });
+    } catch (e) {
+      collObj.documentCount = 0;
+    }
+    return collObj;
   },
 
   /** Update a collection */
