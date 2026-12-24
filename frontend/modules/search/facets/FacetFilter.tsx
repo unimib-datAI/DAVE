@@ -1,17 +1,13 @@
-import { useForm } from '@/hooks';
 import { Facet } from '@/server/routers/search';
 import { Checkbox } from '@heroui/react';
-
-import { Option } from 'lucide-react';
-import { Link, Link2, SearchIcon } from 'lucide-react';
-import { useRouter } from 'next/router';
+import { ChevronDown, Link } from 'lucide-react';
 import { useSession } from 'next-auth/react';
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useAtom } from 'jotai';
 import { facetsDocumentsAtom } from '@/utils/atoms';
-import { activeCollectionAtom } from '@/atoms/collection';
-import { useMutation, useQuery } from '@/utils/trpc';
+import { useMutation } from '@/utils/trpc';
 import { useText } from '@/components/TranslationProvider';
+import { cn } from '@/lib/utils';
 import { useDeanonymizedFacetNames } from './useDeanonymizedFacetNames';
 
 // facetsCacheSearch rows carry no `key` - derive it like the facetsCache
@@ -37,13 +33,15 @@ const normalizeChild = (child: any) => {
 };
 const childIdentity = (child: any) => `${child.key}\u0000${child.display_name}`;
 
-// Items shown per facet at first, and added by each "load more".
-const VISIBLE_STEP = 20;
+// Items shown per facet at first. "Load more" is intentionally not wired yet.
+const VISIBLE_STEP = 5;
 
 type FacetFilterProps = {
   facet: Facet;
   filterType: string;
-  highlight?: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  searchQuery: string;
   // `names` maps the ids being added to their raw display name.
   onFilterChange: (
     filterType: string,
@@ -54,29 +52,12 @@ type FacetFilterProps = {
   loadedDocIds?: string[];
 };
 
-const getFilters = (
-  query: Record<string, string | string[] | undefined>,
-  type: string,
-  key: string
-) => {
-  const queryKey = `${type}_${key}`;
-  const value = query[queryKey];
-
-  if (!value) {
-    return [];
-  }
-
-  if (Array.isArray(value)) {
-    return value;
-  }
-
-  return [value];
-};
-
 const FacetFilter = ({
   facet,
   filterType,
-  highlight,
+  isOpen,
+  onToggle,
+  searchQuery,
   onFilterChange,
   selectedFilters,
   loadedDocIds,
@@ -85,53 +66,17 @@ const FacetFilter = ({
   const { data: session } = useSession();
   const [facetedDocuments, setFacetedDocuments] = useAtom(facetsDocumentsAtom);
   const getDocsByIdsMutation = useMutation(['document.fetchFacetDocuments']);
-  const [fetching, setFetching] = useState(false);
 
-  const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP);
-  const token = (session as any)?.accessToken;
-  const [collection] = useAtom(activeCollectionAtom);
-
-  const { register, value } = useForm({
-    filter: '',
-  });
-
-  // Search query when user types in the search box
-  const { data: searchData } = useQuery(
-    [
-      'collection.facetsCacheSearch',
-      {
-        id: collection?.id || '',
-        key: facet.key,
-        query: value.filter.trim(), // User's search text
-        page: 1,
-        limit: 20,
-        token,
-      },
-    ],
-    {
-      enabled: !!collection?.id && value.filter.trim().length > 0,
-    }
+  const loadedChildren = useMemo(
+    () => facet.children.map(normalizeChild),
+    [facet.children]
   );
 
-  // The facet arrives with all its values; while typing in the search box
-  // the backend search results are added to them.
-  const searchQuery = value.filter.trim();
-  const loadedChildren = useMemo(() => {
-    const pool = [
-      ...facet.children.map(normalizeChild),
-      ...(searchQuery ? (searchData?.facets || []).map(normalizeChild) : []),
-    ];
-    const seen = new Set<string>();
-    return pool.filter((child) => {
-      const id = childIdentity(child);
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    });
-  }, [facet.children, searchData, searchQuery]);
-
   const resolveName = useDeanonymizedFacetNames(
-    useMemo(() => loadedChildren.map((child) => child.display_name), [loadedChildren])
+    useMemo(
+      () => loadedChildren.map((child) => child.display_name),
+      [loadedChildren]
+    )
   );
 
   // Group children by their resolved name (the real name when
@@ -153,8 +98,12 @@ const FacetFilter = ({
         groups[groupKey] = { ...child, display_name: displayName, rawNames };
         return;
       }
-      existing.ids_ER = Array.from(new Set([...existing.ids_ER, ...child.ids_ER]));
-      existing.doc_ids = Array.from(new Set([...existing.doc_ids, ...child.doc_ids]));
+      existing.ids_ER = Array.from(
+        new Set([...existing.ids_ER, ...child.ids_ER])
+      );
+      existing.doc_ids = Array.from(
+        new Set([...existing.doc_ids, ...child.doc_ids])
+      );
       existing.doc_count = (existing.doc_count || 0) + (child.doc_count || 0);
       existing.is_linked = existing.is_linked || child.is_linked;
       existing.rawNames = { ...existing.rawNames, ...rawNames };
@@ -164,21 +113,25 @@ const FacetFilter = ({
 
   const matchingChildren = useMemo(() => {
     const q = searchQuery.toLowerCase();
-    return groupedArray
-      .filter((item) => !q || (item.display_name || item.key || '').toLowerCase().includes(q))
-      // Filter out anonymous personas
-      .filter((item) => item.display_name !== '[ANONYMOUS PERSONA]')
-      .sort((a, b) =>
-        (a.display_name || a.key || '').localeCompare(b.display_name || b.key || '')
-      );
+    return (
+      groupedArray
+        .filter(
+          (item) =>
+            !q ||
+            (item.display_name || item.key || '').toLowerCase().includes(q)
+        )
+        // Filter out anonymous personas
+        .filter((item) => item.display_name !== '[ANONYMOUS PERSONA]')
+        .sort((a, b) =>
+          (a.display_name || a.key || '').localeCompare(
+            b.display_name || b.key || ''
+          )
+        )
+    );
   }, [groupedArray, searchQuery]);
 
-  // A search shows all its matches; otherwise "load more" reveals them in steps.
-  const children = searchQuery
-    ? matchingChildren
-    : matchingChildren.slice(0, visibleCount);
-  const hasMore = children.length < matchingChildren.length;
-  const canShowLess = !searchQuery && visibleCount > VISIBLE_STEP;
+  const firstChildren = matchingChildren.slice(0, VISIBLE_STEP);
+  const hasMore = matchingChildren.length > VISIBLE_STEP;
 
   const handleChecked = (
     checked: boolean,
@@ -207,7 +160,6 @@ const FacetFilter = ({
           const missing = docIds.filter((id: string) => !existingIds.has(id));
           if (missingDocIds.length > 0) {
             // fetch missing via tRPC
-            setFetching(true);
             // include session token when available so backend keycloak accepts the request
             const token = (session as any)?.accessToken;
             const result = await getDocsByIdsMutation.mutateAsync({
@@ -233,8 +185,6 @@ const FacetFilter = ({
           }
         } catch (err) {
           console.error('Failed to fetch missing docs for facet:', err);
-        } finally {
-          setFetching(false);
         }
       }
     })();
@@ -247,11 +197,6 @@ const FacetFilter = ({
     // All possible keys for this option (normalized)
     const allOptionKeys = [normalizedKey, ...normalizedIds].filter(
       (k) => k && k.trim() !== ''
-    );
-
-    // Normalize current selected filters for comparison
-    const normalizedSelectedFilters = selectedFilters.map((f) =>
-      f.toLowerCase().trim()
     );
 
     let updatedFilters: string[];
@@ -277,114 +222,111 @@ const FacetFilter = ({
 
     // Filter out any empty strings
     const cleanedFilters = updatedFilters.filter((f) => f && f.trim() !== '');
-    onFilterChange(filterType, cleanedFilters, checked ? option.rawNames : undefined);
+    onFilterChange(
+      filterType,
+      cleanedFilters,
+      checked ? option.rawNames : undefined
+    );
   };
 
   return (
-    <div
-      id={`facet-${facet.key}`}
-      className={`flex flex-col z-[1] gap-2 ${
-        highlight ? 'border-2 border-blue-500 rounded-md' : ''
-      }`}
-    >
-      <div
+    <div id={`facet-${facet.key}`} className="flex flex-col gap-2">
+      <button
         id={`facet-${facet.key}-header`}
-        className="flex flex-row items-center gap-2"
+        type="button"
+        aria-expanded={isOpen}
+        onClick={onToggle}
+        className="flex w-full cursor-pointer items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span
           id={`facet-${facet.key}-title`}
-          className="capitalize text-sm font-semibold"
+          className="capitalize text-sm font-semibold text-foreground"
         >
-          {facet.key}
+          {t('byFacet', { facet: facet.key })}
         </span>
         <span
           id={`facet-${facet.key}-count`}
-          className="text-xs text-slate-400"
+          className="text-sm font-medium text-muted-foreground"
         >{`(${facet.n_children})`}</span>
-      </div>
-
-      <div className="flex flex-row items-center border-[1px] border-solid border-slate-200 rounded-md p-1 w-full gap-2">
-        <SearchIcon size={16} />
-        <input
-          id={`facet-${facet.key}-search-input`}
-          className="text-slate-800 resize-none bg-transparent w-full h-full border-none text-sm"
-          spellCheck="false"
-          placeholder={t('findFacet', { facet: facet.key })}
-          {...register('filter')}
+        <span className="mx-1 h-px flex-1 bg-border" aria-hidden="true" />
+        <ChevronDown
+          size={18}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className={cn(
+            'shrink-0 text-muted-foreground transition-transform',
+            isOpen && 'rotate-180'
+          )}
         />
-      </div>
+      </button>
 
-      <div className="flex flex-col">
-        {children.map((option) => {
-          return (
-            <Checkbox
-              id={`facet-${facet.key}-option-${option.key}`}
-              key={option.key}
-              isSelected={
-                (option.key &&
-                  selectedFilters.some(
-                    (f) =>
-                      f.toLowerCase().trim() === option.key.toLowerCase().trim()
-                  )) ||
-                option.ids_ER.some(
-                  (id: string) =>
-                    id &&
-                    id.trim() !== '' &&
+      {isOpen && (
+        <div className="flex flex-col gap-1 pl-6 pt-1">
+          {firstChildren.map((option) => {
+            return (
+              <Checkbox
+                id={`facet-${facet.key}-option-${option.key}`}
+                key={option.key}
+                isSelected={
+                  (option.key &&
                     selectedFilters.some(
-                      (f) => f.toLowerCase().trim() === id.toLowerCase().trim()
-                    )
-                )
-              }
-              value={option.display_name}
-              onValueChange={(isSelected) => {
-                handleChecked(isSelected, option.key, option.ids_ER, option);
-              }}
-            >
-              <div className="flex flex-row items-center gap-1">
-                {option.is_linked && (
-                  <span className="flex items-center justify-center rounded-md uppercase text-xs bg-blue-100 px-1 font-semibold p-[1px]">
-                    <Link className="h-3 w-3 text-black" />
+                      (f) =>
+                        f.toLowerCase().trim() ===
+                        option.key.toLowerCase().trim()
+                    )) ||
+                  option.ids_ER.some(
+                    (id: string) =>
+                      id &&
+                      id.trim() !== '' &&
+                      selectedFilters.some(
+                        (f) =>
+                          f.toLowerCase().trim() === id.toLowerCase().trim()
+                      )
+                  )
+                }
+                value={option.display_name}
+                onValueChange={(isSelected) => {
+                  handleChecked(isSelected, option.key, option.ids_ER, option);
+                }}
+                size="sm"
+                classNames={{
+                  base: 'm-0 w-full max-w-none p-0',
+                  label: 'min-w-0 flex-1',
+                }}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span
+                    id={`facet-${facet.key}-option-label-${option.key}`}
+                    className="truncate text-sm font-medium text-foreground"
+                  >
+                    {filterType === 'annotation'
+                      ? option.display_name || option.key
+                      : option.key}
                   </span>
-                )}
-                <span
-                  id={`facet-${facet.key}-option-label-${option.key}`}
-                  className="text-base whitespace-nowrap text-ellipsis overflow-hidden w-48"
-                >
-                  {filterType === 'annotation'
-                    ? option.display_name || option.key
-                    : option.key}
-                </span>
-              </div>
-            </Checkbox>
-          );
-        })}
-      </div>
+                  {option.is_linked && (
+                    <Link
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="shrink-0 text-foreground"
+                    />
+                  )}
+                </div>
+              </Checkbox>
+            );
+          })}
 
-
-      {hasMore || canShowLess ? (
-        <div className="flex flex-row gap-4">
-          {canShowLess ? (
-            <button
-              id={`facet-${facet.key}-show-less`}
-              type="button"
-              onClick={() => setVisibleCount(VISIBLE_STEP)}
-              className="text-xs border-none bg-transparent flex justify-start m-0 p-0 font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
-            >
-              {t('showLess')}
-            </button>
-          ) : null}
           {hasMore ? (
             <button
               id={`facet-${facet.key}-show-more`}
               type="button"
-              onClick={() => setVisibleCount((n) => n + VISIBLE_STEP)}
-              className="text-xs border-none bg-transparent flex justify-start m-0 p-0 font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
+              className="mt-1 w-fit cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-foreground underline underline-offset-2"
             >
               {t('loadMore')}
             </button>
           ) : null}
         </div>
-      ) : null}
+      )}
     </div>
   );
 };

@@ -33,7 +33,9 @@ Documents uploaded before `features.anonymizeTypes` existed are still handled th
 
 ## Facet filters on the search page
 
-Each entity type in the search page's filter panel (`modules/search/FacetFilter.tsx`) receives all its values and shows the first 20. The blue **Load More** button below the list reveals 20 more per click, and **Show less** goes back to 20. While you type in a type's search box, all matches are shown.
+The filters side panel (`modules/search/facets/`) lists one collapsible category per entity type, closed by default. Its count is the number of values in the category. An open category shows the first 5 values; a value with a link gets a link icon on the right (the icon has no action yet). The **Load More** button is shown below the list but is not wired yet.
+
+The single search box filters values across all categories and opens the matching categories by default; clearing it closes them again. Selecting a value reorders the documents that carry it, through the page's existing selected-filters flow. **Remove all** clears every selected filter.
 
 ## Entities page
 

@@ -1,201 +1,13 @@
 import { useForm } from '@/hooks';
 import { FacetedQueryOutput } from '@/server/routers/search';
-import Fuse from 'fuse.js';
-import { SearchIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { FacetFilter } from './FacetFilter';
-// import { DeAnonymizeFacetsButton } from './DeAnonymizeFacetsButton';
 import { useText } from '@/components/TranslationProvider';
 import { useAtom } from 'jotai';
-import { useQuery } from '@/utils/trpc';
 import { useDeanonymizedFacetNames } from './useDeanonymizedFacetNames';
 import { activeCollectionAtom } from '@/atoms/collection';
-import { useSession } from 'next-auth/react';
-
-// This component expects `facets` to already be grouped (the cache format).
-// We keep a small adapter to convert either the cached grouped array
-// or the original `facets` object into the simple UI format used below.
-//   persona: 'persona',
-
-//   // Location group
-//   location: 'luogo',
-//   loc: 'luogo',
-//   place: 'luogo',
-//   gpe: 'luogo',
-//   luogo: 'luogo',
-
-//   // Organization group
-//   organization: 'organizzazione',
-//   org: 'organizzazione',
-//   company: 'organizzazione',
-//   institution: 'organizzazione',
-//   organizzazione: 'organizzazione',
-
-//   // Date/Time group
-//   date: 'data',
-//   time: 'data',
-//   temporal: 'data',
-//   data: 'data',
-
-//   // Money/Currency group
-//   money: 'money',
-//   monetary: 'money',
-//   currency: 'money',
-//   financial: 'money',
-//   denaro: 'money',
-
-//   // Law/Legal group
-//   law: 'norma',
-//   legal: 'norma',
-//   statute: 'norma',
-//   regulation: 'norma',
-//   norma: 'norma',
-
-//   // Facility types
-//   fac: 'facility',
-//   facility: 'facility',
-//   building: 'facility',
-//   structure: 'facility',
-
-//   // Nationality/Religion/Political types
-//   norp: 'norp',
-//   nationality: 'norp',
-//   religion: 'norp',
-//   political: 'norp',
-
-//   // Numeric types
-//   cardinal: 'numeric',
-//   ordinal: 'numeric',
-//   quantity: 'numeric',
-//   percent: 'numeric',
-//   number: 'numeric',
-
-//   // Creative work types
-//   work_of_art: 'creative_work',
-//   artwork: 'creative_work',
-//   creative: 'creative_work',
-
-//   // Event types
-//   event: 'event',
-
-//   // Product types
-//   product: 'product',
-
-//   // Language types
-//   language: 'language',
-// };
-const entityTypeGroupMap: Record<string, string> = {};
-// Function to get normalized entity type group
-const getNormalizedEntityGroup = (key: string): string => {
-  const lowerKey = key.toLowerCase();
-  return entityTypeGroupMap[lowerKey] || key;
-};
-
-type FacetsProps = {
-  facets: FacetedQueryOutput['facets'];
-  selectedFilters: string[];
-  // `names` maps newly selected ids to their raw (possibly anonymized)
-  // display name, for ids the page's own facet data may not include
-  // (e.g. loaded through "show more").
-  setSelectedFilters: (filters: string[], names?: Record<string, string>) => void;
-  // list of currently loaded backend hit ids (mongo_id/_id/id) to avoid re-fetching
-  loadedDocIds?: string[];
-};
-
-const facetsAnnotationsOrder = [
-  // Italian entity types (primary)
-  'persona',
-  'luogo',
-  'organizzazione',
-  'data',
-  'denaro',
-  'money',
-  'norma',
-  'id',
-  'parte',
-  'controparte',
-  'altro',
-
-  // English entity types - lowercase
-  'person',
-  'people',
-  'individual',
-  'location',
-  'place',
-  'gpe',
-  'organization',
-  'org',
-  'company',
-  'institution',
-  'date',
-  'time',
-  'temporal',
-  'currency',
-  'financial',
-  'law',
-  'legal',
-  'statute',
-  'regulation',
-  'identifier',
-  'number',
-  'code',
-  'misc',
-  'miscellaneous',
-  'other',
-  'unknown',
-
-  // English entity types - capitalized
-  'Person',
-  'People',
-  'Individual',
-  'Location',
-  'Place',
-  'Gpe',
-  'Organization',
-  'Org',
-  'Company',
-  'Institution',
-  'Date',
-  'Time',
-  'Temporal',
-  'Money',
-  'Currency',
-  'Financial',
-  'Denaro',
-  'Law',
-  'Legal',
-  'Statute',
-  'Regulation',
-  'Id',
-  'Identifier',
-  'Number',
-  'Code',
-  'Misc',
-  'Miscellaneous',
-  'Other',
-  'Unknown',
-
-  // English entity types - uppercase
-  'PER',
-  'PERSON',
-  'LOC',
-  'LOCATION',
-  'GPE',
-  'ORG',
-  'ORGANIZATION',
-  'DATE',
-  'TIME',
-  'MONEY',
-  'MONETARY',
-  'LAW',
-  'ID',
-  'MISC',
-  'MISCELLANEOUS',
-  'OTHER',
-  'UNK',
-  'UNKNOWN',
-];
-const facetsMetadataOrder = ['anno sentenza', 'anno ruolo'];
+import { Spinner } from '@heroui/react';
 
 // Convert incoming facets (either cache array or live facets object)
 // into a simple list of groups the UI can render.
@@ -204,9 +16,7 @@ const toGroupedFacets = (facetsInput: any) => {
 
   // Paginated/cache endpoints (e.g. collection.facetsCachePaginated) return
   // `{ facets: [...], pagination }`. Unwrap before falling through to the
-  // array/annotations handling below, otherwise this - and anything derived
-  // from it, like the facet-type map used while searching - silently ends up
-  // empty.
+  // array/annotations handling below.
   if (!Array.isArray(facetsInput) && Array.isArray(facetsInput.facets)) {
     return toGroupedFacets(facetsInput.facets);
   }
@@ -258,11 +68,28 @@ const toGroupedFacets = (facetsInput: any) => {
   return [] as any[];
 };
 
+type FacetsProps = {
+  facets: FacetedQueryOutput['facets'] | undefined;
+  selectedFilters: string[];
+  // `names` maps newly selected ids to their raw (possibly anonymized)
+  // display name, for ids the page's own facet data may not include.
+  setSelectedFilters: (
+    filters: string[],
+    names?: Record<string, string>
+  ) => void;
+  // list of currently loaded backend hit ids (mongo_id/_id/id) to avoid re-fetching
+  loadedDocIds?: string[];
+  isLoading?: boolean;
+};
+
+const categoryId = (filterType: string, key: string) => `${filterType}:${key}`;
+
 const Facets = ({
   facets,
   selectedFilters,
   setSelectedFilters,
   loadedDocIds,
+  isLoading,
 }: FacetsProps) => {
   const t = useText('search');
   const { register, value } = useForm({
@@ -270,72 +97,13 @@ const Facets = ({
   });
 
   const [collection] = useAtom(activeCollectionAtom);
-  const { data: session } = useSession();
-  const token = (session as any)?.accessToken as string | undefined;
+  const searchQuery = value.filter.trim().toLowerCase();
 
-  // Determine if we should load from paginated or search endpoint
-  const shouldSearch = value.filter.trim() !== '';
-
-  // Get initial grouped facets to determine which groups exist
-  const initialGroupedFacets = useMemo(() => toGroupedFacets(facets), [facets]);
-
-  // Map of facet groups for quick lookups
-  const facetGroupsMap = useMemo(
-    () => new Map(initialGroupedFacets.map((g: any) => [g.key, g])),
-    [initialGroupedFacets]
+  const [openCategories, setOpenCategories] = useState<Set<string>>(
+    () => new Set()
   );
 
-  // Load initial paginated facets when filter is empty
-  const paginatedQuery = useQuery(
-    [
-      'collection.facetsCachePaginated',
-      {
-        id: collection?.id || '',
-        page: 1,
-        limit: 20,
-        token,
-      },
-    ],
-    {
-      enabled: !shouldSearch && !!collection?.id,
-      staleTime: Infinity, // Cache indefinitely
-    }
-  );
-
-  // Combine results from either paginated or search queries
-  const allFacets = useMemo(() => {
-    if (!shouldSearch) {
-      // Use paginated results when not searching
-      const paginatedData = paginatedQuery.data;
-      if (!paginatedData) {
-        return initialGroupedFacets;
-      }
-      // Paginated endpoint returns { facets: [...], pagination: {...} }
-      const facetsArray = paginatedData?.facets || paginatedData;
-      return toGroupedFacets(facetsArray);
-    }
-
-    // "Find filter" searches for a facet TYPE/category by name (e.g. typing
-    // "date" surfaces the DATE category with all its values) - it does not
-    // search inside individual entity values. Searching within one already
-    // visible category's values is handled by that category's own search
-    // box in FacetFilter.
-    const normalizedQuery = value.filter.trim().toLowerCase();
-    return initialGroupedFacets.filter((group: any) =>
-      (group.key || '').toLowerCase().includes(normalizedQuery)
-    );
-  }, [shouldSearch, paginatedQuery.data, initialGroupedFacets, value.filter]);
-
-  // Log paginated facets query
-  useEffect(() => {
-    if (paginatedQuery.isFetching) {
-      console.log('[Facets] Loading paginated query - page 1, limit 20');
-    }
-    if (paginatedQuery.isSuccess && paginatedQuery.data) {
-      console.log('[Facets] Paginated query success:', paginatedQuery.data.pagination);
-    }
-  }, [paginatedQuery.isFetching, paginatedQuery.isSuccess]);
-
+  const allFacets = useMemo(() => toGroupedFacets(facets), [facets]);
 
   // Decrypt anonymized facet names as they load (not only when the toggle
   // flips - facets often arrive after it).
@@ -346,139 +114,135 @@ const Facets = ({
       ),
     [allFacets]
   );
-  useDeanonymizedFacetNames(facetDisplayNames);
-
-  const filteredFacets = useMemo(() => {
-    // When using backend search/pagination, results are already filtered
-    return allFacets;
-  }, [allFacets]);
+  const resolveFacetName = useDeanonymizedFacetNames(facetDisplayNames);
 
   // Apply collection typesOrder when no text filter is active
   const orderedFacets = useMemo(() => {
     const typesOrder = (collection?.config as any)?.typesOrder as
       | string[]
       | undefined;
-    if (!typesOrder || typesOrder.length === 0 || value.filter.trim() !== '') {
-      return filteredFacets;
+    if (!typesOrder || typesOrder.length === 0 || searchQuery !== '') {
+      return allFacets;
     }
     const orderMap = new Map(typesOrder.map((t, i) => [t.toLowerCase(), i]));
-    return [...filteredFacets].sort((a, b) => {
+    return [...allFacets].sort((a, b) => {
       const ai = orderMap.get((a.key || '').toLowerCase()) ?? Infinity;
       const bi = orderMap.get((b.key || '').toLowerCase()) ?? Infinity;
       return (ai as number) - (bi as number);
     });
-  }, [filteredFacets, collection?.config, value.filter]);
+  }, [allFacets, collection?.config, searchQuery]);
 
-  const isLoading = !shouldSearch && paginatedQuery.isLoading;
+  const visibleFacets = useMemo(() => {
+    const hiddenTypes = collection?.config?.typesToHide || [];
+    return orderedFacets.filter((group: any) => {
+      if (hiddenTypes.includes(group.key)) return false;
+      if (!searchQuery) return true;
+      return (group.children || []).some((child: any) => {
+        const name = (
+          resolveFacetName(child.display_name) ||
+          child.key ||
+          ''
+        ).toLowerCase();
+        return (
+          name.includes(searchQuery) ||
+          (child.key || '').toLowerCase().includes(searchQuery)
+        );
+      });
+    });
+  }, [
+    orderedFacets,
+    collection?.config?.typesToHide,
+    searchQuery,
+    resolveFacetName,
+  ]);
 
+  const visibleCategoryIds = visibleFacets
+    .map((facet: any) => categoryId(facet.filterType, facet.key))
+    .join('\u0000');
 
-  // Only hide the entire panel (including the search box) when there is no
-  // base facet data to work with at all - e.g. before anything has loaded,
-  // or the collection genuinely has none. A "Find filter" query that
-  // matches nothing must NOT hide the panel: that would remove the search
-  // box itself, leaving no way to clear the query and see results again
-  // without a full page reload.
-  return initialGroupedFacets.length > 0 ? (
-    // No more `sticky`/calculated height: this panel is a direct child of
-    // search/index.tsx's #search-main, which is itself a fixed-height,
-    // non-scrolling flex row (flex-1 overflow-hidden) - so `h-full` here
-    // already gives this panel exactly the right bounded height to scroll
-    // independently within, with no reliance on window-scroll offsets.
-    <div className="w-72 h-full">
-      <div className="overflow-y-auto h-full overscroll-contain">
-        <div className="flex flex-col pr-6 py-6 gap-8">
-          <div className="flex flex-col gap-3">
-            <div className="text-lg font-semibold">{t('filter')}</div>
-            {/* <DeAnonymizeFacetsButton
-              facets={{
-                annotations: allFacets
-                  .filter((f) => f.filterType === 'annotation')
-                  .map(({ filterType, ...rest }) => rest),
-                metadata: allFacets
-                  .filter((f) => f.filterType === 'metadata')
-                  .map(({ filterType, ...rest }) => rest),
-              }}
-            /> */}
-            <div className="flex flex-row items-center border-[1px] border-solid border-slate-200 rounded-md p-3 w-full gap-2">
-              <SearchIcon size={22} />
+  // Searching opens every matching category by default; clearing the search
+  // closes them again.
+  useEffect(() => {
+    setOpenCategories(
+      searchQuery
+        ? new Set(visibleCategoryIds.split('\u0000').filter(Boolean))
+        : new Set()
+    );
+  }, [searchQuery, visibleCategoryIds]);
+
+  const toggleCategory = (id: string) => {
+    setOpenCategories((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const collapseAll = () => setOpenCategories(new Set());
+
+  return (
+    <div className="flex h-full w-full flex-col">
+      <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex flex-col gap-8 px-8 py-6">
+          <div className="flex flex-col gap-4">
+            <h2 className="text-2xl font-semibold text-foreground">
+              {t('filtersTitle')}
+            </h2>
+            <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+              <Search
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
               <input
-                className="text-slate-800 resize-none bg-transparent w-full h-full border-none text-base"
+                id="facet-search-input"
+                type="search"
+                className="h-full w-full bg-transparent p-0 text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 spellCheck="false"
-                placeholder={t('findFilter')}
+                placeholder={t('searchFilter')}
                 {...register('filter')}
               />
             </div>
+            <div className="flex flex-row items-center gap-2 text-sm">
+              <button
+                type="button"
+                onClick={() => setSelectedFilters([])}
+                className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2"
+              >
+                {t('removeAll')}
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={collapseAll}
+                className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2"
+              >
+                {t('collapseAll')}
+              </button>
+            </div>
           </div>
 
-          {orderedFacets.length === 0 && (
-            <div className="text-sm text-slate-500">{t('noMatchingFilters')}</div>
-          )}
-
-          {orderedFacets.map(({ filterType, ...facet }: any) => {
-            if (
-              !collection?.config ||
-              !collection?.config.typesToHide ||
-              collection.config.typesToHide.length === 0
-            ) {
-              return (
-                <FacetFilter
-                  key={`${facet.key}-${filterType}`}
-                  facet={facet as any}
-                  filterType={filterType}
-                  highlight={
-                    value.filter.trim() !== '' &&
-                    ((facet.key &&
-                      facet.key
-                        .toLowerCase()
-                        .includes(value.filter.toLowerCase())) ||
-                      facet.children.some((child: any) =>
-                        child.ids_ER.some(
-                          (id: string) =>
-                            id &&
-                            id.trim() !== '' &&
-                            id
-                              .toLowerCase()
-                              .includes(value.filter.toLowerCase())
-                        )
-                      ))
-                  }
-                  selectedFilters={selectedFilters}
-                  onFilterChange={(filterType, updatedFilters, names) => {
-                    // Filter out empty or whitespace-only strings before setting
-                    const cleanedFilters = updatedFilters.filter(
-                      (filter) => filter && filter.trim() !== ''
-                    );
-                    // Remove duplicates while preserving order
-                    const uniqueFilters = Array.from(new Set(cleanedFilters));
-                    setSelectedFilters(uniqueFilters, names);
-                  }}
-                  loadedDocIds={loadedDocIds}
-                />
-              );
-            } else {
-              if (!collection.config.typesToHide.includes(facet.key)) {
+          {isLoading && allFacets.length === 0 ? (
+            <div className="flex justify-center py-6">
+              <Spinner size="sm" />
+            </div>
+          ) : visibleFacets.length === 0 ? (
+            <div className="text-sm text-muted-foreground">
+              {t('noMatchingFilters')}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-8">
+              {visibleFacets.map((facet: any) => {
+                const { filterType, ...facetData } = facet;
+                const id = categoryId(filterType, facetData.key);
                 return (
                   <FacetFilter
-                    key={`${facet.key}-${filterType}`}
-                    facet={facet as any}
+                    key={`${facetData.key}-${filterType}`}
+                    facet={facetData as any}
                     filterType={filterType}
-                    highlight={
-                      value.filter.trim() !== '' &&
-                      ((facet.key &&
-                        facet.key
-                          .toLowerCase()
-                          .includes(value.filter.toLowerCase())) ||
-                        facet.children.some((child: any) =>
-                          child.ids_ER.some(
-                            (id: string) =>
-                              id &&
-                              id.trim() !== '' &&
-                              id
-                                .toLowerCase()
-                                .includes(value.filter.toLowerCase())
-                          )
-                        ))
-                    }
+                    isOpen={openCategories.has(id)}
+                    onToggle={() => toggleCategory(id)}
+                    searchQuery={searchQuery}
                     selectedFilters={selectedFilters}
                     onFilterChange={(filterType, updatedFilters, names) => {
                       // Filter out empty or whitespace-only strings before setting
@@ -492,13 +256,13 @@ const Facets = ({
                     loadedDocIds={loadedDocIds}
                   />
                 );
-              }
-            }
-          })}
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>
-  ) : null;
+  );
 };
 
 export { Facets };

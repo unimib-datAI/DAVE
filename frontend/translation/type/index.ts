@@ -395,6 +395,11 @@ export type Translation = {
     findFilter: string;
     noMatchingFilters: string;
     clearAllFilters: string;
+    searchFilter: string;
+    removeAll: string;
+    collapseAll: string;
+    byFacet: string;
+    filtersTitle: string;
     searchDocuments: string;
     addDocuments: string;
     noDocuments: string;

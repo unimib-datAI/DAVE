@@ -1,4 +1,4 @@
-import { PropsWithChildren, useState } from 'react';
+import { PropsWithChildren, ReactNode, useState } from 'react';
 import { useText } from '@/components/TranslationProvider';
 import { cn } from '@/lib/utils';
 import SidePanelRibbon, {
@@ -13,7 +13,11 @@ const PANEL_DEFAULT_WIDTH = 600;
 const MIN_CONTENT_WIDTH = 320;
 const KEYBOARD_RESIZE_STEP = 16;
 
-const DocumentsSidePanel = ({ children }: PropsWithChildren) => {
+type DocumentsSidePanelProps = PropsWithChildren<{
+  panels?: Partial<Record<DocumentsPanelId, ReactNode>>;
+}>;
+
+const DocumentsSidePanel = ({ children, panels }: DocumentsSidePanelProps) => {
   const t = useText('search');
   const [openPanel, setOpenPanel] = useState<DocumentsPanelId | null>(
     'filters'
@@ -73,7 +77,11 @@ const DocumentsSidePanel = ({ children }: PropsWithChildren) => {
           !isResizing && `transition-transform ${SIDE_PANEL_TIMING_CLASSES}`,
           isOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
         )}
-      />
+      >
+        {openPanel && panels?.[openPanel] ? (
+          <div className="h-full">{panels[openPanel]}</div>
+        ) : null}
+      </aside>
       <SidePanelRibbon
         openPanel={openPanel}
         width={width}

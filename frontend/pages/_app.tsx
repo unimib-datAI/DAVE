@@ -1,4 +1,4 @@
-import { App as AntdApp } from 'antd';
+import { App as AntdApp, ConfigProvider } from 'antd';
 import {
   setupPermissionInterceptor,
   setShowMessageFn,
@@ -342,19 +342,23 @@ function MyApp({
       <Global styles={GlobalStyles} />
       <TranslationProvider key={localeVersion} locale={locale}>
         <TaxonomyProvider>
-          <AntdApp>
-            <PermissionMessageWirer />
-            <HeroUIProvider>
-              <ToastProvider placement="bottom-left" />
-              <Layout>
-                <NextNProgress color="rgb(75 85 99)" showOnShallow={false} />
-                {getLayout(<Component {...pageProps} />)}
-                <UploadJobsWatcher />
-                <UploadProgressIndicator />
-                <UploadNotificationCenter />
-              </Layout>
-            </HeroUIProvider>
-          </AntdApp>
+          <ConfigProvider
+            theme={{ token: { fontFamily: 'var(--font-sans)' } }}
+          >
+            <AntdApp>
+              <PermissionMessageWirer />
+              <HeroUIProvider>
+                <ToastProvider placement="bottom-left" />
+                <Layout>
+                  <NextNProgress color="rgb(75 85 99)" showOnShallow={false} />
+                  {getLayout(<Component {...pageProps} />)}
+                  <UploadJobsWatcher />
+                  <UploadProgressIndicator />
+                  <UploadNotificationCenter />
+                </Layout>
+              </HeroUIProvider>
+            </AntdApp>
+          </ConfigProvider>
         </TaxonomyProvider>
       </TranslationProvider>
     </SessionProvider>

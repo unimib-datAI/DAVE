@@ -69,7 +69,7 @@ const SidePanelRibbon = ({
         transform: `translateX(${isOpen ? -width : 0}px)`,
       }}
       className={cn(
-        'fixed bottom-0 right-0 top-[var(--toolbar-height)] z-30 flex touch-none flex-col items-center gap-4 pt-6 will-change-transform',
+        'fixed bottom-6 right-0 top-[var(--toolbar-height)] z-30 flex touch-none flex-col items-center gap-4 pt-6 will-change-transform',
         !isResizing && `transition-transform ${SIDE_PANEL_TIMING_CLASSES}`,
         isOpen && 'cursor-col-resize'
       )}
@@ -84,7 +84,13 @@ const SidePanelRibbon = ({
         onBlur={onSeparatorBlur}
         className="absolute bottom-0 left-0 right-0 top-6 z-0 flex justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
-        <span className="h-full w-px bg-border" aria-hidden="true" />
+        <span
+          className={cn(
+            'h-full rounded-full bg-border transition-[width] duration-150',
+            isResizing ? 'w-0.5' : 'w-px'
+          )}
+          aria-hidden="true"
+        />
       </div>
       {PANEL_ITEMS.map(({ id, Icon }) => {
         const isActive = openPanel === id;

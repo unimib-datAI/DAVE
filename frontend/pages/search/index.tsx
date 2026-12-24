@@ -20,12 +20,13 @@ import {
 } from '@/utils/atoms';
 import { useDeanonymizedFacetNames } from '@/modules/search/facets/useDeanonymizedFacetNames';
 import { ToolbarLayout } from '@/components/ToolbarLayout';
-import { activeCollectionAtom } from '@/atoms/collection';
+import { activeCollectionAtom, collectionsAtom } from '@/atoms/collection';
 import { GetServerSideProps } from 'next';
 import { useText } from '@/components/TranslationProvider';
 import { loadLocale } from '@/translation';
 import { FacetedQueryHit } from '@/server/routers/search';
 import DocumentsSidePanel from '@/modules/search/documents/sidepanel/DocumentsSidePanel';
+import { Facets } from '@/modules/search/facets/Facets';
 
 const getFacetsFromUrl = (
   facets: Record<string, string | string[] | undefined>
@@ -72,6 +73,7 @@ const Search = () => {
   );
   const [seelctedFiltersDetails, setSelectedFiltersDetails] = useState([]);
   const [activeCollection] = useAtom(activeCollectionAtom);
+  const [collections] = useAtom(collectionsAtom);
   const [, setUploadModalOpen] = useAtom(uploadModalOpenAtom);
   const [isAnonymized] = useAtom(globalAnonymizationAtom);
   // Wrapper to ensure we never set empty filters. (Defined below after we build
@@ -150,11 +152,14 @@ const Search = () => {
 
   const totalHits = data?.pages?.[0]?.pagination?.total_hits ?? 0;
   const searchText = typeof text === 'string' ? text.trim() : '';
+  const activeCollectionDocumentCount =
+    collections.find((collection) => collection.id === activeCollection?.id)
+      ?.documentCount ?? activeCollection?.documentCount;
 
   // Fetch facets cache for active collection via tRPC
   const { data: session } = useSession();
   const token = (session as any)?.accessToken;
-  const { data: facetsCache } = useQuery(
+  const { data: facetsCache, isLoading: isFacetsLoading } = useQuery(
     [
       'collection.facetsCachePaginated',
       {
@@ -180,12 +185,30 @@ const Search = () => {
   );
 
   // Normalize cached facets - extract facets array from paginated response
-  const normalizedCachedFacets =
-    facetsCache?.facets &&
-    Array.isArray(facetsCache.facets) &&
-    facetsCache.facets.length > 0
-      ? { annotations: facetsCache.facets, metadata: [] }
-      : undefined;
+  const normalizedCachedFacets = useMemo(
+    () =>
+      facetsCache?.facets &&
+      Array.isArray(facetsCache.facets) &&
+      facetsCache.facets.length > 0
+        ? { annotations: facetsCache.facets, metadata: [] }
+        : undefined,
+    [facetsCache]
+  );
+
+  const selectedFilterIds = useMemo(
+    () => (selectedFilters || []).map((filter) => filter.id_ER),
+    [selectedFilters]
+  );
+
+  const loadedDocIds = useMemo(
+    () =>
+      data
+        ? data.pages.flatMap((page) =>
+            page.hits.map((hit: any) => String(hit.id))
+          )
+        : [],
+    [data]
+  );
 
   // The results column is now its own scroll container (see resultsScrollEl
   // below) rather than the whole page scrolling as one document - the
@@ -456,10 +479,27 @@ const Search = () => {
   return (
     <ToolbarLayout>
       <div className="h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
-        <DocumentsSidePanel>
+        <DocumentsSidePanel
+          panels={{
+            filters: (
+              <Facets
+                facets={normalizedCachedFacets}
+                selectedFilters={selectedFilterIds}
+                setSelectedFilters={setSelectedFilters}
+                loadedDocIds={loadedDocIds}
+                isLoading={isFacetsLoading}
+              />
+            ),
+          }}
+        >
           <main className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden px-6 py-10">
-            <h1 className="shrink-0 text-2xl font-semibold text-foreground">
+            <h1 className="flex shrink-0 items-baseline gap-2 text-2xl font-semibold text-foreground">
               {t('documents')}
+              {activeCollectionDocumentCount != null && (
+                <span className="font-semibold text-muted-foreground">
+                  ({activeCollectionDocumentCount})
+                </span>
+              )}
             </h1>
 
             <div className="mt-4 flex shrink-0 items-center gap-3">
