@@ -1,6 +1,6 @@
 import { ComponentProps, FormEvent } from 'react';
 import { Button } from '@heroui/react';
-import { Plus } from 'lucide-react';
+import { Plus, Settings } from 'lucide-react';
 import { useText } from '@/components/TranslationProvider';
 import { Searchbar } from './Searchbar';
 
@@ -10,6 +10,8 @@ type SearchHeaderProps = {
   searchInputProps: ComponentProps<typeof Searchbar>;
   onSubmit: (event: FormEvent) => void;
   onAddDocuments: () => void;
+  canEditConfig?: boolean;
+  onEditConfig?: () => void;
 };
 
 export const SearchHeader = ({
@@ -18,8 +20,11 @@ export const SearchHeader = ({
   searchInputProps,
   onSubmit,
   onAddDocuments,
+  canEditConfig = false,
+  onEditConfig,
 }: SearchHeaderProps) => {
   const t = useText('search');
+  const collectionsT = useText('collections');
 
   return (
     <>
@@ -45,6 +50,16 @@ export const SearchHeader = ({
         >
           {t('addDocuments')}
         </Button>
+        <button
+          type="button"
+          aria-label={collectionsT('editCollectionConfig')}
+          title={collectionsT('editCollectionConfig')}
+          disabled={!canEditConfig || !onEditConfig}
+          onClick={onEditConfig}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
       </div>
     </>
   );

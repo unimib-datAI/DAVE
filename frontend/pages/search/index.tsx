@@ -1,8 +1,9 @@
-import { useForm } from '@/hooks';
+import { useCollectionPermissions, useForm } from '@/hooks';
 import { useQuery } from '@/utils/trpc';
 import { useSession, getSession } from 'next-auth/react';
 import { useRouter } from 'next/router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { CollectionConfigModal } from '@/components/CollectionConfigModal';
 import { UploadDocumentsModal } from '@/components/UploadDocumentsModal';
 import { uploadModalOpenAtom } from '@/atoms/upload';
 import { LLMButton } from '@/modules/search/chat/LLMButton';
@@ -39,6 +40,8 @@ const Search = () => {
   const [collections] = useAtom(collectionsAtom);
   const [, setUploadModalOpen] = useAtom(uploadModalOpenAtom);
   const [isAnonymized] = useAtom(globalAnonymizationAtom);
+  const [isCollectionConfigOpen, setIsCollectionConfigOpen] = useState(false);
+  const { canUpdate: canUpdateCollection } = useCollectionPermissions();
   const { register, onSubmit, setValue } = useForm({
     text: '',
   });
@@ -154,6 +157,8 @@ const Search = () => {
               searchInputProps={register('text')}
               onSubmit={onSubmit(handleSubmit)}
               onAddDocuments={() => setUploadModalOpen(true)}
+              canEditConfig={canUpdateCollection && !!activeCollection}
+              onEditConfig={() => setIsCollectionConfigOpen(true)}
             />
 
             <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -181,6 +186,12 @@ const Search = () => {
       <UploadDocumentsModal
         collectionId={activeCollection?.id}
         doneUploading={search.refetch}
+      />
+      <CollectionConfigModal
+        isOpen={isCollectionConfigOpen}
+        collection={activeCollection}
+        token={token}
+        onClose={() => setIsCollectionConfigOpen(false)}
       />
       <LLMButton />
     </ToolbarLayout>

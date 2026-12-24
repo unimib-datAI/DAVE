@@ -6,6 +6,7 @@ import { Plus, Search } from 'lucide-react';
 import { useQuery } from '@/utils/trpc';
 import { Collection } from '@/atoms/collection';
 import { CollectionList } from '@/components/CollectionList';
+import type { CollectionUser } from '@/components/CollectionList';
 import { DeleteCollectionModal } from '@/components/DeleteCollectionModal';
 import { NewCollectionPanel } from '@/components/NewCollectionPanel';
 import { ToolbarLayout } from '@/components/ToolbarLayout';
@@ -41,6 +42,30 @@ const Homepage = () => {
   });
 
   const collections = (collectionsData ?? []) as Collection[];
+  const sharedUserIds = currentUserId
+    ? Array.from(
+        new Set(
+          collections.flatMap((collection) =>
+            (collection.allowedUserIds ?? []).filter(
+              (id) => id !== currentUserId
+            )
+          )
+        )
+      )
+    : [];
+  const { data: sharedUsersData } = useQuery(
+    ['user.getUsersByIds', { ids: sharedUserIds, token }],
+    {
+      enabled: queryEnabled && sharedUserIds.length > 0,
+      retry: false,
+    }
+  );
+  const usersById = new Map(
+    ((sharedUsersData ?? []) as CollectionUser[]).map((user) => [
+      user.id,
+      user,
+    ])
+  );
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const filteredCollections = trimmedQuery
     ? collections.filter((collection) =>
@@ -114,6 +139,8 @@ const Homepage = () => {
               ) : (
                 <CollectionList
                   collections={filteredCollections}
+                  usersById={usersById}
+                  currentUserId={currentUserId}
                   canDelete={canDelete}
                   canEdit={canUpdate}
                   onDelete={setCollectionToDelete}

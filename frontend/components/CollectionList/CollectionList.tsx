@@ -2,13 +2,23 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAtom } from 'jotai';
 import { ReactNode } from 'react';
+import { Avatar, Tooltip } from '@heroui/react';
 import { Download, FileText, Folder, Pencil, Trash2 } from 'lucide-react';
 import { activeCollectionAtom, Collection } from '@/atoms/collection';
 import { useText } from '@/components/TranslationProvider';
 import { cn } from '@/lib/utils';
 
+export type CollectionUser = {
+  id: string;
+  name?: string;
+  email?: string;
+  username?: string;
+};
+
 type CollectionListProps = {
   collections: Collection[];
+  usersById?: Map<string, CollectionUser>;
+  currentUserId?: string;
   canDelete?: boolean;
   canEdit?: boolean;
   onDelete?: (collection: Collection) => void;
@@ -45,6 +55,8 @@ const ActionButton = ({
 
 type CollectionRowProps = {
   collection: Collection;
+  usersById?: Map<string, CollectionUser>;
+  currentUserId?: string;
   canDelete: boolean;
   canEdit: boolean;
   onDelete?: (collection: Collection) => void;
@@ -55,6 +67,8 @@ type CollectionRowProps = {
 
 const CollectionRow = ({
   collection,
+  usersById,
+  currentUserId,
   canDelete,
   canEdit,
   onDelete,
@@ -68,6 +82,10 @@ const CollectionRow = ({
     documentCount === 1
       ? t('documentCountSingular', { n: documentCount })
       : t('documentsCount', { n: documentCount });
+  const sharedUsers = (collection.allowedUserIds ?? [])
+    .filter((id) => id !== currentUserId)
+    .map((id) => usersById?.get(id))
+    .filter((user): user is CollectionUser => !!user);
 
   return (
     <li
@@ -110,6 +128,32 @@ const CollectionRow = ({
             />
             <span className="text-sm text-muted-foreground">{countLabel}</span>
           </div>
+          {sharedUsers.length > 0 && (
+            <div
+              className="mt-1 flex flex-wrap items-center gap-2"
+              aria-label={t('sharedWith')}
+            >
+              {sharedUsers.map((user) => {
+                const displayName =
+                  user.name || user.email || user.username || '?';
+                const initial = displayName.slice(0, 1).toUpperCase();
+                return (
+                  <Tooltip key={user.id} content={displayName} size="sm">
+                    <span
+                      tabIndex={0}
+                      className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <Avatar
+                        name={initial}
+                        size="sm"
+                        className="h-7 w-7 min-w-7 text-xs"
+                      />
+                    </span>
+                  </Tooltip>
+                );
+              })}
+            </div>
+          )}
         </div>
       </Link>
       <div className="invisible absolute right-5 top-5 flex items-center gap-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
@@ -140,6 +184,8 @@ const CollectionRow = ({
 
 const CollectionList = ({
   collections,
+  usersById,
+  currentUserId,
   canDelete = false,
   canEdit = false,
   onDelete,
@@ -174,6 +220,8 @@ const CollectionList = ({
         <CollectionRow
           key={collection.id}
           collection={collection}
+          usersById={usersById}
+          currentUserId={currentUserId}
           canDelete={canDelete}
           canEdit={canEdit}
           onDelete={onDelete}
