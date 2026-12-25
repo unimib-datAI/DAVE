@@ -344,6 +344,11 @@ const t: Translation = {
       savedTooltip: 'All changes saved',
       errorTooltip: 'Failed to save changes. Click to retry.',
       unsavedChanges: 'Unsaved changes',
+      label: 'Document toolbar',
+      highlight: 'Highlight annotation',
+      erase: 'Erase annotation',
+      filter: 'Filter annotations',
+      type: 'Type',
     },
     subToolbar: {
       anonimize: "Anonymize person's names",
@@ -362,9 +367,7 @@ const t: Translation = {
         add: 'Add annotation',
         delete: 'Delete annotation',
         filter: 'Filter annotation',
-        settings: 'Settings',
         clusters: 'Entities clusters',
-        data: 'Show metadata',
       },
       clustersContent: {
         alphabeticalOrder: 'Alphabetical',
@@ -374,10 +377,6 @@ const t: Translation = {
           'Below are shown the entities clusters with their mentions',
         mentions: '{n} mentions',
         edit: 'Edit',
-      },
-      metadataContent: {
-        title: "Document's metadata",
-        description: 'Below are shown the document metadata',
       },
       addContent: {
         title: 'Add annotation',

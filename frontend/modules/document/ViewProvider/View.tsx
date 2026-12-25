@@ -5,7 +5,7 @@ import { Toolsbar } from '../Toolsbar';
 const ViewContainer = styled.div({
   display: 'flex',
   flexDirection: 'column',
-  height: '100vh',
+  height: '100%',
   overflow: 'hidden',
 });
 

@@ -22,6 +22,7 @@ const SkeletonLayout = () => {
 
   return (
     <ToolbarLayout
+      borderless
       toolbarLeft={<ToolbarContentSkeleton />}>
       <Container>
         <LeftSidebarSkeleton />

@@ -264,6 +264,11 @@ export type Translation = {
       savedTooltip: string;
       errorTooltip: string;
       unsavedChanges: string;
+      label: string;
+      highlight: string;
+      erase: string;
+      filter: string;
+      type: string;
     };
     subToolbar: {
       anonimize: string;
@@ -282,9 +287,7 @@ export type Translation = {
         add: string;
         delete: string;
         filter: string;
-        settings: string;
         clusters: string;
-        data: string;
       };
       clustersContent: {
         alphabeticalOrder: string;
@@ -293,10 +296,6 @@ export type Translation = {
         description: string;
         mentions: string;
         edit: string;
-      };
-      metadataContent: {
-        title: string;
-        description: string;
       };
       addContent: {
         title: string;

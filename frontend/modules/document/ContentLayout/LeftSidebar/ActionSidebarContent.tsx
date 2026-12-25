@@ -28,8 +28,6 @@ const content: Record<UIAction, ComponentType> = {
   clusters: dynamic(() => import('../../SidebarClusters/SidebarClusters'), {
     suspense: true,
   }),
-  settings: () => null,
-  data: dynamic(() => import('../../SidebarMetadataDetails/SidebarMetadata')),
 };
 
 const ActionSidebarContent = () => {

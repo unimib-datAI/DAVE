@@ -78,13 +78,7 @@ export type AnnotationType = {
 };
 export type AnnotationTypeMap = Record<string, AnnotationType>;
 
-export type UIAction =
-  | 'select'
-  | 'add'
-  | 'delete'
-  | 'clusters'
-  | 'settings'
-  | 'data';
+export type UIAction = 'select' | 'add' | 'delete' | 'clusters';
 
 export type Taxonomy = TreeItem[];
 export type FlattenedTaxonomy = FlatTreeObj;

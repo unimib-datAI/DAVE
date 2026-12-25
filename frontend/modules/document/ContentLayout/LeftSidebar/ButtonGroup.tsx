@@ -5,9 +5,7 @@ import { Tooltip } from '@heroui/react';
 import { useDocumentPermissions } from '@/hooks';
 import { FiNavigation } from '@react-icons/all-files/fi/FiNavigation';
 import { FiPlus } from '@react-icons/all-files/fi/FiPlus';
-import { FiList } from '@react-icons/all-files/fi/FiList';
 import { FiTrash2 } from '@react-icons/all-files/fi/FiTrash2';
-import { FiSettings } from '@react-icons/all-files/fi/FiSettings';
 import { FiServer } from '@react-icons/all-files/fi/FiServer';
 import {
   selectDocumentAction,
@@ -23,9 +21,6 @@ const Container = styled.div({
   flexDirection: 'column',
   alignItems: 'center',
   height: '100%',
-  '& > div:last-of-type': {
-    marginTop: 'auto',
-  },
 });
 
 const GroupContainer = styled.div({
@@ -72,20 +67,6 @@ const actionGroups: ActionGroups[] = [
       Icon: <FiServer />,
       action: 'clusters',
       label: 'leftSidebar.actionsTooltips.clusters',
-    },
-  ],
-  [
-    {
-      Icon: <FiList />,
-      action: 'data',
-      label: 'leftSidebar.actionsTooltips.data',
-    },
-  ],
-  [
-    {
-      Icon: <FiSettings />,
-      action: 'settings',
-      label: 'leftSidebar.actionsTooltips.settings',
     },
   ],
 ];

@@ -378,9 +378,7 @@ export const DocumentController = {
           text: 1,
           offset_type: 1,
           collectionId: 1,
-          // All features: clusters/anonymized drive the document view and
-          // every other key is document metadata, listed dynamically by
-          // SidebarMetadataDetails (so no per-field whitelist to maintain).
+          // All features: clusters/anonymized drive the document view.
           features: 1,
         }
       : null;

@@ -346,6 +346,11 @@ const t: Translation = {
       savedTooltip: 'Tutte le modifiche salvate',
       errorTooltip: 'Errore durante il salvataggio. Clicca per riprovare.',
       unsavedChanges: 'Modifiche non salvate',
+      label: 'Barra degli strumenti del documento',
+      highlight: 'Evidenzia annotazione',
+      erase: 'Cancella annotazione',
+      filter: 'Filtra annotazioni',
+      type: 'Tipo',
     },
     subToolbar: {
       anonimize: 'Anonimizza i nomi di persona',
@@ -364,9 +369,7 @@ const t: Translation = {
         add: 'Aggiungi annotazione',
         delete: 'Elimina annotazione',
         filter: 'Filtra annotazioni',
-        settings: 'Impostazioni',
         clusters: 'Cluster entità',
-        data: 'Mostra metadati',
       },
       clustersContent: {
         alphabeticalOrder: 'Alfabetico',
@@ -375,10 +378,6 @@ const t: Translation = {
         description: 'Visualizza i cluster delle entità con le loro menzioni',
         mentions: '{n} menzioni',
         edit: 'Modifica',
-      },
-      metadataContent: {
-        title: 'Metadati del documento',
-        description: 'Visualizza i metadati del documento',
       },
       addContent: {
         title: 'Aggiungi annotazione',

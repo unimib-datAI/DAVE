@@ -3,6 +3,7 @@ import { ReactElement, useEffect } from 'react';
 import { NextPageWithLayout } from '../_app';
 import DocumentProvider from '@/modules/document/DocumentProvider/DocumentProvider';
 import ToolbarContent from '@/modules/document/ToolbarContent/ToolbarContent';
+import DocumentToolbar from '@/modules/document/DocumentToolbar/DocumentToolbar';
 import { ContentLayout } from '@/modules/document/ContentLayout';
 import {
   selectViews,
@@ -79,8 +80,11 @@ Document.getLayout = function getLayout(page: ReactElement) {
   return (
     <>
       <DocumentProvider>
-        <ToolbarLayout toolbarLeft={<ToolbarContent />}>
-          <ContentLayout>{page}</ContentLayout>
+        <ToolbarLayout borderless toolbarLeft={<ToolbarContent />}>
+          <div className="flex h-[calc(100vh-var(--toolbar-height))] flex-col overflow-hidden">
+            <DocumentToolbar />
+            <ContentLayout>{page}</ContentLayout>
+          </div>
         </ToolbarLayout>
       </DocumentProvider>
       <LLMButton />

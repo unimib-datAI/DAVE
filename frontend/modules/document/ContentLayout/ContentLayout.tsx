@@ -7,7 +7,8 @@ import { LeftSidebar } from "./LeftSidebar";
 import RightSidebarContent from "./RightSidebarContent";
 
 const Container = styled.div({
-  height: 'calc(100vh - 48px)',
+  flex: 1,
+  minHeight: 0,
   display: 'flex',
   flexDirection: 'row'
 })
