@@ -20,6 +20,7 @@ export const initialUIState: Omit<UIState, 'taxonomy'> = {
     },
     leftActionBarOpen: false,
     newAnnotationModalOpen: false,
+    annotationMode: false,
     showTypeLabels: true,
     selectedEntity: null,
     highlightAnnotation: {

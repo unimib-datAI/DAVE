@@ -71,6 +71,19 @@ input[type='checkbox']:not(.dave-checkbox-input):checked {
   background-image: var(--checkbox-check-icon);
 }
 
+.cursor-highlighter,
+.cursor-highlighter * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23ffffff' stroke='%230f172a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 11-6 6v3h9l3-3'/%3E%3Cpath d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'/%3E%3C/svg%3E")
+      4 20,
+    auto !important;
+}
+
+.cursor-highlighter::selection,
+.cursor-highlighter ::selection {
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+
 /* Global tooltip: white frosted-glass, black text, all browsers */
 [role='tooltip'] {
   background-color: rgba(255, 255, 255, 0.85) !important;

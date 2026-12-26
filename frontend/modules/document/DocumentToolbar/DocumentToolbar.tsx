@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { Eraser, Highlighter, Save } from 'lucide-react';
 import { useDocumentSave } from '../DocumentProvider/DocumentSaveContext';
 import {
+  selectDocumentAnnotationMode,
   selectDocumentShowTypeLabels,
   useDocumentDispatch,
   useSelector,
@@ -21,9 +22,19 @@ const iconProps = {
 const DocumentToolbar = () => {
   const t = useText('document');
   const dispatch = useDocumentDispatch();
+  const annotationMode = useSelector(selectDocumentAnnotationMode);
   const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
   const { save, saveStatus, canUpdate, dirty } = useDocumentSave();
   const isSaveDisabled = !canUpdate || saveStatus === 'saving' || !dirty;
+
+  const handleToggleAnnotationMode = () => {
+    dispatch({
+      type: 'setUI',
+      payload: {
+        annotationMode: !annotationMode,
+      },
+    });
+  };
 
   const handleToggleTypeLabels = () => {
     dispatch({
@@ -60,8 +71,14 @@ const DocumentToolbar = () => {
         <button
           type="button"
           aria-label={t('toolbar.highlight')}
+          aria-pressed={annotationMode}
           title={t('toolbar.highlight')}
-          className={iconButtonClass}
+          onClick={handleToggleAnnotationMode}
+          className={cn(
+            iconButtonClass,
+            annotationMode &&
+              'bg-primary text-primary-foreground hover:bg-primary'
+          )}
         >
           <Highlighter {...iconProps} />
         </button>

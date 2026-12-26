@@ -85,6 +85,8 @@ export const selectDocumentLeftSidebarOpen = (state: State) =>
   state.ui.leftActionBarOpen;
 export const selectNewAnnotationModalOpen = (state: State) =>
   state.ui.newAnnotationModalOpen;
+export const selectDocumentAnnotationMode = (state: State) =>
+  state.ui.annotationMode;
 export const selectDocumentShowTypeLabels = (state: State) =>
   state.ui.showTypeLabels;
 export const selectViews = (state: State) => state.ui.views;

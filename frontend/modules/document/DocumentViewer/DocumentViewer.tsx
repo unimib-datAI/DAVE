@@ -10,6 +10,7 @@ import {
   useEffect,
   useMemo,
   useCallback,
+  useState,
 } from 'react';
 import { message } from 'antd';
 import { useText } from '@/components';
@@ -17,6 +18,7 @@ import { normalizeSelection } from '@/lib/ner/core/selection';
 import {
   selectAddSelectionColor,
   selectDocumentAction,
+  selectDocumentAnnotationMode,
   selectDocumentSectionAnnotations,
   selectDocumentTaxonomy,
   selectDocumentText,
@@ -27,6 +29,9 @@ import {
   useSelector,
 } from '../DocumentProvider/selectors';
 import { useViewIndex } from '../ViewProvider/ViewProvider';
+import AnnotationTypeMenu, {
+  AnnotationSelection,
+} from './AnnotationTypeMenu';
 
 const Container = styled.div({
   padding: '0 20px',
@@ -54,9 +59,12 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   const text = useSelector(selectDocumentText);
   const taxonomy = useSelector(selectDocumentTaxonomy);
   const action = useSelector(selectDocumentAction);
+  const annotationMode = useSelector(selectDocumentAnnotationMode);
   const addSelectionColor = useSelector(selectAddSelectionColor);
   const highlightAnnotationId = useSelector(selectHighlightAnnotationId);
   const sectionsSidebar = useSelector(selectSectionsSidebar);
+  const [pendingSelection, setPendingSelection] =
+    useState<AnnotationSelection | null>(null);
 
   // Memoize entity annotations to prevent unnecessary recalculations
   const entityAnnotations = useSelector((state) =>
@@ -73,6 +81,16 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   const allSectionAnnotations = useMemo(() => {
     return sectionAnnotations || [];
   }, [sectionAnnotations]);
+
+  useEffect(() => {
+    if (!annotationMode) {
+      setPendingSelection(null);
+    }
+  }, [annotationMode]);
+
+  const closeAnnotationMenu = useCallback(() => {
+    setPendingSelection(null);
+  }, []);
 
   // Handle annotation highlight from URL
   useEffect(() => {
@@ -125,7 +143,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
 
   const onTextSelection = useCallback(
     (selection: SelectionNode) => {
-      if (action.value !== 'add') {
+      if (action.value !== 'add' && !annotationMode) {
         return;
       }
 
@@ -144,6 +162,15 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
         });
       }
 
+      if (annotationMode) {
+        setPendingSelection({
+          start: result.start,
+          end: result.end,
+          text: result.text,
+        });
+        return;
+      }
+
       dispatch({
         type: 'addAnnotation',
         payload: {
@@ -156,6 +183,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       });
     },
     [
+      annotationMode,
       action.value,
       action.data,
       text,
@@ -176,8 +204,8 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       sectionAnnotations: allSectionAnnotations,
       highlightAnnotation: highlightAnnotationId,
       showAnnotationDelete: true,
-      isAddMode: action.value === 'add',
-      addSelectionColor,
+      isAddMode: action.value === 'add' || annotationMode,
+      addSelectionColor: annotationMode ? 'var(--highlight)' : addSelectionColor,
       onTagClick: handleTagClick,
       onTextSelection,
       onTagDelete: handleTagDelete,
@@ -189,6 +217,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       allSectionAnnotations,
       highlightAnnotationId,
       action.value,
+      annotationMode,
       addSelectionColor,
       handleTagClick,
       onTextSelection,
@@ -197,11 +226,20 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   );
 
   return (
-    <Container>
-      <DocumentContainer>
-        <VirtualizedNER {...nerProps} scrollContainerRef={scrollContainerRef} />
-      </DocumentContainer>
-    </Container>
+    <>
+      <Container className={annotationMode ? 'cursor-highlighter' : undefined}>
+        <DocumentContainer>
+          <VirtualizedNER {...nerProps} scrollContainerRef={scrollContainerRef} />
+        </DocumentContainer>
+      </Container>
+      {annotationMode && pendingSelection && (
+        <AnnotationTypeMenu
+          viewIndex={viewIndex}
+          selection={pendingSelection}
+          onClose={closeAnnotationMenu}
+        />
+      )}
+    </>
   );
 };
 

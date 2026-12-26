@@ -360,6 +360,8 @@ const t: Translation = {
         removeAll: 'Remove All',
         reset: 'Reset',
         noResults: 'No matching types',
+        newTypePlaceholder: 'New type...',
+        newTypeConfirm: 'Create type',
       },
     },
     subToolbar: {

@@ -1,9 +1,9 @@
 import { Checkbox } from '@/components/Checkbox';
+import TypePill from '@/components/TypePill';
 import { useText } from '@/components';
 import { useClickOutside } from '@/hooks';
 import { cn } from '@/lib/utils';
 import { ChevronDown, Filter, Search } from 'lucide-react';
-import { darken } from 'polished';
 import { useMemo, useRef, useState } from 'react';
 import {
   selectActiveEntityAnnotations,
@@ -180,15 +180,7 @@ const TypeFilterMenu = () => {
                     label: 'flex min-w-0 flex-1 items-center',
                   }}
                 >
-                  <span
-                    className="inline-block max-w-full truncate rounded-md px-2 py-0.5 text-sm font-semibold"
-                    style={{
-                      backgroundColor: item.color,
-                      color: darken(0.7, item.color),
-                    }}
-                  >
-                    {item.label}
-                  </span>
+                  <TypePill color={item.color}>{item.label}</TypePill>
                 </Checkbox>
               ))
             )}

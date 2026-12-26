@@ -363,6 +363,8 @@ const t: Translation = {
         removeAll: 'Rimuovi tutti',
         reset: 'Ripristina',
         noResults: 'Nessun tipo corrispondente',
+        newTypePlaceholder: 'Nuovo tipo...',
+        newTypeConfirm: 'Crea tipo',
       },
     },
     subToolbar: {

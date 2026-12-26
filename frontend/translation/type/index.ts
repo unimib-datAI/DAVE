@@ -280,6 +280,8 @@ export type Translation = {
         removeAll: string;
         reset: string;
         noResults: string;
+        newTypePlaceholder: string;
+        newTypeConfirm: string;
       };
     };
     subToolbar: {

@@ -19,6 +19,7 @@ import {
 import { useNERContext } from './nerContext';
 import { keyframes } from '@emotion/react';
 import {
+  selectDocumentAnnotationMode,
   selectDocumentShowTypeLabels,
   useDocumentContext,
   useSelector,
@@ -97,6 +98,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       highlightAnnotation,
     } = useNERContext();
     const { deAnonimize } = useDocumentContext();
+    const annotationMode = useSelector(selectDocumentAnnotationMode);
     const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
 
     useEffect(() => {
@@ -213,12 +215,12 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             id={`entity-tag-${annotation.id}`}
             data-testid={`entity-node-${annotation.id}`}
             data-entity-id={annotation.id}
-            role="button"
+            role={annotationMode ? undefined : 'button'}
             aria-label={`entity-${annotation.id}`}
-            tabIndex={0}
+            tabIndex={annotationMode ? -1 : 0}
             highlight={highlight}
             color={color}
-            onClick={handleTagClick(annotation)}
+            onClick={annotationMode ? undefined : handleTagClick(annotation)}
             onMouseEnter={handleOnTagEnter(annotation)}
             onMouseLeave={handleOnTagLeave(annotation)}
           >
@@ -244,6 +246,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         return tagElement;
       },
       [
+        annotationMode,
         highlight,
         deAnonimize,
         handleTagClick,
