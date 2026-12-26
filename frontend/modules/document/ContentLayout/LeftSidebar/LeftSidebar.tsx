@@ -16,7 +16,11 @@ import ActionSidebarContent from './ActionSidebarContent';
 
 const DOCUMENT_PANEL_WIDTH = 320;
 
-const LeftSidebar = ({ children }: PropsWithChildren) => {
+type LeftSidebarProps = PropsWithChildren<{
+  rightOffset?: number;
+}>;
+
+const LeftSidebar = ({ children, rightOffset = 0 }: LeftSidebarProps) => {
   const open = useSelector(selectDocumentLeftSidebarOpen);
   const dispatch = useDocumentDispatch();
   const matches = useMediaQuery('(max-width: 1250px)');
@@ -38,10 +42,11 @@ const LeftSidebar = ({ children }: PropsWithChildren) => {
             (open ? DOCUMENT_PANEL_WIDTH : 0) +
             SIDE_PANEL_RIBBON_WIDTH +
             SIDE_PANEL_RIBBON_MARGIN * 2,
+          marginRight: rightOffset,
         }}
         className={cn(
           'flex h-full min-w-0 flex-1 flex-col bg-[color:var(--background-secondary)]',
-          `transition-[margin-left] ${SIDE_PANEL_TIMING_CLASSES}`
+          `transition-[margin-left,margin-right] ${SIDE_PANEL_TIMING_CLASSES}`
         )}
       >
         {children}

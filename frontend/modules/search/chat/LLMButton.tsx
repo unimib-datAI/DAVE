@@ -1,6 +1,11 @@
 import { useClickOutside } from '@/hooks';
+import {
+  SIDE_PANEL_RIBBON_MARGIN,
+  SIDE_PANEL_TIMING_CLASSES,
+} from '@/lib/sidePanel';
+import { cn } from '@/lib/utils';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageCircle } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { LLMSearch } from './LLMSearch';
 
@@ -10,8 +15,26 @@ const variantsLLM = {
   exit: { opacity: 0, scale: 0.9, translateY: 20 },
 };
 
-const LLMButton = () => {
+type FloatingLLMButtonProps = {
+  placement?: 'floating';
+};
+
+type DocumentLLMButtonProps = {
+  placement: 'document';
+  isPanelOpen: boolean;
+  panelWidth: number;
+  onTogglePanel: () => void;
+};
+
+type LLMButtonProps = FloatingLLMButtonProps | DocumentLLMButtonProps;
+
+const LLMButton = (props: LLMButtonProps) => {
   const [openLLM, setOpenLLM] = useState(false);
+  const isDocumentPlacement = props.placement === 'document';
+  const documentPanelOffset =
+    props.placement === 'document' && props.isPanelOpen
+      ? props.panelWidth
+      : 0;
 
   const openLLMWindow = () => {
     setOpenLLM(true);
@@ -21,6 +44,14 @@ const LLMButton = () => {
   const closeLLMWindow = () => {
     setOpenLLM(false);
     document.body.style.overflowY = 'auto';
+  };
+
+  const handleButtonClick = () => {
+    if (props.placement === 'document') {
+      props.onTogglePanel();
+      return;
+    }
+    openLLMWindow();
   };
 
   const refLLMWindow = useClickOutside(closeLLMWindow);
@@ -42,18 +73,26 @@ const LLMButton = () => {
           Use a reasonable z-index (50) instead of 9989 so other modals/drawers
           (which typically use z-50 to z-[100]) can still appear on top. */}
       {!openLLM && (
-        <motion.button
+        <button
           id="open-chat-btn"
-          whileHover={{ scale: 1.2, rotate: 90 }}
-          whileTap={{
-            scale: 0.8,
-            rotate: 0,
-          }}
-          onClick={openLLMWindow}
-          className="cursor-pointer border-none fixed bottom-5 right-5 rounded-full bg-black p-2 text-white flex items-center justify-center h-14 w-14 z-50"
+          onClick={handleButtonClick}
+          style={
+            isDocumentPlacement
+              ? {
+                  top: SIDE_PANEL_RIBBON_MARGIN,
+                  right: SIDE_PANEL_RIBBON_MARGIN + documentPanelOffset,
+                }
+              : undefined
+          }
+          className={cn(
+            'cursor-pointer border-none rounded-full bg-gradient-to-tl from-primary-400 via-primary-600 to-primary-900 text-white flex items-center justify-center h-11 w-11 z-50 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            isDocumentPlacement
+              ? `absolute transition-[right] ${SIDE_PANEL_TIMING_CLASSES}`
+              : 'fixed bottom-5 right-5 transition-colors'
+          )}
         >
-          <MessageCircle size={28} />
-        </motion.button>
+          <Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
       )}
       <AnimatePresence>
         {openLLM && (

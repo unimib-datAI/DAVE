@@ -13,6 +13,8 @@ Below the top bar, `DocumentToolbar` (`frontend/modules/document/DocumentToolbar
 
 The left ribbon (`frontend/modules/document/ContentLayout/LeftSidebar`) uses the same circular buttons and vertical divider as the document list's side panel: select, add and entity clusters. Its active action's panel slides in from the left at a fixed width (not resizable yet). Clicking the active action closes the panel; another action switches to it. The select action has no panel content yet; metadata and settings panes are not part of the document page.
 
+The Sparkles button at the top right of the document area toggles an empty right-hand chat pane (`frontend/modules/document/ContentLayout/RightChatSidebar`). It slides in from the right at a fixed 600px width using the shared side-panel timing; the chat itself will be moved into this pane later, while the document list's chat panel still opens its existing modal.
+
 ## Text and scrolling
 
 `VirtualizedNER` (`frontend/components/NER`) renders only the blocks near the view.
