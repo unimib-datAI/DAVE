@@ -1774,7 +1774,7 @@ export const documents = createRouter()
     input: z.object({
       collectionId: z.string(),
       docId: z.string(),
-      token: z.string(),
+      token: z.string().optional(),
       annotationSets: z.record(z.string(), z.any()),
       features: z
         .object({

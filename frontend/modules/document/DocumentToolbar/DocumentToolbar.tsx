@@ -4,6 +4,7 @@ import { Eraser, Highlighter, Save } from 'lucide-react';
 import { useDocumentSave } from '../DocumentProvider/DocumentSaveContext';
 import {
   selectDocumentAnnotationMode,
+  selectDocumentEraserMode,
   selectDocumentShowTypeLabels,
   useDocumentDispatch,
   useSelector,
@@ -23,6 +24,7 @@ const DocumentToolbar = () => {
   const t = useText('document');
   const dispatch = useDocumentDispatch();
   const annotationMode = useSelector(selectDocumentAnnotationMode);
+  const eraserMode = useSelector(selectDocumentEraserMode);
   const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
   const { save, saveStatus, canUpdate, dirty } = useDocumentSave();
   const isSaveDisabled = !canUpdate || saveStatus === 'saving' || !dirty;
@@ -32,6 +34,17 @@ const DocumentToolbar = () => {
       type: 'setUI',
       payload: {
         annotationMode: !annotationMode,
+        eraserMode: false,
+      },
+    });
+  };
+
+  const handleToggleEraserMode = () => {
+    dispatch({
+      type: 'setUI',
+      payload: {
+        eraserMode: !eraserMode,
+        annotationMode: false,
       },
     });
   };
@@ -85,8 +98,14 @@ const DocumentToolbar = () => {
         <button
           type="button"
           aria-label={t('toolbar.erase')}
+          aria-pressed={eraserMode}
           title={t('toolbar.erase')}
-          className={iconButtonClass}
+          onClick={handleToggleEraserMode}
+          className={cn(
+            iconButtonClass,
+            eraserMode &&
+              'bg-primary text-primary-foreground hover:bg-primary'
+          )}
         >
           <Eraser {...iconProps} />
         </button>

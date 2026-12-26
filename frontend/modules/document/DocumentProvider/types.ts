@@ -109,6 +109,7 @@ export type UIState = {
     leftActionBarOpen: boolean;
     newAnnotationModalOpen: boolean;
     annotationMode: boolean;
+    eraserMode: boolean;
     showTypeLabels: boolean;
     selectedEntity: {
       viewIndex: number;

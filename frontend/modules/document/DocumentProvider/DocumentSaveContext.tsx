@@ -4,6 +4,7 @@ import { message } from 'antd';
 import { useSession } from 'next-auth/react';
 import { createContext, PropsWithChildren, useContext, useEffect, useRef, useState } from 'react';
 import { useDocumentPermissions } from '@/hooks/use-permissions';
+import { isAuthDisabled } from '@/utils/auth';
 import { selectDocumentData, selectDocumentDirty, useDocumentDispatch, useSelector } from './selectors';
 
 export type SaveStatus = 'idle' | 'saving' | 'error';
@@ -27,6 +28,7 @@ export const DocumentSaveProvider = ({ children }: PropsWithChildren) => {
   const { data: session } = useSession();
   // accessToken is not part of the typed Session interface here, cast to any
   const token = (session as any)?.accessToken as string | undefined;
+  const authDisabled = isAuthDisabled();
   const saveMutation = useMutation(['document.save']);
   const trpcContext = useTrpcContext();
   const { canUpdate } = useDocumentPermissions();
@@ -50,7 +52,7 @@ export const DocumentSaveProvider = ({ children }: PropsWithChildren) => {
       return Promise.resolve(false);
     }
 
-    if (!token || !document.collectionId) {
+    if (!document.collectionId || (!authDisabled && !token)) {
       message.warning(t('notAuthorized'));
       return Promise.resolve(false);
     }

@@ -19,6 +19,7 @@ import {
   selectAddSelectionColor,
   selectDocumentAction,
   selectDocumentAnnotationMode,
+  selectDocumentEraserMode,
   selectDocumentSectionAnnotations,
   selectDocumentTaxonomy,
   selectDocumentText,
@@ -60,6 +61,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   const taxonomy = useSelector(selectDocumentTaxonomy);
   const action = useSelector(selectDocumentAction);
   const annotationMode = useSelector(selectDocumentAnnotationMode);
+  const eraserMode = useSelector(selectDocumentEraserMode);
   const addSelectionColor = useSelector(selectAddSelectionColor);
   const highlightAnnotationId = useSelector(selectHighlightAnnotationId);
   const sectionsSidebar = useSelector(selectSectionsSidebar);
@@ -227,7 +229,15 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
 
   return (
     <>
-      <Container className={annotationMode ? 'cursor-highlighter' : undefined}>
+      <Container
+        className={
+          annotationMode
+            ? 'cursor-highlighter'
+            : eraserMode
+              ? 'cursor-eraser'
+              : undefined
+        }
+      >
         <DocumentContainer>
           <VirtualizedNER {...nerProps} scrollContainerRef={scrollContainerRef} />
         </DocumentContainer>

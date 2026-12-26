@@ -7,7 +7,7 @@ import {
 } from '@/server/routers/document';
 import styled from '@emotion/styled';
 import { Tooltip } from '@heroui/react';
-import { darken, lighten } from 'polished';
+import { darken, lighten, transparentize } from 'polished';
 import {
   ReactNode,
   useCallback,
@@ -20,6 +20,7 @@ import { useNERContext } from './nerContext';
 import { keyframes } from '@emotion/react';
 import {
   selectDocumentAnnotationMode,
+  selectDocumentEraserMode,
   selectDocumentShowTypeLabels,
   useDocumentContext,
   useSelector,
@@ -49,30 +50,40 @@ const pulse = keyframes`
 }
 `;
 
-const Tag = styled.span<{ color: string; highlight: boolean }>(
-  ({ color, highlight }) => ({
-    // Inline, so that a long annotation wraps with the text around it and keeps
-    // its line breaks; each line fragment gets its own border and padding
-    display: 'inline',
-    boxDecorationBreak: 'clone',
-    WebkitBoxDecorationBreak: 'clone',
+const Tag = styled.span<{
+  color: string;
+  highlight: boolean;
+  isEraserTarget: boolean;
+}>(({ color, highlight, isEraserTarget }) => ({
+  // Inline, so that a long annotation wraps with the text around it and keeps
+  // its line breaks; each line fragment gets its own border and padding
+  display: 'inline',
+  boxDecorationBreak: 'clone',
+  WebkitBoxDecorationBreak: 'clone',
+  position: 'relative',
+  padding: '2px 6px',
+  borderRadius: '6px',
+  background: lighten(0.1, color),
+  color: 'inherit',
+  cursor: 'pointer',
+  whiteSpace: 'pre-wrap',
+  overflowWrap: 'anywhere',
+  ...(highlight && {
+    background: color,
+    animation: `${pulse} 1200ms ease-out`,
+    zIndex: 9999,
     position: 'relative',
-    padding: '2px 6px',
-    borderRadius: '6px',
-    background: lighten(0.1, color),
-    color: 'inherit',
-    cursor: 'pointer',
-    whiteSpace: 'pre-wrap',
-    overflowWrap: 'anywhere',
-    ...(highlight && {
-      background: color,
-      animation: `${pulse} 1200ms ease-out`,
-      zIndex: 9999,
-      position: 'relative',
-    }),
-    transition: 'all 200ms ease-out',
-  })
-);
+  }),
+  ...(isEraserTarget && {
+    '&:hover': {
+      background: transparentize(0.6, lighten(0.1, color)),
+      '& [data-type-label]': {
+        opacity: 0.5,
+      },
+    },
+  }),
+  transition: isEraserTarget ? 'none' : 'all 200ms ease-out',
+}));
 
 const TagLabel = styled.span<{ color: string }>(({ color }) => ({
   fontSize: '0.85em',
@@ -93,12 +104,14 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       onTagClick,
       onTagEnter,
       onTagLeave,
+      onTagDelete,
       getTaxonomyNode,
       renderContentHover,
       highlightAnnotation,
     } = useNERContext();
     const { deAnonimize } = useDocumentContext();
     const annotationMode = useSelector(selectDocumentAnnotationMode);
+    const eraserMode = useSelector(selectDocumentEraserMode);
     const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
 
     useEffect(() => {
@@ -132,6 +145,20 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         }
       },
       [onTagClick]
+    );
+
+    const handleTagDelete = useCallback(
+      (
+        event: MouseEvent<HTMLSpanElement>,
+        ann: Annotation<AdditionalAnnotationProps>
+      ) => {
+        event.stopPropagation();
+
+        if (onTagDelete) {
+          onTagDelete(event, ann);
+        }
+      },
+      [onTagDelete]
     );
 
     const handleOnTagEnter = useCallback(
@@ -220,12 +247,22 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             tabIndex={annotationMode ? -1 : 0}
             highlight={highlight}
             color={color}
-            onClick={annotationMode ? undefined : handleTagClick(annotation)}
+            isEraserTarget={eraserMode && !annotationMode}
+            onClick={
+              annotationMode
+                ? undefined
+                : eraserMode
+                  ? (event: MouseEvent<HTMLSpanElement>) =>
+                      handleTagDelete(event, annotation)
+                  : handleTagClick(annotation)
+            }
             onMouseEnter={handleOnTagEnter(annotation)}
             onMouseLeave={handleOnTagLeave(annotation)}
           >
             {showTypeLabels && (
-              <TagLabel color={color}>{getTypesText(annotation)}</TagLabel>
+              <TagLabel color={color} data-type-label>
+                {getTypesText(annotation)}
+              </TagLabel>
             )}
             <span data-text-start={start}>{children}</span>
           </Tag>
@@ -247,9 +284,11 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       },
       [
         annotationMode,
+        eraserMode,
         highlight,
         deAnonimize,
         handleTagClick,
+        handleTagDelete,
         handleOnTagEnter,
         handleOnTagLeave,
         getTypesText,
