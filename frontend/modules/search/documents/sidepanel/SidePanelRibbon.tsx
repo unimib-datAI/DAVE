@@ -4,13 +4,13 @@ import { useAtom } from 'jotai';
 import { Filter, Sparkles, Tag } from 'lucide-react';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { useText } from '@/components/TranslationProvider';
+import {
+  SIDE_PANEL_RIBBON_WIDTH,
+  SIDE_PANEL_TIMING_CLASSES,
+} from '@/lib/sidePanel';
 import { cn } from '@/lib/utils';
 
 export type DocumentsPanelId = 'chat' | 'filters' | 'entities';
-
-export const SIDE_PANEL_RIBBON_WIDTH = 56;
-export const SIDE_PANEL_TIMING_CLASSES =
-  'duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 type PanelItem = {
   id: DocumentsPanelId;

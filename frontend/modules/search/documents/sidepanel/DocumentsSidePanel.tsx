@@ -1,11 +1,11 @@
 import { PropsWithChildren, ReactNode, useState } from 'react';
 import { useText } from '@/components/TranslationProvider';
 import { cn } from '@/lib/utils';
-import SidePanelRibbon, {
-  DocumentsPanelId,
+import {
   SIDE_PANEL_RIBBON_WIDTH,
   SIDE_PANEL_TIMING_CLASSES,
-} from './SidePanelRibbon';
+} from '@/lib/sidePanel';
+import SidePanelRibbon, { DocumentsPanelId } from './SidePanelRibbon';
 import { useResizableSidePanel } from './useResizableSidePanel';
 
 const PANEL_MIN_WIDTH = 320;

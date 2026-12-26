@@ -1,159 +1,113 @@
-import { IconButton, useText } from '@/components';
-import styled from '@emotion/styled';
-import { MouseEvent, ReactNode, useMemo, useState } from 'react';
 import { Tooltip } from '@heroui/react';
+import { Fragment, ReactNode } from 'react';
+import { useText } from '@/components';
 import { useDocumentPermissions } from '@/hooks';
 import { FiNavigation } from '@react-icons/all-files/fi/FiNavigation';
 import { FiPlus } from '@react-icons/all-files/fi/FiPlus';
-import { FiTrash2 } from '@react-icons/all-files/fi/FiTrash2';
 import { FiServer } from '@react-icons/all-files/fi/FiServer';
 import {
   selectDocumentAction,
+  selectDocumentLeftSidebarOpen,
   useDocumentDispatch,
   useSelector,
 } from '../../DocumentProvider/selectors';
 import { UIAction } from '../../DocumentProvider/types';
 import { Leaves } from '@/components/TranslationProvider/types';
 import { Translation } from '@/translation/type';
-
-const Container = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  height: '100%',
-});
-
-const GroupContainer = styled.div({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: '10px',
-  padding: '16px 12px',
-  // height: '100%',
-  '&:not(last-of-type)': {
-    borderBottom: '1px solid #F3F3F5',
-  },
-});
-
-type ActionGroups = ActionItem[];
+import { cn } from '@/lib/utils';
 
 type ActionItem = {
   Icon: ReactNode;
   action: UIAction;
   label: Leaves<Translation['document']>;
-  active?: boolean;
 };
 
-const actionGroups: ActionGroups[] = [
-  [
-    {
-      Icon: <FiNavigation />,
-      action: 'select',
-      label: 'leftSidebar.actionsTooltips.select',
-    },
-    {
-      Icon: <FiPlus />,
-      action: 'add',
-      label: 'leftSidebar.actionsTooltips.add',
-    },
-    // {
-    //   Icon: <FiTrash2 />,
-    //   action: 'delete',
-    //   label: 'leftSidebar.actionsTooltips.delete',
-    // },
-  ],
-  [
-    {
-      Icon: <FiServer />,
-      action: 'clusters',
-      label: 'leftSidebar.actionsTooltips.clusters',
-    },
-  ],
+const actionItems: ActionItem[] = [
+  {
+    Icon: <FiNavigation size={20} strokeWidth={1.75} aria-hidden="true" />,
+    action: 'select',
+    label: 'leftSidebar.actionsTooltips.select',
+  },
+  {
+    Icon: <FiPlus size={20} strokeWidth={1.75} aria-hidden="true" />,
+    action: 'add',
+    label: 'leftSidebar.actionsTooltips.add',
+  },
+  {
+    Icon: <FiServer size={20} strokeWidth={1.75} aria-hidden="true" />,
+    action: 'clusters',
+    label: 'leftSidebar.actionsTooltips.clusters',
+  },
 ];
+
+const buttonClasses =
+  'relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-primary-200 text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 const ButtonGroup = () => {
   const t = useText('document');
   const action = useSelector(selectDocumentAction);
+  const isSidebarOpen = useSelector(selectDocumentLeftSidebarOpen);
   const dispatch = useDocumentDispatch();
-  const [tooltipOpen, setTooltipOpen] = useState<string | null>(null);
   const { canUpdate } = useDocumentPermissions();
 
-  const groups = useMemo(() => {
-    return actionGroups.map((group) => {
-      return group.map((item) =>
-        item.action === action.value ? { ...item, active: true } : item
-      );
-    });
-  }, [action]);
-  const handleButtonClick = (
-    e: MouseEvent<HTMLButtonElement>,
-    group: number,
-    item: number
-  ) => {
-
+  const handleButtonClick = (nextAction: UIAction) => {
     dispatch({
       type: 'changeAction',
       payload: {
-        action: groups[group][item].action,
+        action: nextAction,
       },
     });
-
-    // close tooltip on click so that we can show a menu if there is
-    setTooltipOpen(null);
-  };
-
-  const handleToolTipOpen = (group: number, item: number) => {
-    setTooltipOpen(`${group}.${item}`);
   };
 
   return (
-    <Container>
-      {groups.map((group, i) => (
-        <GroupContainer key={i}>
-          {group.map((item, j) => {
-            const isDisabled = !canUpdate && item.action === 'add';
+    <div className="relative z-10 flex flex-col items-center gap-4">
+      {actionItems.map((item) => {
+        const label = t(item.label);
+        const isActive = isSidebarOpen && action.value === item.action;
+        const isDisabled = !canUpdate && item.action === 'add';
 
-            if (isDisabled) {
-              return (
-                <Tooltip
-                  key={j}
-                  content={t('noUpdatePermission')}
-                  placement="right"
-                  color="foreground"
-                >
-                  <span style={{ cursor: 'not-allowed' }}>
-                    <IconButton
-                      disabled
-                      style={{ opacity: 0.4, pointerEvents: 'none' }}
-                      data-action={item.action}
-                    >
-                      {item.Icon}
-                    </IconButton>
-                  </span>
-                </Tooltip>
-              );
-            }
+        const button = (
+          <button
+            type="button"
+            aria-label={label}
+            title={label}
+            aria-pressed={isActive}
+            data-action={item.action}
+            disabled={isDisabled}
+            onClick={() => handleButtonClick(item.action)}
+            className={cn(
+              buttonClasses,
+              isActive ? 'bg-secondary' : 'bg-background',
+              isDisabled && 'pointer-events-none opacity-40'
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute inset-0 rounded-full ring-2 ring-muted-foreground ring-offset-[3px] ring-offset-background transition-[opacity,transform] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                isActive ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+              )}
+            />
+            {item.Icon}
+          </button>
+        );
 
-            return (
-              <div
-                key={j}
-                title={t(item.label)}
-                onMouseEnter={() => handleToolTipOpen(i, j)}
-                onMouseLeave={() => setTooltipOpen(null)}
-              >
-                <IconButton
-                  onClick={(e) => handleButtonClick(e, i, j)}
-                  active={item.active}
-                  data-action={item.action}
-                >
-                  {item.Icon}
-                </IconButton>
-              </div>
-            );
-          })}
-        </GroupContainer>
-      ))}
-    </Container>
+        if (isDisabled) {
+          return (
+            <Tooltip
+              key={item.action}
+              content={t('noUpdatePermission')}
+              placement="right"
+              color="foreground"
+            >
+              <span className="cursor-not-allowed">{button}</span>
+            </Tooltip>
+          );
+        }
+
+        return <Fragment key={item.action}>{button}</Fragment>;
+      })}
+    </div>
   );
 };
 

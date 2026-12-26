@@ -12,8 +12,8 @@ const Container = styled.div({
   display: 'flex',
   flexDirection: 'column',
   height: '100%',
-  width: '250px',
-  borderRight: '1px solid #F3F3F5',
+  width: '100%',
+  overflow: 'hidden',
 });
 
 const content: Record<UIAction, ComponentType> = {
