@@ -1,10 +1,6 @@
 import styled from "@emotion/styled"
 import { PropsWithChildren } from "react";
-import { useSelector, selectDocumentLeftSidebarOpen } from "../DocumentProvider/selectors";
-import { SidebarAnnotationDetails } from "../SidebarAnnotationDetails";
-import { Toolsbar } from "../Toolsbar";
 import { LeftSidebar } from "./LeftSidebar";
-import RightSidebarContent from "./RightSidebarContent";
 
 const Container = styled.div({
   flex: 1,
@@ -22,23 +18,12 @@ const Content = styled.div({
 
 
 const ContentLayout = ({ children }: PropsWithChildren<{}>) => {
-  // const leftSidebarOpen = useSelector(selectDocumentLeftSidebarOpen);
   return (
     <Container>
       <LeftSidebar />
       <Content>
         {children}
       </Content>
-      {/* <SidebarAnnotationDetails /> */}
-      {/* 
-      <Container leftSidebarOpen={leftSidebarOpen}>
-        <Toolsbar />
-        <Content>
-          {children}
-        </Content>
-      </Container>
-      <RightSidebarContent />
-      <SidebarAnnotationDetails /> */}
     </Container>
   )
 }

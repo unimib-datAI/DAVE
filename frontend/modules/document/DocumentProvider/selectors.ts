@@ -10,7 +10,6 @@ import {
   getAllNodeData,
   mapEntityType,
 } from '../../../components/Tree';
-import SelectAnnotationSet from '../Toolsbar/SelectAnnotationSet';
 import { DocumentContext, documentStateAtom } from './DocumentContext';
 import { ProcessedCluster, State, Action } from './types';
 import { getAnnotationTypes, getCandidateId, getEntityIndex } from './utils';
@@ -149,10 +148,6 @@ export const selectCurrentAnnotationSetName = createSelector(
   selectViews,
   // current annotation set
   (doc, views) => {
-    if (views.length > 1) {
-      return null;
-    }
-
     const { activeAnnotationSet } = views[0];
 
     const { annotation_sets } = doc;
@@ -198,10 +193,6 @@ export const selectDocumentClusters = createSelector(
   selectViews,
   // current annotation set
   (doc, views) => {
-
-    if (views.length > 1) {
-      return null;
-    }
 
     const { activeAnnotationSet } = views[0];
 

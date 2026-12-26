@@ -63,8 +63,6 @@ export type Action =
     }
   | { type: 'setView'; payload: { viewIndex: number; view: Partial<View> } }
   | { type: 'setTypeColors'; payload: { typeColors?: Record<string, string> } }
-  | { type: 'addView' }
-  | { type: 'removeView' }
   | { type: 'setUI'; payload: Partial<State['ui']> };
 
 export type ActionType = Action['type'];

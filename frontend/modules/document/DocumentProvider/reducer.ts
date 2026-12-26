@@ -439,12 +439,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
   setTypeColors: (state, payload) => {
     state.taxonomy = applyTypeColors(state.taxonomy, payload.typeColors);
   },
-  addView: (state) => {
-    state.ui.views = [...state.ui.views, state.ui.views[0]];
-  },
-  removeView: (state) => {
-    state.ui.views.splice(1, 1);
-  },
   setUI: (state, payload) => {
     state.ui = {
       ...state.ui,

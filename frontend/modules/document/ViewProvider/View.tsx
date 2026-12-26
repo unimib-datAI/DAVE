@@ -1,6 +1,5 @@
 import styled from '@emotion/styled';
 import DocumentViewer from '../DocumentViewer/DocumentViewer';
-import { Toolsbar } from '../Toolsbar';
 
 const ViewContainer = styled.div({
   display: 'flex',
@@ -25,7 +24,6 @@ const DocumentContainer = styled.div({
 const View = () => {
   return (
     <ViewContainer>
-      <Toolsbar />
       <ScrollableContainer>
         <DocumentContainer>
           <DocumentViewer />

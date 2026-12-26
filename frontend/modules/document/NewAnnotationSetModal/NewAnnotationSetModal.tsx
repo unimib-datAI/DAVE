@@ -1,20 +1,21 @@
-import { Flex, useText } from '@/components';
+import { useText } from '@/components';
 import { BaseSelect, Option } from '@/components/BaseSelect';
 import { useForm } from '@/hooks';
-import styled from '@emotion/styled';
-import { Button, Input, Modal } from '@heroui/react';
-import Text from '@/components/HtmlText';
+import {
+  Button,
+  Input,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@heroui/react';
 import {
   selectAllEntityAnnotationSets,
   selectNewAnnotationModalOpen,
   useDocumentDispatch,
   useSelector,
 } from '../DocumentProvider/selectors';
-
-const FormContainer = styled.form({
-  display: 'flex',
-  flexDirection: 'column',
-});
 
 type FormState = {
   name: string;
@@ -57,12 +58,13 @@ const Form = ({ onClose }: FormProps) => {
   };
 
   return (
-    <FormContainer onSubmit={onSubmit(handleSubmit)}>
-      <Modal.Body css={{ paddingTop: 10, paddingBottom: 10 }}>
+    <form className="flex flex-col" onSubmit={onSubmit(handleSubmit)}>
+      <ModalBody className="gap-4 px-8 py-4">
         <Input
           {...register('name')}
-          bordered
+          variant="bordered"
           label={t('modals.addAnnotationSet.nameInput')}
+          autoFocus
         />
         <BaseSelect
           {...register('preset')}
@@ -74,28 +76,27 @@ const Form = ({ onClose }: FormProps) => {
           </Option>
           {renderItems()}
         </BaseSelect>
-      </Modal.Body>
-      <Modal.Footer>
+      </ModalBody>
+      <ModalFooter className="gap-2 px-8 pb-8 pt-4">
         <Button
-          auto
+          type="button"
           size="sm"
-          flat
-          onClick={onClose}
-          css={{
-            background: 'rgba(0,0,0,0.1)',
-            color: 'rgba(0,0,0,0.6)',
-            '&:hover': {
-              background: 'rgba(0,0,0,0.15)',
-            },
-          }}
+          variant="flat"
+          radius="sm"
+          onPress={onClose}
         >
           {t('cancel')}
         </Button>
-        <Button type="submit" auto size="sm" disabled={value.name === ''}>
+        <Button
+          type="submit"
+          size="sm"
+          radius="sm"
+          isDisabled={value.name === ''}
+        >
           {t('create')}
         </Button>
-      </Modal.Footer>
-    </FormContainer>
+      </ModalFooter>
+    </form>
   );
 };
 
@@ -114,26 +115,22 @@ const NewAnnotationSetModal = () => {
   };
 
   return (
-    <Modal open={isOpen} onClose={closeModal}>
-      <Modal.Header>
-        <Flex>
-          <Text id="modal-title" size={18}>
-            {t('modals.addAnnotationSet.title')}
-          </Text>
-          <Text
-            id="modal-title"
-            size={16}
-            css={{
-              color: 'rgba(0,0,0,0.5)',
-              textAlign: 'left',
-              lineHeight: 1.2,
-            }}
-          >
-            {t('modals.addAnnotationSet.description')}
-          </Text>
-        </Flex>
-      </Modal.Header>
-      <Form onClose={closeModal} />
+    <Modal isOpen={isOpen} onClose={closeModal} hideCloseButton>
+      <ModalContent>
+        {() => (
+          <>
+            <ModalHeader className="flex-col items-start gap-1 px-8 pb-2 pt-8">
+              <h2 id="modal-title" className="text-2xl font-semibold leading-tight text-foreground">
+                {t('modals.addAnnotationSet.title')}
+              </h2>
+              <p className="text-sm leading-snug text-foreground/60">
+                {t('modals.addAnnotationSet.description')}
+              </p>
+            </ModalHeader>
+            <Form onClose={closeModal} />
+          </>
+        )}
+      </ModalContent>
     </Modal>
   );
 };

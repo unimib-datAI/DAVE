@@ -246,6 +246,18 @@ const BaseSelect = ({
     return filteredItems;
   };
 
+  const renderNonOptionNode = () => {
+    if (!nonOptionNode || !isValidElement<OptionProps>(nonOptionNode)) {
+      return nonOptionNode;
+    }
+    return cloneElement(nonOptionNode, {
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
+        nonOptionNode.props.onClick?.(event);
+        updateAnchor(false);
+      },
+    });
+  };
+
   const items = useMemo(() => {
     return Children.map(children, (child) => {
       if (!isValidElement(child)) {
@@ -309,7 +321,7 @@ const BaseSelect = ({
                 </Option>
               )}
               {renderItems()}
-              {nonOptionNode && nonOptionNode}
+              {renderNonOptionNode()}
             </PopoverContent>
           </PopoverContainer>
           {backdrop && (
