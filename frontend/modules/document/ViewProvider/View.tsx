@@ -1,4 +1,5 @@
 import styled from '@emotion/styled';
+import { useRef } from 'react';
 import DocumentViewer from '../DocumentViewer/DocumentViewer';
 
 const ViewContainer = styled.div({
@@ -22,11 +23,13 @@ const DocumentContainer = styled.div({
 });
 
 const View = () => {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   return (
     <ViewContainer>
-      <ScrollableContainer>
+      <ScrollableContainer ref={scrollContainerRef}>
         <DocumentContainer>
-          <DocumentViewer />
+          <DocumentViewer scrollContainerRef={scrollContainerRef} />
         </DocumentContainer>
       </ScrollableContainer>
     </ViewContainer>

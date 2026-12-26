@@ -17,7 +17,7 @@ The Sparkles button at the top right of the document area toggles an empty right
 
 ## Text and scrolling
 
-`VirtualizedNER` (`frontend/components/NER`) renders only the blocks near the view.
+`VirtualizedNER` (`frontend/components/NER`) renders only the blocks near the view. Scrolling happens in the slate viewing area (`ScrollableContainer` in `frontend/modules/document/ViewProvider/View.tsx`), the only scroll container: the white document card grows with the full document and has no scrollbar of its own. The virtualizer targets that outer container with a measured `scrollMargin`.
 
 - Blocks are cut from the text alone (`lib/ner/core/chunk.ts`), so annotating never moves line breaks. Annotations are inline and wrap with the text.
 - To show an annotation, set the highlight (`useRevealAnnotation`): the view scrolls to it, correcting the position until it holds, since unrendered blocks have only estimated heights. It scrolls once per highlight, and not for annotations clicked in the document.

@@ -10,6 +10,7 @@ import {
   useMemo,
   MouseEvent,
   ReactNode,
+  RefObject,
   useRef,
   useEffect,
   useState,
@@ -35,18 +36,16 @@ type VirtualizedNERProps = {
   onTagClick?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTagDelete?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTextSelection?: (selection: SelectionNode) => void;
+  scrollContainerRef: RefObject<HTMLElement | null>;
 };
 
 const Container = styled.div({
   position: 'relative',
   width: '100%',
-  height: '100%',
 });
 
 const VirtualContainer = styled.div({
   width: '100%',
-  height: '100%',
-  overflow: 'auto',
 });
 
 const VirtualContent = styled.div({
@@ -87,7 +86,7 @@ const annotationSignature = (ann: EntityAnnotation) =>
   ].join('|');
 
 const VirtualizedNER = memo(
-  ({
+  function VirtualizedNER({
     text,
     entityAnnotations,
     sectionAnnotations = [],
@@ -100,8 +99,28 @@ const VirtualizedNER = memo(
     onTagClick,
     onTagDelete,
     onTextSelection,
-  }: VirtualizedNERProps) => {
-    const containerRef = useRef<HTMLDivElement>(null);
+    scrollContainerRef,
+  }: VirtualizedNERProps) {
+    const contentRef = useRef<HTMLDivElement>(null);
+    const [scrollMargin, setScrollMargin] = useState(0);
+
+    useEffect(() => {
+      const scrollElement = scrollContainerRef.current;
+      const contentElement = contentRef.current;
+      if (!scrollElement || !contentElement) return;
+
+      const updateScrollMargin = () => {
+        const margin =
+          contentElement.getBoundingClientRect().top -
+          scrollElement.getBoundingClientRect().top +
+          scrollElement.scrollTop;
+        setScrollMargin(margin);
+      };
+
+      updateScrollMargin();
+      window.addEventListener('resize', updateScrollMargin);
+      return () => window.removeEventListener('resize', updateScrollMargin);
+    }, [scrollContainerRef]);
 
     // Memoize entityAnnotations to prevent unnecessary recalculations
     const memoizedEntityAnnotations = useMemo(
@@ -136,7 +155,8 @@ const VirtualizedNER = memo(
     // Create virtualizer for the chunks
     const virtualizer = useVirtualizer({
       count: virtualizedChunks.length,
-      getScrollElement: () => containerRef.current,
+      getScrollElement: () => scrollContainerRef.current,
+      scrollMargin,
       estimateSize: () => 80, // Simple base estimate, will be measured dynamically
       // Measured heights are cached per key: key blocks by their position in
       // the text, which survives annotating, not by their index
@@ -173,10 +193,10 @@ const VirtualizedNER = memo(
 
       const handleMouseUp = (event: globalThis.MouseEvent) => {
         const selection = window.getSelection();
-        if (event.button !== 0 || !containerRef.current) return;
+        if (event.button !== 0 || !contentRef.current) return;
         if (!selection || selection.isCollapsed) return;
         const offsets = getSelectedOffsets(
-          containerRef.current,
+          contentRef.current,
           selection.getRangeAt(0)
         );
         if (!offsets) return;
@@ -191,7 +211,7 @@ const VirtualizedNER = memo(
       // Dragging from text that is still selected would move the text instead
       // of selecting, and then no mouseup ever arrives
       const preventDrag = (event: DragEvent) => {
-        if (containerRef.current?.contains(event.target as Node)) {
+        if (contentRef.current?.contains(event.target as Node)) {
           event.preventDefault();
         }
       };
@@ -278,15 +298,18 @@ const VirtualizedNER = memo(
       if (chunkIndex < 0) return;
 
       return scrollUntilCentered({
-        getContainer: () => containerRef.current,
+        getContainer: () => scrollContainerRef.current,
+        getContent: () => contentRef.current,
         selector: `#entity-tag-${highlightAnnotation}`,
-        estimateOffset: () =>
-          virtualizer.getOffsetForIndex(chunkIndex, 'center')?.[0],
+        estimateOffset: () => {
+          const offset = virtualizer.getOffsetForIndex(chunkIndex, 'center')?.[0];
+          return offset === undefined ? undefined : offset - scrollMargin;
+        },
         onDone: () => {
           scrolledToRef.current = highlightAnnotation;
         },
       });
-    }, [highlightAnnotation, virtualizedChunks, virtualizer]);
+    }, [highlightAnnotation, virtualizedChunks, virtualizer, scrollContainerRef, scrollMargin]);
 
     // Render a single node
     const renderNode = useCallback(
@@ -365,7 +388,7 @@ const VirtualizedNER = memo(
     return (
       <NERContext.Provider value={contextValue}>
         <Container>
-          <VirtualContainer ref={containerRef}>
+          <VirtualContainer ref={contentRef}>
             <VirtualContent
               style={{
                 height: virtualizer.getTotalSize(),
@@ -383,7 +406,7 @@ const VirtualizedNER = memo(
                       top: 0,
                       left: 0,
                       width: '100%',
-                      transform: `translateY(${virtualItem.start}px)`,
+                      transform: `translateY(${virtualItem.start - scrollMargin}px)`,
                       paddingBottom: '8px', // Consistent padding
                       boxSizing: 'border-box',
                     }}

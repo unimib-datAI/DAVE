@@ -1,5 +1,6 @@
 type Options = {
   getContainer: () => HTMLElement | null;
+  getContent?: () => HTMLElement | null;
   selector: string;
   // where the element probably is while it is not rendered
   estimateOffset: () => number | undefined;
@@ -17,6 +18,7 @@ const MAX_FRAMES = 180;
  */
 export const scrollUntilCentered = ({
   getContainer,
+  getContent = getContainer,
   selector,
   estimateOffset,
   onDone,
@@ -37,9 +39,10 @@ export const scrollUntilCentered = ({
 
   const step = () => {
     const container = getContainer();
-    if (!container) return cancel();
+    const content = getContent();
+    if (!container || !content) return cancel();
 
-    const element = container.querySelector(selector);
+    const element = content.querySelector(selector);
     let target: number | undefined;
     if (element) {
       const view = container.getBoundingClientRect();

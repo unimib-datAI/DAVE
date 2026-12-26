@@ -6,6 +6,7 @@ import styled from '@emotion/styled';
 import {
   MouseEvent,
   PropsWithChildren,
+  RefObject,
   useEffect,
   useMemo,
   useCallback,
@@ -32,18 +33,21 @@ const Container = styled.div({
 });
 
 const DocumentContainer = styled.div({
-  height: 'calc(100vh - 100px)', // Fixed height for virtualization
   background: '#fff',
   maxWidth: '900px',
   padding: '24px 36px',
   borderRadius: '6px',
   margin: '0 auto',
   contentVisibility: 'auto',
-  overflow: 'hidden', // Let VirtualizedNER handle scrolling
+  overflow: 'hidden',
 });
 
+type DocumentViewerProps = {
+  scrollContainerRef: RefObject<HTMLElement | null>;
+};
+
 // Use memoization for the component
-const DocumentViewer = () => {
+const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   const t = useText('document');
   const dispatch = useDocumentDispatch();
   const viewIndex = useViewIndex();
@@ -195,7 +199,7 @@ const DocumentViewer = () => {
   return (
     <Container>
       <DocumentContainer>
-        <VirtualizedNER {...nerProps} />
+        <VirtualizedNER {...nerProps} scrollContainerRef={scrollContainerRef} />
       </DocumentContainer>
     </Container>
   );
