@@ -355,6 +355,12 @@ const t: Translation = {
       erase: 'Erase annotation',
       filter: 'Filter annotations',
       type: 'Type',
+      typeFilter: {
+        searchPlaceholder: 'Search a type',
+        removeAll: 'Remove All',
+        reset: 'Reset',
+        noResults: 'No matching types',
+      },
     },
     subToolbar: {
       anonimize: "Anonymize person's names",

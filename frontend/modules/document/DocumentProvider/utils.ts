@@ -10,7 +10,7 @@ import {
   flattenTree,
   FlatTreeNode,
   FlatTreeObj,
-  getNode,
+  getAllNodeData,
 } from '../../../components/Tree';
 import { assignTypeColors, stableTypeColor } from '@/lib/typeColors';
 import { Action, FlattenedTaxonomy, State, Taxonomy } from './types';
@@ -114,19 +114,29 @@ export const isSameAction = (
 
 /**
  * The entity types of some annotations, for the type filters: one item per
- * type, as named by the annotations, with its count (most frequent first).
- * `types` is the list of raw types the item stands for (just its own).
+ * type, as named by the annotations, with its count (most frequent first) and
+ * its document color. `types` is the list of raw types the item stands for
+ * (just its own).
  */
 export const getAnnotationTypes = (
   taxonomy: FlattenedTaxonomy,
   annotations: EntityAnnotation[]
 ) => {
-  const groups = new Map<string, { key: string; label: string; n: number; types: string[] }>();
+  const groups = new Map<
+    string,
+    { key: string; label: string; color: string; n: number; types: string[] }
+  >();
   for (const ann of annotations) {
-    const node = getNode(taxonomy, ann.type);
+    const node = getAllNodeData(taxonomy, ann.type);
     let group = groups.get(node.key);
     if (!group) {
-      group = { key: node.key, label: node.label, n: 0, types: [] };
+      group = {
+        key: node.key,
+        label: node.label,
+        color: node.color,
+        n: 0,
+        types: [],
+      };
       groups.set(node.key, group);
     }
     group.n += 1;

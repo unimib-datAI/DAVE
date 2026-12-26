@@ -275,6 +275,12 @@ export type Translation = {
       erase: string;
       filter: string;
       type: string;
+      typeFilter: {
+        searchPlaceholder: string;
+        removeAll: string;
+        reset: string;
+        noResults: string;
+      };
     };
     subToolbar: {
       anonimize: string;

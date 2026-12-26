@@ -7,7 +7,7 @@ description: Showing, editing and saving a document's annotations.
 
 The top bar shows the document's file icon and name next to the back arrow to the document list. On the document page it has no bottom border.
 
-Below the top bar, `DocumentToolbar` (`frontend/modules/document/DocumentToolbar`) renders a rounded action bar with save, highlight, erase, filter and type buttons. Only the save button is wired to the saving logic for now; the other buttons are placeholders and do not perform any action. A bottom border closes the combined top bar and toolbar block.
+Below the top bar, `DocumentToolbar` (`frontend/modules/document/DocumentToolbar`) renders a rounded action bar with save, highlight, erase, filter and type buttons. Save is wired to the saving logic and the filter button opens a contextual menu to choose which annotation types are shown: it has an autofocused search field, **Remove All** to uncheck every type and **Reset** to check them all, and a fixed-height scrollable list where each type is a colored chip in its document color; only the save and filter buttons perform an action for now. A bottom border closes the combined top bar and toolbar block.
 
 ## Side ribbon
 

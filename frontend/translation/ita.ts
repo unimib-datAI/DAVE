@@ -358,6 +358,12 @@ const t: Translation = {
       erase: 'Cancella annotazione',
       filter: 'Filtra annotazioni',
       type: 'Tipo',
+      typeFilter: {
+        searchPlaceholder: 'Cerca un tipo',
+        removeAll: 'Rimuovi tutti',
+        reset: 'Ripristina',
+        noResults: 'Nessun tipo corrispondente',
+      },
     },
     subToolbar: {
       anonimize: 'Anonimizza i nomi di persona',

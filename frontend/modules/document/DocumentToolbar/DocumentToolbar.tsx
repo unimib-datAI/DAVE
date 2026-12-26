@@ -1,6 +1,7 @@
 import { useText } from '@/components';
-import { ChevronDown, Eraser, Filter, Highlighter, Save } from 'lucide-react';
+import { Eraser, Highlighter, Save } from 'lucide-react';
 import { useDocumentSave } from '../DocumentProvider/DocumentSaveContext';
+import TypeFilterMenu from './TypeFilterMenu';
 
 const iconButtonClass =
   'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-40';
@@ -55,15 +56,7 @@ const DocumentToolbar = () => {
         >
           <Eraser {...iconProps} />
         </button>
-        <button
-          type="button"
-          aria-label={t('toolbar.filter')}
-          title={t('toolbar.filter')}
-          className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md px-2 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <Filter {...iconProps} />
-          <ChevronDown size={12} strokeWidth={2.25} aria-hidden="true" />
-        </button>
+        <TypeFilterMenu />
         <button
           type="button"
           aria-label={t('toolbar.type')}
