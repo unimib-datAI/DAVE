@@ -1,5 +1,4 @@
-import useMediaQuery from '@/hooks/use-media-query';
-import { PropsWithChildren, useEffect } from 'react';
+import { PropsWithChildren } from 'react';
 import {
   SIDE_PANEL_RIBBON_MARGIN,
   SIDE_PANEL_RIBBON_WIDTH,
@@ -8,7 +7,6 @@ import {
 import { cn } from '@/lib/utils';
 import {
   selectDocumentLeftSidebarOpen,
-  useDocumentDispatch,
   useSelector,
 } from '../../DocumentProvider/selectors';
 import ActionSidebar from './ActionSidebar';
@@ -22,17 +20,6 @@ type LeftSidebarProps = PropsWithChildren<{
 
 const LeftSidebar = ({ children, rightOffset = 0 }: LeftSidebarProps) => {
   const open = useSelector(selectDocumentLeftSidebarOpen);
-  const dispatch = useDocumentDispatch();
-  const matches = useMediaQuery('(max-width: 1250px)');
-
-  useEffect(() => {
-    dispatch({
-      type: 'setUI',
-      payload: {
-        leftActionBarOpen: !matches,
-      },
-    });
-  }, [matches]);
 
   return (
     <>

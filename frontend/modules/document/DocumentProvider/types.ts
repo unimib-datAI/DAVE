@@ -108,6 +108,7 @@ export type UIState = {
     };
     leftActionBarOpen: boolean;
     newAnnotationModalOpen: boolean;
+    showTypeLabels: boolean;
     selectedEntity: {
       viewIndex: number;
       entityIndex: number;

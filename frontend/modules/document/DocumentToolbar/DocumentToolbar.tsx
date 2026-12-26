@@ -1,6 +1,12 @@
 import { useText } from '@/components';
+import { cn } from '@/lib/utils';
 import { Eraser, Highlighter, Save } from 'lucide-react';
 import { useDocumentSave } from '../DocumentProvider/DocumentSaveContext';
+import {
+  selectDocumentShowTypeLabels,
+  useDocumentDispatch,
+  useSelector,
+} from '../DocumentProvider/selectors';
 import TypeFilterMenu from './TypeFilterMenu';
 
 const iconButtonClass =
@@ -14,8 +20,19 @@ const iconProps = {
 
 const DocumentToolbar = () => {
   const t = useText('document');
+  const dispatch = useDocumentDispatch();
+  const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
   const { save, saveStatus, canUpdate, dirty } = useDocumentSave();
   const isSaveDisabled = !canUpdate || saveStatus === 'saving' || !dirty;
+
+  const handleToggleTypeLabels = () => {
+    dispatch({
+      type: 'setUI',
+      payload: {
+        showTypeLabels: !showTypeLabels,
+      },
+    });
+  };
 
   return (
     <div className="shrink-0 border-b border-border px-4 py-2">
@@ -60,8 +77,15 @@ const DocumentToolbar = () => {
         <button
           type="button"
           aria-label={t('toolbar.type')}
+          aria-pressed={showTypeLabels}
           title={t('toolbar.type')}
-          className="inline-flex h-8 shrink-0 items-center justify-center rounded-md px-2 text-xs font-bold uppercase tracking-wide text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          onClick={handleToggleTypeLabels}
+          className={cn(
+            'inline-flex h-8 shrink-0 items-center justify-center rounded-md px-2 text-xs font-bold uppercase tracking-wide transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            showTypeLabels
+              ? 'text-foreground'
+              : 'text-primary-700 line-through decoration-2'
+          )}
         >
           {t('toolbar.type')}
         </button>

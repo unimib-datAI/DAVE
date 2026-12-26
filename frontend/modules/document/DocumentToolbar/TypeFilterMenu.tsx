@@ -176,8 +176,8 @@ const TypeFilterMenu = () => {
                   }
                   size="sm"
                   classNames={{
-                    base: 'm-0 w-full max-w-none p-0',
-                    label: 'min-w-0 flex-1',
+                    base: 'm-0 flex w-full max-w-none items-center p-0',
+                    label: 'flex min-w-0 flex-1 items-center',
                   }}
                 >
                   <span

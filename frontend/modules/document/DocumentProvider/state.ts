@@ -18,8 +18,9 @@ export const initialUIState: Omit<UIState, 'taxonomy'> = {
     action: {
       value: 'clusters',
     },
-    leftActionBarOpen: true,
+    leftActionBarOpen: false,
     newAnnotationModalOpen: false,
+    showTypeLabels: true,
     selectedEntity: null,
     highlightAnnotation: {
       entityId: null,

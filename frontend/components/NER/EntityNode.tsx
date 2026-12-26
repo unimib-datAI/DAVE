@@ -7,7 +7,7 @@ import {
 } from '@/server/routers/document';
 import styled from '@emotion/styled';
 import { Tooltip } from '@heroui/react';
-import { darken } from 'polished';
+import { darken, lighten } from 'polished';
 import {
   ReactNode,
   useCallback,
@@ -17,10 +17,12 @@ import {
   useState,
 } from 'react';
 import { useNERContext } from './nerContext';
-import { FiX } from '@react-icons/all-files/fi/FiX';
-import { FiLink } from '@react-icons/all-files/fi/FiLink';
 import { keyframes } from '@emotion/react';
-import { useDocumentContext } from '../../modules/document/DocumentProvider/selectors';
+import {
+  selectDocumentShowTypeLabels,
+  useDocumentContext,
+  useSelector,
+} from '../../modules/document/DocumentProvider/selectors';
 
 type EntityNodeProps = EntityNodeType<AdditionalAnnotationProps>;
 
@@ -54,65 +56,31 @@ const Tag = styled.span<{ color: string; highlight: boolean }>(
     boxDecorationBreak: 'clone',
     WebkitBoxDecorationBreak: 'clone',
     position: 'relative',
-    padding: '1px 5px',
+    padding: '2px 6px',
     borderRadius: '6px',
-    background: color,
-    color: darken(0.7, color),
+    background: lighten(0.1, color),
+    color: 'inherit',
     cursor: 'pointer',
     whiteSpace: 'pre-wrap',
     overflowWrap: 'anywhere',
-    border: `1px solid ${darken(0.05, color)}`,
     ...(highlight && {
-      background: darken(0.1, color),
+      background: color,
       animation: `${pulse} 1200ms ease-out`,
       zIndex: 9999,
       position: 'relative',
-      border: `2px solid ${darken(0.3, color)}`,
     }),
-    '& > button': {
-      background: darken(0.1, color),
-      '&:hover': {
-        background: darken(0.2, color),
-      },
-    },
     transition: 'all 200ms ease-out',
   })
 );
 
-// Type label, link icon and "x": kept together after the annotated text
-const TagControls = styled.span({
-  display: 'inline-flex',
-  gap: '5px',
-  alignItems: 'center',
-  marginLeft: '5px',
-  verticalAlign: 'middle',
-  whiteSpace: 'nowrap',
-  lineHeight: 1.3,
-});
-
 const TagLabel = styled.span<{ color: string }>(({ color }) => ({
-  fontSize: '11px',
-  fontWeight: 600,
+  fontSize: '0.85em',
+  fontWeight: 700,
   textTransform: 'uppercase',
-  padding: '0 3px',
-  borderRadius: '4px',
+  marginRight: '6px',
+  color: darken(0.5, color),
   pointerEvents: 'none',
-  background: darken(0.35, color),
-  color: color,
-  verticalAlign: 'middle',
 }));
-
-const DeleteButton = styled.button({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  border: 'none',
-  fontSize: '12px',
-  margin: 0,
-  padding: '2px',
-  borderRadius: '50%',
-  cursor: 'pointer',
-});
 
 import React from 'react';
 
@@ -124,13 +92,12 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       onTagClick,
       onTagEnter,
       onTagLeave,
-      onTagDelete,
       getTaxonomyNode,
       renderContentHover,
       highlightAnnotation,
-      showAnnotationDelete,
     } = useNERContext();
     const { deAnonimize } = useDocumentContext();
+    const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
 
     useEffect(() => {
       if (highlightAnnotation === annotation.id) {
@@ -185,17 +152,6 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         }
       },
       [onTagLeave]
-    );
-
-    const handleOnTagDelete = useCallback(
-      (ann: Annotation<AdditionalAnnotationProps>) => (event: MouseEvent) => {
-        event.stopPropagation();
-
-        if (onTagDelete) {
-          onTagDelete(event, ann);
-        }
-      },
-      [onTagDelete]
     );
 
     const { color } = useMemo(
@@ -266,18 +222,10 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             onMouseEnter={handleOnTagEnter(annotation)}
             onMouseLeave={handleOnTagLeave(annotation)}
           >
-            <span data-text-start={start}>{children}</span>
-            <TagControls>
+            {showTypeLabels && (
               <TagLabel color={color}>{getTypesText(annotation)}</TagLabel>
-              {/* Removed url icon/link display */}
-              {annotation.features.url &&
-                annotation.features.url.startsWith('https://') && <FiLink />}
-              {showAnnotationDelete && (
-                <DeleteButton onClick={(e) => handleOnTagDelete(annotation)(e)}>
-                  <FiX />
-                </DeleteButton>
-              )}
-            </TagControls>
+            )}
+            <span data-text-start={start}>{children}</span>
           </Tag>
         );
 
@@ -301,9 +249,8 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         handleTagClick,
         handleOnTagEnter,
         handleOnTagLeave,
-        handleOnTagDelete,
         getTypesText,
-        showAnnotationDelete,
+        showTypeLabels,
         renderContentHover,
       ]
     );

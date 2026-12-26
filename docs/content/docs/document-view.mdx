@@ -11,7 +11,7 @@ Below the top bar, `DocumentToolbar` (`frontend/modules/document/DocumentToolbar
 
 ## Side ribbon
 
-The left ribbon (`frontend/modules/document/ContentLayout/LeftSidebar`) uses the same circular buttons and vertical divider as the document list's side panel: select, add and entity clusters. Its active action's panel slides in from the left at a fixed width (not resizable yet). Clicking the active action closes the panel; another action switches to it. The select action has no panel content yet; metadata and settings panes are not part of the document page.
+The left ribbon (`frontend/modules/document/ContentLayout/LeftSidebar`) uses the same circular buttons and vertical divider as the document list's side panel: select, add and entity clusters. Its active action's panel slides in from the left at a fixed width (not resizable yet); it starts closed. Clicking the active action closes the panel; another action switches to it. The select action has no panel content yet; metadata and settings panes are not part of the document page.
 
 The Sparkles button at the top right of the document area toggles an empty right-hand chat pane (`frontend/modules/document/ContentLayout/RightChatSidebar`). It slides in from the right at a fixed 600px width using the shared side-panel timing; the chat itself will be moved into this pane later, while the document list's chat panel still opens its existing modal.
 
@@ -20,6 +20,8 @@ The Sparkles button at the top right of the document area toggles an empty right
 `VirtualizedNER` (`frontend/components/NER`) renders only the blocks near the view. Scrolling happens in the slate viewing area (`ScrollableContainer` in `frontend/modules/document/ViewProvider/View.tsx`), the only scroll container: the white document card grows with the full document and has no scrollbar of its own. The virtualizer targets that outer container with a measured `scrollMargin`.
 
 - Blocks are cut from the text alone (`lib/ner/core/chunk.ts`), so annotating never moves line breaks. Annotations are inline and wrap with the text.
+- An annotation is a solid, borderless rounded pill in a lighter shade of its type's document color, with the uppercase type label to the left of the text (`EntityNode.tsx`). The label uses a darker shade of the type color and the annotated text keeps the document's text color. The Type button in `DocumentToolbar` toggles the type labels: they are shown by default, and when disabled only the colored pill remains, with the button shown struck through. Link and delete icons are not shown on annotations; deleting annotations will move to the toolbar's eraser.
+- An annotation that wraps stays inline: `box-decoration-break: clone` gives each line fragment its own rounded highlight, so the annotation follows the text onto a new line instead of moving the whole annotation there.
 - To show an annotation, set the highlight (`useRevealAnnotation`): the view scrolls to it, correcting the position until it holds, since unrendered blocks have only estimated heights. It scrolls once per highlight, and not for annotations clicked in the document.
 
 ## Annotating by hand
