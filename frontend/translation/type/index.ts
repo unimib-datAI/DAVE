@@ -264,6 +264,12 @@ export type Translation = {
       savedTooltip: string;
       errorTooltip: string;
       unsavedChanges: string;
+      leaveTitle: string;
+      leaveMessage: string;
+      leaveYes: string;
+      leaveNo: string;
+      leaveCancel: string;
+      leaveSaveFailed: string;
       label: string;
       highlight: string;
       erase: string;

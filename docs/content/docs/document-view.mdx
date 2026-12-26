@@ -7,7 +7,7 @@ description: Showing, editing and saving a document's annotations.
 
 The top bar shows the document's file icon and name next to the back arrow to the document list. On the document page it has no bottom border.
 
-Below the top bar, `DocumentToolbar` (`frontend/modules/document/DocumentToolbar`) renders a rounded action bar with save, highlight, erase, filter and type buttons. The buttons are placeholders for now and do not perform any action. A bottom border closes the combined top bar and toolbar block.
+Below the top bar, `DocumentToolbar` (`frontend/modules/document/DocumentToolbar`) renders a rounded action bar with save, highlight, erase, filter and type buttons. Only the save button is wired to the saving logic for now; the other buttons are placeholders and do not perform any action. A bottom border closes the combined top bar and toolbar block.
 
 ## Side ribbon
 
@@ -30,6 +30,15 @@ Adding, editing or deleting an annotation keeps the type filter as the user set 
 
 ## Unsaved changes
 
-The document state has a `dirty` flag (`frontend/modules/document/DocumentProvider`). The reducer sets it for the actions that change the document - adding, editing or deleting annotations, annotation sets or types (`DIRTYING_ACTIONS` in `reducer.ts`) - and clears it when a save succeeds (`markSaved`). The top bar's save button and status indicator show the flag.
+The document state has a `dirty` flag (`frontend/modules/document/DocumentProvider`). The reducer sets it for the actions that change the document - adding, editing or deleting annotations, annotation sets or types (`DIRTYING_ACTIONS` in `reducer.ts`) - and clears it when a save succeeds (`markSaved`). The save logic lives in `DocumentSaveContext.tsx` and is shared by the toolbar's save button and the top bar's `* unsaved changes` indicator, which is only shown while the document is dirty.
 
-There is no warning when leaving a document: navigating away, closing or reloading the tab discards unsaved changes.
+## Leaving with unsaved changes
+
+`UnsavedChangesGuard` (`frontend/modules/document/ToolbarContent/UnsavedChangesGuard.tsx`, rendered by the toolbar) asks before the user leaves a document that has unsaved changes:
+
+- **In-app navigation** - the back arrow, links, and the browser's back and forward buttons - is stopped and the app's own dialog shows the document name and offers **Yes** (save, then leave), **No** (leave without saving) and **Cancel** (stay on the document without saving). If saving fails the dialog stays open with an error.
+- **Closing or reloading the tab** cannot show a custom dialog: browsers only allow their own built-in prompt there (`beforeunload`), so that one appears instead.
+
+Moving within the same document (another `#annotation`, a different query string) is not treated as leaving.
+
+In-app navigation is stopped by emitting `routeChangeError` and throwing from a `routeChangeStart` listener, and browser back/forward is intercepted with `beforePopState`.

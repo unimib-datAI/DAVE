@@ -20,6 +20,7 @@ import { orderAnnotations } from '@/lib/ner/core';
 import { applyTypeColors, createTaxonomy } from './utils';
 import { useText } from '@/components/TranslationProvider';
 import { DocumentContext } from './DocumentContext';
+import { DocumentSaveProvider } from './DocumentSaveContext';
 import {
   globalAnonymizationAtom,
   isLoadingAnonymizationAtom,
@@ -241,7 +242,11 @@ const DocumentStateProvider = ({
     return unsub;
   }, [store, setIsAnonymized]);
 
-  return <Provider store={store}>{children}</Provider>;
+  return (
+    <Provider store={store}>
+      <DocumentSaveProvider>{children}</DocumentSaveProvider>
+    </Provider>
+  );
 };
 
 /**
