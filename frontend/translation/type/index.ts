@@ -301,6 +301,7 @@ export type Translation = {
         delete: string;
         filter: string;
         clusters: string;
+        settings: string;
       };
       clustersContent: {
         alphabeticalOrder: string;
@@ -315,6 +316,14 @@ export type Translation = {
         description: string;
         addType: string;
         tooltipNotRecognized: string;
+      };
+      settingsContent: {
+        title: string;
+        description: string;
+        addType: string;
+        renameType: string;
+        deleteType: string;
+        empty: string;
       };
     };
     rightSidebar: {
@@ -337,6 +346,12 @@ export type Translation = {
         alreadyExists: string;
         colorInput: string;
         parentTypeInput: string;
+        btnConfirm: string;
+        btnCancel: string;
+      };
+      deleteType: {
+        title: string;
+        description: string;
         btnConfirm: string;
         btnCancel: string;
       };

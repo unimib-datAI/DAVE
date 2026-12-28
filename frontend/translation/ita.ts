@@ -395,6 +395,7 @@ const t: Translation = {
         delete: 'Elimina annotazione',
         filter: 'Filtra annotazioni',
         clusters: 'Cluster entità',
+        settings: 'Impostazioni annotazioni',
       },
       clustersContent: {
         alphabeticalOrder: 'Alfabetico',
@@ -412,6 +413,15 @@ const t: Translation = {
         tooltipNotRecognized:
           "Questo tipo non è riconosciuto automaticamente dall' algoritmo",
       },
+      settingsContent: {
+        title: 'Impostazioni annotazioni',
+        description:
+          'Rimuovi o rinomina i tipi di entità in questo documento. Aggiungi nuovi tipi.',
+        addType: 'Aggiungi nuovo tipo',
+        renameType: 'Rinomina tipo',
+        deleteType: 'Rimuovi tipo',
+        empty: 'Nessun tipo di entità.',
+      },
     },
     rightSidebar: {
       title: 'Dettagli annotazione',
@@ -426,7 +436,7 @@ const t: Translation = {
       addType: {
         title: 'Aggiungi tipo entità',
         description:
-          'Crea un nuovo tipo con cui annotare entità nei tuoi documenti.',
+          'Crea un nuovo tipo con cui annotare entità in questo documento.',
         typeNameInput: 'Nome del nuovo tipo*:',
         typeNamePlaceholder: 'Nome...',
         subClassOf: 'Sottotipo di (opzionale):',
@@ -434,6 +444,13 @@ const t: Translation = {
         alreadyExists: 'Esiste già un tipo con questo nome.',
         colorInput: 'Colore',
         parentTypeInput: 'Tipo',
+        btnConfirm: 'Conferma',
+        btnCancel: 'Annulla',
+      },
+      deleteType: {
+        title: 'Elimina “{name}”',
+        description:
+          'Eliminando “{name}” da questo documento, eliminerai anche tutte le annotazioni con questo tipo di entità da “{document}” e tutti i sottotipi e le rispettive annotazioni. Confermi?',
         btnConfirm: 'Conferma',
         btnCancel: 'Annulla',
       },

@@ -392,6 +392,7 @@ const t: Translation = {
         delete: 'Delete annotation',
         filter: 'Filter annotation',
         clusters: 'Entities clusters',
+        settings: 'Annotation settings',
       },
       clustersContent: {
         alphabeticalOrder: 'Alphabetical',
@@ -409,6 +410,15 @@ const t: Translation = {
         tooltipNotRecognized:
           'This type is not automatically\nrecognized by the algorithm.',
       },
+      settingsContent: {
+        title: 'Annotation Settings',
+        description:
+          'Remove or rename entity types in this document. Add new types.',
+        addType: 'Add new type',
+        renameType: 'Rename type',
+        deleteType: 'Remove type',
+        empty: 'No entity types yet.',
+      },
     },
     rightSidebar: {
       title: 'Annotation details',
@@ -423,7 +433,7 @@ const t: Translation = {
       addType: {
         title: 'Add entity type',
         description:
-          'Create a new type to be used to annotate entities in your documents.',
+          'Create a new type to be used to annotate entities in this document.',
         typeNameInput: 'Name of the new type*:',
         typeNamePlaceholder: 'Name...',
         subClassOf: 'Subtype of (optional):',
@@ -431,6 +441,13 @@ const t: Translation = {
         alreadyExists: 'A type with this name already exists.',
         colorInput: 'Color',
         parentTypeInput: 'Type',
+        btnConfirm: 'Confirm',
+        btnCancel: 'Cancel',
+      },
+      deleteType: {
+        title: 'Delete “{name}”',
+        description:
+          'By deleting “{name}” from this document, you will also delete all annotations with this entity type from “{document}” and all subtypes and their respective annotations. Do you confirm?',
         btnConfirm: 'Confirm',
         btnCancel: 'Cancel',
       },
