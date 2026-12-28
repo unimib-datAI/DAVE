@@ -331,7 +331,9 @@ export type Translation = {
         title: string;
         description: string;
         typeNameInput: string;
+        typeNamePlaceholder: string;
         subClassOf: string;
+        subtypePlaceholder: string;
         alreadyExists: string;
         colorInput: string;
         parentTypeInput: string;
@@ -715,15 +717,15 @@ export type Translation = {
     selectDocument: string;
     selectType: string;
     selectEntity: string;
-    mergeButtonLabel : string;
-    modes :{
-      byDocument : string;
-      wholeCollection : string;
-    }
+    mergeButtonLabel: string;
+    modes: {
+      byDocument: string;
+      wholeCollection: string;
+    };
     merge: {
       title: string;
       description: string;
-      document : string;
+      document: string;
       manualMergeTitle: string;
       mergeAwayCluster: string;
       keepCluster: string;
@@ -731,33 +733,33 @@ export type Translation = {
       suggestionsSubtitle: string;
       documentSelectionPlaceholder: string;
       entitySelectionPlaceholder: string;
-      confirmMerge : string;
+      confirmMerge: string;
       noEntityFound: string;
-      noDocumentFound : string;
+      noDocumentFound: string;
       suggestions: {
         entity: string;
         type: string;
         mentions: string;
-    loadMore: string;
-        foundSuggestions : string;
-        noSuggestionsFound : string;
+        loadMore: string;
+        foundSuggestions: string;
+        noSuggestionsFound: string;
         errorMessage: string;
-        retryButton : string;
+        retryButton: string;
       };
-      modal : {
+      modal: {
         title: string;
-        message : string;
-        cancel : string;
-        confirm : string;
+        message: string;
+        cancel: string;
+        confirm: string;
         merging: string;
-      },
-      toast : {
+      };
+      toast: {
         successTitle: string;
-        successMessage : string;
-        failTitle : string;
-        failMessage : string;
-        failMessageWithClusters : string;
-      }
+        successMessage: string;
+        failTitle: string;
+        failMessage: string;
+        failMessageWithClusters: string;
+      };
     };
   };
 };

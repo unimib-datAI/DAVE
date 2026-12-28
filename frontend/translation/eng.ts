@@ -176,20 +176,30 @@ const t: Translation = {
     closeSources: 'Close sources',
     noSources: 'No sources for this question.',
     emptyChatTitle: 'Ask about the documents',
-    emptyChatHint: 'This chat answers questions about the content of the documents in the archive: people, events, dates, clauses. It does not answer questions on how to use DAVE.',
+    emptyChatHint:
+      'This chat answers questions about the content of the documents in the archive: people, events, dates, clauses. It does not answer questions on how to use DAVE.',
     reasoning: 'Reasoning',
-    modeHelpStandard: 'One search in the documents, then one answer. The fastest.',
-    modeHelpAuto: 'Chooses for each question: a quick single search for simple facts, the agents for harder questions, deep research for explicit report requests.',
-    modeHelpAgent: 'Several AI steps rewrite the question, search the documents, check that the context is enough and verify the citations. Slower, more thorough.',
-    modeHelpTools: 'The AI decides by itself what to search, find word for word or read in the documents, step by step, until it can answer. Best with large models.',
-    modeHelpDeep: 'Splits the question into sub-questions, searches over several rounds and writes a long report with citations. Takes minutes.',
-    reasoningHelp: 'How long the model reasons before answering. Higher is slower but can be more accurate.',
-    reasoningHelpAgent: 'Not used in this mode: each step of the agents sets its own.',
+    modeHelpStandard:
+      'One search in the documents, then one answer. The fastest.',
+    modeHelpAuto:
+      'Chooses for each question: a quick single search for simple facts, the agents for harder questions, deep research for explicit report requests.',
+    modeHelpAgent:
+      'Several AI steps rewrite the question, search the documents, check that the context is enough and verify the citations. Slower, more thorough.',
+    modeHelpTools:
+      'The AI decides by itself what to search, find word for word or read in the documents, step by step, until it can answer. Best with large models.',
+    modeHelpDeep:
+      'Splits the question into sub-questions, searches over several rounds and writes a long report with citations. Takes minutes.',
+    reasoningHelp:
+      'How long the model reasons before answering. Higher is slower but can be more accurate.',
+    reasoningHelpAgent:
+      'Not used in this mode: each step of the agents sets its own.',
     limitToDocument: 'Only this document',
     limitToSearch: 'Only the documents shown',
     limitHelpOff: 'Off: the answer can use the whole collection.',
-    limitHelpOnDocument: 'On: the answer uses only the document open on this page.',
-    limitHelpOnSearch: 'On: the answer uses only the documents in the current search results and filters.',
+    limitHelpOnDocument:
+      'On: the answer uses only the document open on this page.',
+    limitHelpOnSearch:
+      'On: the answer uses only the documents in the current search results and filters.',
     send: 'Send',
     resetChat: 'Reset chat',
     predefinedQuestions: 'Predefined Questions',
@@ -322,7 +332,8 @@ const t: Translation = {
     candidateAdded: 'Candidate added',
     resourceLinkPlaceholder: 'Resource link...',
     typePlaceholder: 'Type',
-    deleteAnnotationSetConfirm: 'You are about to delete an annotation set and all of its annotations. Are you sure?',
+    deleteAnnotationSetConfirm:
+      'You are about to delete an annotation set and all of its annotations. Are you sure?',
     toolbar: {
       logout: 'Logout',
       backToDocuments: 'Back to documents',
@@ -413,12 +424,14 @@ const t: Translation = {
         title: 'Add entity type',
         description:
           'Create a new type to be used to annotate entities in your documents.',
-        typeNameInput: 'Name of new type',
-        subClassOf: 'Subclass of',
+        typeNameInput: 'Name of the new type*:',
+        typeNamePlaceholder: 'Name...',
+        subClassOf: 'Subtype of (optional):',
+        subtypePlaceholder: 'Select type',
         alreadyExists: 'A type with this name already exists.',
         colorInput: 'Color',
         parentTypeInput: 'Type',
-        btnConfirm: 'Add',
+        btnConfirm: 'Confirm',
         btnCancel: 'Cancel',
       },
       addAnnotationSet: {

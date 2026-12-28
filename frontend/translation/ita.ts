@@ -165,7 +165,7 @@ const t: Translation = {
       'Quanto il modello ragiona prima di rispondere. Più alto è più lento ma può essere più accurato. Non usato nelle modalità agenti e ricerca approfondita.',
     mode: 'Modalità di risposta',
     modeTooltip:
-      'Standard: un solo passaggio di recupero, poi la risposta. Agenti: più agenti AI riformulano la domanda, recuperano dai documenti, verificano il contesto e controllano le citazioni; più lento ma più accurato. Agente con strumenti: l\'AI decide da sola cosa cercare, trovare alla lettera o leggere nei documenti, passo dopo passo, finché può rispondere; ideale con modelli grandi che supportano le chiamate a strumenti. Ricerca approfondita: divide la domanda in sotto-domande, cerca nei documenti in più passaggi e scrive un report lungo con citazioni; richiede minuti. Automatica: sceglie per ogni domanda tra una risposta rapida (una sola ricerca), Agenti e Ricerca approfondita.',
+      "Standard: un solo passaggio di recupero, poi la risposta. Agenti: più agenti AI riformulano la domanda, recuperano dai documenti, verificano il contesto e controllano le citazioni; più lento ma più accurato. Agente con strumenti: l'AI decide da sola cosa cercare, trovare alla lettera o leggere nei documenti, passo dopo passo, finché può rispondere; ideale con modelli grandi che supportano le chiamate a strumenti. Ricerca approfondita: divide la domanda in sotto-domande, cerca nei documenti in più passaggi e scrive un report lungo con citazioni; richiede minuti. Automatica: sceglie per ogni domanda tra una risposta rapida (una sola ricerca), Agenti e Ricerca approfondita.",
     modeStandard: 'RAG standard',
     modeAgent: 'Modalità agenti',
     modeDeep: 'Ricerca approfondita',
@@ -177,20 +177,30 @@ const t: Translation = {
     closeSources: 'Chiudi le fonti',
     noSources: 'Nessuna fonte per questa domanda.',
     emptyChatTitle: 'Fai una domanda sui documenti',
-    emptyChatHint: "Questa chat risponde a domande sul contenuto dei documenti dell'archivio: persone, eventi, date, clausole. Non risponde a domande sull'uso di DAVE.",
+    emptyChatHint:
+      "Questa chat risponde a domande sul contenuto dei documenti dell'archivio: persone, eventi, date, clausole. Non risponde a domande sull'uso di DAVE.",
     reasoning: 'Ragionamento',
-    modeHelpStandard: 'Una ricerca nei documenti, poi una risposta. La più veloce.',
-    modeHelpAuto: 'Sceglie per ogni domanda: una ricerca rapida per i fatti semplici, gli agenti per le domande più difficili, la ricerca approfondita per le richieste esplicite di report.',
-    modeHelpAgent: 'Più passaggi AI riformulano la domanda, cercano nei documenti, verificano che il contesto basti e controllano le citazioni. Più lenta, più accurata.',
-    modeHelpTools: 'L\'AI decide da sola cosa cercare, trovare alla lettera o leggere nei documenti, passo dopo passo, finché può rispondere. Ideale con modelli grandi.',
-    modeHelpDeep: 'Divide la domanda in sotto-domande, cerca in più passaggi e scrive un report lungo con citazioni. Richiede minuti.',
-    reasoningHelp: 'Quanto ragiona il modello prima di rispondere. Più alto è più lento ma può essere più accurato.',
-    reasoningHelpAgent: 'Non usato in questa modalità: ogni passaggio degli agenti usa il suo.',
+    modeHelpStandard:
+      'Una ricerca nei documenti, poi una risposta. La più veloce.',
+    modeHelpAuto:
+      'Sceglie per ogni domanda: una ricerca rapida per i fatti semplici, gli agenti per le domande più difficili, la ricerca approfondita per le richieste esplicite di report.',
+    modeHelpAgent:
+      'Più passaggi AI riformulano la domanda, cercano nei documenti, verificano che il contesto basti e controllano le citazioni. Più lenta, più accurata.',
+    modeHelpTools:
+      "L'AI decide da sola cosa cercare, trovare alla lettera o leggere nei documenti, passo dopo passo, finché può rispondere. Ideale con modelli grandi.",
+    modeHelpDeep:
+      'Divide la domanda in sotto-domande, cerca in più passaggi e scrive un report lungo con citazioni. Richiede minuti.',
+    reasoningHelp:
+      'Quanto ragiona il modello prima di rispondere. Più alto è più lento ma può essere più accurato.',
+    reasoningHelpAgent:
+      'Non usato in questa modalità: ogni passaggio degli agenti usa il suo.',
     limitToDocument: 'Solo questo documento',
     limitToSearch: 'Solo i documenti mostrati',
     limitHelpOff: 'Disattivato: la risposta può usare tutta la collezione.',
-    limitHelpOnDocument: 'Attivo: la risposta usa solo il documento aperto in questa pagina.',
-    limitHelpOnSearch: 'Attivo: la risposta usa solo i documenti dei risultati di ricerca e dei filtri correnti.',
+    limitHelpOnDocument:
+      'Attivo: la risposta usa solo il documento aperto in questa pagina.',
+    limitHelpOnSearch:
+      'Attivo: la risposta usa solo i documenti dei risultati di ricerca e dei filtri correnti.',
     send: 'Invia',
     resetChat: 'Resetta chat',
     predefinedQuestions: 'Domande predefinite',
@@ -319,12 +329,13 @@ const t: Translation = {
     notAuthorized: 'Non autorizzato',
     noLinks: 'Non ci sono collegamenti.',
     clustersUpdated: 'Cluster aggiornati',
-    selectionOverlaps: 'La selezione si sovrappone a un\'annotazione esistente.',
+    selectionOverlaps: "La selezione si sovrappone a un'annotazione esistente.",
     swapClusters: 'Scambia i cluster',
     candidateAdded: 'Candidato aggiunto',
     resourceLinkPlaceholder: 'Link alla risorsa...',
     typePlaceholder: 'Tipo',
-    deleteAnnotationSetConfirm: 'Stai per eliminare un insieme di annotazioni e tutte le sue annotazioni. Sei sicuro?',
+    deleteAnnotationSetConfirm:
+      'Stai per eliminare un insieme di annotazioni e tutte le sue annotazioni. Sei sicuro?',
     toolbar: {
       logout: 'Esci',
       backToDocuments: 'Torna ai documenti',
@@ -416,12 +427,14 @@ const t: Translation = {
         title: 'Aggiungi tipo entità',
         description:
           'Crea un nuovo tipo con cui annotare entità nei tuoi documenti.',
-        typeNameInput: 'Nome del nuovo tipo',
-        subClassOf: 'Sottoclasse di',
+        typeNameInput: 'Nome del nuovo tipo*:',
+        typeNamePlaceholder: 'Nome...',
+        subClassOf: 'Sottotipo di (opzionale):',
+        subtypePlaceholder: 'Seleziona tipo',
         alreadyExists: 'Esiste già un tipo con questo nome.',
         colorInput: 'Colore',
         parentTypeInput: 'Tipo',
-        btnConfirm: 'Aggiungi',
+        btnConfirm: 'Conferma',
         btnCancel: 'Annulla',
       },
       addAnnotationSet: {
