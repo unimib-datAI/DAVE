@@ -74,7 +74,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
   udpateAnnotationSets: (state, payload) => {
     const { annotationSets } = payload;
 
-
     let before = {};
     Object.keys(state.data.annotation_sets).forEach((key) => {
       before[key] = {
@@ -98,7 +97,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
         next_annid: state.data.annotation_sets[key].next_annid,
       };
     });
-
   },
   setCurrentEntityId: (state, payload) => {
     const { viewIndex, annotationId } = payload;
@@ -153,7 +151,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
     // Clear any highlighted annotation when adding a new one
     state.ui.highlightAnnotation.entityId = -1;
 
-
     // Make sure the annotation set exists
     if (!state.data.annotation_sets[activeAnnotationSet]) {
       console.error(`Annotation set "${activeAnnotationSet}" does not exist!`);
@@ -162,7 +159,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
 
     const { next_annid, annotations } =
       state.data.annotation_sets[activeAnnotationSet];
-
 
     // Initialize clusters if they don't exist
     if (!state.data.features.clusters) {
@@ -230,7 +226,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
       },
     };
 
-
     state.data.annotation_sets[activeAnnotationSet].annotations = addAnnotation(
       annotations,
       newAnnotation
@@ -242,7 +237,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
       id: next_annid,
       mention: text,
     });
-
 
     if (typeFilter.indexOf(type) === -1) {
       typeFilter.push(type);
@@ -374,6 +368,26 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
     } else {
     }
   },
+  moveEntities: (state, payload) => {
+    const { entities, sourceCluster, destinationCluster, annotationSet } =
+      payload;
+    const clusters = state.data.features.clusters?.[annotationSet];
+    if (!clusters) return;
+
+    const source = clusters.find((cluster) => cluster.id === sourceCluster);
+    const destination = clusters.find(
+      (cluster) => cluster.id === destinationCluster
+    );
+    if (!source || !destination) return;
+
+    const moved = source.mentions.filter((mention) =>
+      entities.includes(mention.id)
+    );
+    source.mentions = source.mentions.filter(
+      (mention) => !entities.includes(mention.id)
+    );
+    destination.mentions = destination.mentions.concat(moved);
+  },
   addTaxonomyType: (state, payload) => {
     const { type } = payload;
     const { key, label, parent, ...rest } = type;
@@ -452,6 +466,7 @@ const DIRTYING_ACTIONS = new Set<Action['type']>([
   'addAnnotation',
   'editAnnotation',
   'deleteAnnotation',
+  'moveEntities',
   'deleteTaxonomyType', // removes annotations of the deleted type
 ]);
 

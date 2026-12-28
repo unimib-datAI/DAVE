@@ -406,7 +406,7 @@ const t: Translation = {
         searchPlaceholder: 'Search an entity',
         collapseAll: 'Collapse All',
         orderBy: 'Order by:',
-        joinEntities: 'Join Entities',
+        moveMentions: 'Move mentions',
         noResults: 'No matching entities',
         backToEntities: 'Back to entities',
         helpButtonLabel: 'About entities',
@@ -419,7 +419,7 @@ const t: Translation = {
           'Entities are built from the document’s annotations, so they reflect the annotated text.',
         helpGroupedByType: 'Entities are grouped by type.',
         helpAnnotating:
-          'When you annotate a span of text in the document, you are creating a mention. This adds it to an existing entity with the same text and type, or creates a new entity with just that mention. If you want to group multiple mentions in the same entity, you can use the “Join Entities” button.',
+          'When you annotate a span of text in the document, you are creating a mention. This adds it to an existing entity with the same text and type, or creates a new entity with just that mention. If you want to group multiple mentions in the same entity, you can use the “Move mentions” button.',
         helpExamplesTitle: 'Examples',
         helpExampleSameEntity:
           'The document already has a {personPill} entity named “Smith”. Annotating another “Smith” as {personPill} adds the new mention to that existing entity.',
@@ -428,7 +428,7 @@ const t: Translation = {
         helpExampleNewEntity:
           'Annotating “John Smith” as {personPill} creates a new {personPill} entity named “John Smith”, because the text is different.',
         helpExampleJoin:
-          'If “Smith” and “John Smith” refer to the same thing, use Join Entities to move their mentions into one entity.',
+          'If “Smith” and “John Smith” refer to the same thing, use “Move mentions” to move their mentions into one entity.',
       },
       settingsContent: {
         title: 'Annotation Settings',

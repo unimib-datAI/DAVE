@@ -408,7 +408,7 @@ const t: Translation = {
         searchPlaceholder: "Cerca un'entità",
         collapseAll: 'Comprimi tutto',
         orderBy: 'Ordina per:',
-        joinEntities: 'Unisci entità',
+        moveMentions: 'Sposta menzioni',
         noResults: 'Nessuna entità corrispondente',
         backToEntities: 'Torna alle entità',
         helpButtonLabel: 'Informazioni sulle entità',
@@ -421,7 +421,7 @@ const t: Translation = {
           'Le entità sono create a partire dalle annotazioni del documento, quindi riflettono il testo annotato.',
         helpGroupedByType: 'Le entità sono raggruppate per tipo.',
         helpAnnotating:
-          'Quando annoti una porzione di testo nel documento, stai creando una menzione. Questa viene aggiunta a un’entità esistente con lo stesso testo e tipo, oppure viene creata una nuova entità con quella sola menzione. Per raggruppare più menzioni nella stessa entità, puoi usare il pulsante “Unisci entità”.',
+          'Quando annoti una porzione di testo nel documento, stai creando una menzione. Questa viene aggiunta a un’entità esistente con lo stesso testo e tipo, oppure viene creata una nuova entità con quella sola menzione. Per raggruppare più menzioni nella stessa entità, puoi usare il pulsante “Sposta menzioni”.',
         helpExamplesTitle: 'Esempi',
         helpExampleSameEntity:
           'Il documento contiene già un’entità {personPill} chiamata “Smith”. Annotando un altro “Smith” come {personPill}, la nuova menzione viene aggiunta all’entità esistente.',
@@ -430,7 +430,7 @@ const t: Translation = {
         helpExampleNewEntity:
           'Annotare “John Smith” come {personPill} crea una nuova entità {personPill} chiamata “John Smith”, perché il testo è diverso.',
         helpExampleJoin:
-          'Se “Smith” e “John Smith” si riferiscono alla stessa cosa, usa “Unisci entità” per spostare le loro menzioni in un’unica entità.',
+          'Se “Smith” e “John Smith” si riferiscono alla stessa cosa, usa “Sposta menzioni” per spostare le loro menzioni in un’unica entità.',
       },
       settingsContent: {
         title: 'Impostazioni annotazioni',

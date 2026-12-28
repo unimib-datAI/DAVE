@@ -1,25 +1,28 @@
-import React, { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
-import { ArrowLeftRight } from 'lucide-react';
-import { ProcessedCluster } from '../DocumentProvider/types';
-import { Button } from '@heroui/react';
-import { Col, Drawer, message, Modal, Row, Select, Tag } from 'antd';
+import { useText } from '@/components';
 import { Checkbox } from '@/components/Checkbox';
+import { FlatTreeObj, getAllNodeData } from '@/components/Tree';
+import { cn } from '@/lib/utils';
 import {
-  selectCurrentAnnotationSetName,
-  selectDocumentId,
-  selectDocumentTaxonomy,
-  useSelector,
-  useDocumentContext,
-} from '../DocumentProvider/selectors';
-import { getAllNodeData } from '@/components/Tree';
+  Autocomplete,
+  AutocompleteItem,
+  AutocompleteSection,
+  Button,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  addToast,
+} from '@heroui/react';
 import {
   DndContext,
   DragEndEvent,
-  UniqueIdentifier,
-  closestCorners,
   DragOverlay,
   DragStartEvent,
+  PointerSensor,
+  closestCorners,
+  useSensor,
+  useSensors,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -28,177 +31,352 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useMutation } from '@/utils/trpc';
-
-import { getClustersGroups, groupBy } from '@/utils/shared';
-import { useText } from '@/components';
+import { css } from '@emotion/css';
+import { ArrowLeftRight, GripVertical } from 'lucide-react';
+import { darken, lighten } from 'polished';
+import { Fragment, useEffect, useId, useMemo, useState } from 'react';
+import {
+  selectCurrentAnnotationSetName,
+  selectDocumentTaxonomy,
+  useDocumentDispatch,
+  useSelector,
+} from '../DocumentProvider/selectors';
+import { ProcessedCluster } from '../DocumentProvider/types';
 
 interface EditClustersProps {
-  onEdit: (clusterGroups: Record<string, ProcessedCluster[]>) => void;
   clusterGroups: {
     [key: string]: ProcessedCluster[];
   };
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }
+
 interface Item {
   id: string;
   content: string;
   fullText: string;
 }
 
-interface Container {
-  id: string;
-  title: string;
-  items: Item[];
-}
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-interface State {
-  [key: string]: Container;
-}
-interface SortableItemProps {
-  id: UniqueIdentifier;
+const headingClass = (color: string) =>
+  css`
+    && {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 4px 0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: ${lighten(0.1, color)};
+      border: 1px solid ${darken(0.05, color)};
+      color: ${darken(0.5, color)};
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+  `;
+
+const highlightMention = (text: string, match: string, color: string) => {
+  if (!match) return text;
+  const matchRegex = RegExp(escapeRegExp(match), 'ig');
+  const matches = Array.from(text.matchAll(matchRegex));
+
+  return text.split(matchRegex).map((part, index, parts) => (
+    <Fragment key={index}>
+      {part}
+      {index + 1 !== parts.length && (
+        <mark
+          style={{ backgroundColor: lighten(0.1, color) }}
+          className="rounded px-0.5 text-inherit"
+        >
+          {matches[index]?.[0]}
+        </mark>
+      )}
+    </Fragment>
+  ));
+};
+
+type ClusterSelectProps = {
+  labelledBy: string;
+  selectedCluster: ProcessedCluster | null;
+  onSelectCluster: (cluster: ProcessedCluster | null) => void;
+  clusterGroups: Record<string, ProcessedCluster[]>;
+  taxonomy: FlatTreeObj;
+};
+
+const ClusterSelect = ({
+  labelledBy,
+  selectedCluster,
+  onSelectCluster,
+  clusterGroups,
+  taxonomy,
+}: ClusterSelectProps) => {
+  const t = useText('document');
+
+  const sections = Object.entries(clusterGroups).map(([type, clusters]) => {
+    const { label, color } = getAllNodeData(taxonomy, type);
+    return (
+      <AutocompleteSection
+        key={type}
+        title={label}
+        classNames={{ heading: headingClass(color) }}
+      >
+        {[...clusters]
+          .sort((a, b) => a.title.localeCompare(b.title))
+          .map((cluster) => (
+            <AutocompleteItem
+              key={String(cluster.id)}
+              textValue={cluster.title}
+              className="px-2 py-1 text-sm text-foreground data-[hover=true]:bg-secondary data-[selectable=true]:focus:bg-secondary data-[focus-visible=true]:outline-0"
+            >
+              {cluster.title}
+            </AutocompleteItem>
+          ))}
+      </AutocompleteSection>
+    );
+  });
+
+  return (
+    <Autocomplete
+      aria-labelledby={labelledBy}
+      selectedKey={selectedCluster ? String(selectedCluster.id) : null}
+      onSelectionChange={(selectedKey) => {
+        if (selectedKey == null) {
+          onSelectCluster(null);
+          return;
+        }
+        const found = Object.values(clusterGroups)
+          .flat()
+          .find((cluster) => String(cluster.id) === String(selectedKey));
+        onSelectCluster(found ?? null);
+      }}
+      variant="flat"
+      size="lg"
+      isVirtualized={false}
+      placeholder={t('selectCluster')}
+      popoverProps={{ placement: 'bottom', shouldFlip: false }}
+      maxListboxHeight={256}
+      scrollShadowProps={{ isEnabled: false, hideScrollBar: false }}
+      classNames={{
+        base: 'w-full',
+        popoverContent: 'bg-popover text-popover-foreground',
+      }}
+      inputProps={{
+        classNames: {
+          inputWrapper:
+            'bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary group-data-[focus-visible=true]:ring-primary group-data-[focus-visible=true]:ring-offset-0',
+          input:
+            'text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none',
+        },
+      }}
+      listboxProps={{
+        emptyContent: t('leftSidebar.clustersContent.noResults'),
+      }}
+    >
+      {sections}
+    </Autocomplete>
+  );
+};
+
+type MentionItemContentProps = {
+  id: string;
   name: string;
   mentionText: string;
-  activeItems: Item[];
-  selectedItems: Set<string>;
+  color: string;
+  isSelected: boolean;
   onCheckboxChange: (id: string) => void;
-}
+};
 
-const SortableItem: React.FC<SortableItemProps> = ({
+const MentionItemContent = ({
   id,
   name,
   mentionText,
-  selectedItems,
+  color,
+  isSelected,
   onCheckboxChange,
-}) => {
-  const { attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id });
-  const startIndex = mentionText.indexOf(name);
-  const endIndex = startIndex + name.length - 1;
-  const isSelected = selectedItems.has(id.toString());
-  const handleCheckboxChange = () => {
-    onCheckboxChange(id.toString());
-  };
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition: transition ?? undefined,
-    padding: '8px 12px',
-    border: isSelected ? '1.5px solid #6366f1' : '1px solid #e5e7eb',
-    borderRadius: 8,
-    marginBottom: '6px',
-    backgroundColor: isSelected ? '#eef2ff' : 'white',
-    cursor: 'grab',
-    zIndex: transform ? 1 : 'auto',
-    boxShadow: isSelected ? '0 0 0 2px #c7d2fe' : '0 1px 2px rgba(0,0,0,0.04)',
-    userSelect: 'none',
-  };
-  const customListeners = {
-    ...listeners,
-    onPointerDown: (event: React.PointerEvent) => {
-      if ((event.target as HTMLElement).tagName !== 'INPUT') {
-        if (listeners) listeners.onPointerDown?.(event);
-      }
-    },
-    onClick: (event: React.MouseEvent) => {
-      if ((event.target as HTMLElement).tagName !== 'INPUT') {
-        if (listeners) listeners.onClick?.(event);
-      }
-    },
-  };
+}: MentionItemContentProps) => (
+  <>
+    <span
+      className="flex shrink-0 items-center"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <Checkbox
+        aria-label={name}
+        isSelected={isSelected}
+        onValueChange={() => onCheckboxChange(id)}
+      />
+    </span>
+    <span className="min-w-0 flex-1 break-words text-sm leading-relaxed text-foreground">
+      {highlightMention(mentionText, name, color)}
+    </span>
+    <GripVertical
+      size={16}
+      strokeWidth={2}
+      aria-hidden="true"
+      className="shrink-0 text-muted-foreground"
+    />
+  </>
+);
+
+const SortableMentionItem = ({
+  id,
+  name,
+  mentionText,
+  color,
+  isSelected,
+  onCheckboxChange,
+}: MentionItemContentProps) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...customListeners}>
-      <Row gutter={10} align="middle" wrap={false}>
-        <Col flex="none">
-          <Checkbox
-            style={{ zIndex: 10 }}
-            isSelected={isSelected}
-            onValueChange={handleCheckboxChange}
-          />
-        </Col>
-        <Col flex="auto" style={{ minWidth: 0 }}>
-          <span style={{ fontSize: 13, color: '#374151', lineHeight: 1.5 }}>
-            {mentionText.slice(0, startIndex)}
-            <span
-              style={{
-                backgroundColor: '#fef08a',
-                borderRadius: 4,
-                padding: '1px 4px',
-                fontWeight: 600,
-                color: '#1e293b',
-              }}
-            >
-              {name}
-            </span>
-            {mentionText.slice(endIndex + 1)}
-          </span>
-        </Col>
-        <Col flex="none">
-          <span style={{ color: '#d1d5db', fontSize: 16, cursor: 'grab' }}>
-            ⠿
-          </span>
-        </Col>
-      </Row>
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition: transition ?? undefined,
+      }}
+      {...attributes}
+      {...listeners}
+      className={cn(
+        'mb-1.5 flex cursor-grab touch-none items-center gap-2.5 rounded-lg border bg-background px-3 py-2 last:mb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        isSelected
+          ? 'border-success-600 ring-2 ring-inset ring-success-600'
+          : 'border-border',
+        isDragging && 'opacity-60'
+      )}
+    >
+      <MentionItemContent
+        id={id}
+        name={name}
+        mentionText={mentionText}
+        color={color}
+        isSelected={isSelected}
+        onCheckboxChange={onCheckboxChange}
+      />
     </div>
   );
 };
-const dragAndDropColStyle: React.CSSProperties = {
-  backgroundColor: '#f8fafc',
-  borderRadius: 10,
-  padding: '12px 10px',
-  border: '1px solid #e2e8f0',
-  minHeight: 120,
+
+type MentionColumnProps = {
+  title: string;
+  count: number;
+  color: string;
+  items: Item[];
+  selectedItems: Set<string>;
+  onCheckboxChange: (id: string) => void;
+  selectAll?: {
+    label: string;
+    onSelectAll: () => void;
+  };
 };
+
+const MentionColumn = ({
+  title,
+  count,
+  color,
+  items,
+  selectedItems,
+  onCheckboxChange,
+  selectAll,
+}: MentionColumnProps) => (
+  <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-secondary p-3">
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          className="min-w-0 truncate text-sm font-semibold text-foreground"
+          title={title}
+        >
+          {title}
+        </span>
+        <span className="shrink-0 text-sm font-medium text-muted-foreground">
+          ({count})
+        </span>
+      </div>
+      {selectAll && (
+        <button
+          type="button"
+          onClick={selectAll.onSelectAll}
+          className="shrink-0 cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {selectAll.label}
+        </button>
+      )}
+    </div>
+    <div className="flex max-h-[32rem] min-h-24 flex-col overflow-y-auto overscroll-contain pr-1">
+      <SortableContext items={items} strategy={rectSortingStrategy}>
+        {items.map((item) => (
+          <SortableMentionItem
+            key={item.id}
+            id={item.id}
+            name={item.content}
+            mentionText={item.fullText}
+            color={color}
+            isSelected={selectedItems.has(item.id)}
+            onCheckboxChange={onCheckboxChange}
+          />
+        ))}
+      </SortableContext>
+    </div>
+  </div>
+);
+
 const EditClusters = ({
   clusterGroups,
-  onEdit,
   isOpen,
   onOpenChange,
 }: EditClustersProps) => {
-  const [isSaving, setIsSaving] = useState(false); //loading state for save button
   const [sourceCluster, setSourceCluster] = useState<ProcessedCluster | null>(
     null
-  ); //selected source cluster
-  const [active, setActive] = useState<Item[]>([]); //list containing active items for drag and drop
-  const [dest, setDestCluster] = useState<ProcessedCluster | null>(null); //cluster selected to recieve entities
-  const [sourceList, setSourceList] = useState<Item[]>([]); //list used to populate the source column
-  const [destList, setDestList] = useState<Item[]>([]); //list used to populate the destination column
-  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set()); //list of selected items
-  const [movedEntities, setMovedEntities] = useState<Number[]>([]); //list of moved entities, passed to the api
-  const [editedClusters, setEditedClusters] = useState<boolean>(false); //flag to check if clusters have been edited
-  const taxonomy = useSelector(selectDocumentTaxonomy); //taxonomy of the document
-  const docId = useSelector(selectDocumentId);
+  );
+  const [active, setActive] = useState<Item[]>([]);
+  const [dest, setDestCluster] = useState<ProcessedCluster | null>(null);
+  const [sourceList, setSourceList] = useState<Item[]>([]);
+  const [destList, setDestList] = useState<Item[]>([]);
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [movedEntities, setMovedEntities] = useState<number[]>([]);
+  const [editedClusters, setEditedClusters] = useState(false);
+  const taxonomy = useSelector(selectDocumentTaxonomy);
   const annSetName = useSelector(selectCurrentAnnotationSetName);
-  const context = useDocumentContext();
-  const { data: session } = useSession();
-  const token = (session as any)?.accessToken as string | undefined;
-  const moveEntitiesToClusters = useMutation([
-    'document.moveEntitiesToCluster',
-  ]);
+  const dispatch = useDocumentDispatch();
   const t = useText('document');
+  const sourceLabelId = useId();
+  const destinationLabelId = useId();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } })
+  );
+
+  const sourceColor = useMemo(
+    () =>
+      sourceCluster ? getAllNodeData(taxonomy, sourceCluster.type).color : '',
+    [taxonomy, sourceCluster]
+  );
+  const destColor = useMemo(
+    () => (dest ? getAllNodeData(taxonomy, dest.type).color : ''),
+    [taxonomy, dest]
+  );
 
   useEffect(() => {
     if (sourceCluster && dest) {
-      const sourceItems: Item[] = sourceCluster.mentions.map(
-        (mention) =>
-          ({
-            content: mention.mention,
-            // @ts-ignore
-            fullText: mention.mentionText,
-            id: mention.id.toString(),
-          } as Item)
-      );
-      const destItems: Item[] = dest.mentions.map(
-        (mention) =>
-          ({
-            content: mention.mention,
-            // @ts-ignore
-            fullText: mention.mentionText,
-            id: mention.id.toString(),
-          } as Item)
-      );
-      setSourceList(sourceItems);
-      setDestList(destItems);
+      const toItem = (mention: ProcessedCluster['mentions'][number]): Item => ({
+        id: mention.id.toString(),
+        content: mention.mention,
+        fullText: mention.mentionText,
+      });
+      setSourceList(sourceCluster.mentions.map(toItem));
+      setDestList(dest.mentions.map(toItem));
     }
   }, [sourceCluster, dest]);
 
@@ -224,500 +402,276 @@ const EditClusters = ({
   }
 
   function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over) return;
+    const { active: dragged, over } = event;
+    setActive([]);
+    if (!over || over.id === dragged.id) return;
 
-    const activeList = sourceList.find((item) => item.id === active.id)
+    const activeList = sourceList.some((item) => item.id === dragged.id)
       ? 'sourceList'
       : 'destList';
-    let overList = '';
-    if (activeList == 'sourceList') {
-      overList = 'destList';
-    } else {
-      overList = 'sourceList';
-    }
+    const overList = sourceList.some((item) => item.id === over.id)
+      ? 'sourceList'
+      : 'destList';
 
     if (activeList === overList) {
-      // Moving within the same list
-      if (active.id !== over.id) {
-        const list = activeList === 'sourceList' ? sourceList : destList;
-        const setList =
-          activeList === 'sourceList' ? setSourceList : setDestList;
+      const list = activeList === 'sourceList' ? sourceList : destList;
+      const setList = activeList === 'sourceList' ? setSourceList : setDestList;
+      const oldIndex = list.findIndex((item) => item.id === dragged.id);
+      const newIndex = list.findIndex((item) => item.id === over.id);
+      if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
+        setList(arrayMove(list, oldIndex, newIndex));
+      }
+      return;
+    }
 
-        // If multiple items are selected, move all selected items
-        if (selectedItems.size > 0) {
-          const selectedItemsArray = Array.from(selectedItems);
-          const movedItems = selectedItemsArray.map((id) =>
-            list.find((item) => item.id === id)
-          );
-          const oldIndex = movedItems.findIndex(
-            (item) => item?.id === active.id
-          );
-          const newIndex = list.findIndex((item) => item.id === over.id);
-          setList(arrayMove(list, oldIndex, newIndex));
-        } else {
-          const oldIndex = list.findIndex((item) => item.id === active.id);
-          const newIndex = list.findIndex((item) => item.id === over.id);
-          setList(arrayMove(list, oldIndex, newIndex));
-        }
+    const source = activeList === 'sourceList' ? sourceList : destList;
+    const setSource = activeList === 'sourceList' ? setSourceList : setDestList;
+    const destinationList = overList === 'sourceList' ? sourceList : destList;
+    const setDestinationList =
+      overList === 'sourceList' ? setSourceList : setDestList;
+    let didMove = false;
+
+    if (selectedItems.size > 0) {
+      const selectedItemsArray = Array.from(selectedItems);
+      const moved = source.filter((item) =>
+        selectedItemsArray.includes(item.id)
+      );
+
+      if (moved.length > 0) {
+        didMove = true;
+        setSource(
+          source.filter((item) => !selectedItemsArray.includes(item.id))
+        );
+        setDestinationList([...destinationList, ...moved]);
+        setMovedEntities((prev) => [
+          ...prev,
+          ...moved.map((item) => Number(item.id.valueOf())),
+        ]);
       }
     } else {
-      // Moving item between lists
-      const source = activeList === 'sourceList' ? sourceList : destList;
-      const setSource =
-        activeList === 'sourceList' ? setSourceList : setDestList;
-      const destinationList = overList === 'sourceList' ? sourceList : destList;
-      const setDestinationList =
-        overList === 'sourceList' ? setSourceList : setDestList;
-      // If multiple items are selected, move all selected items
-      if (selectedItems.size > 0) {
-        const selectedItemsArray = Array.from(selectedItems);
-        const moved = source.filter((item) =>
-          selectedItemsArray.includes(item.id)
-        );
-
-        if (selectedItemsArray) {
-          setSource(
-            source.filter((item) => !selectedItemsArray.includes(item.id))
-          );
-          setDestinationList([...destinationList, ...moved]);
-          setMovedEntities((prev) => [
-            ...prev,
-            ...moved.map((item) => Number(item.id.valueOf())),
-          ]);
-        }
-      } else {
-        const moved = source.find((item) => item.id === active.id);
-        if (moved) {
-          // Remove item from the source list
-          setSource(source.filter((item) => item.id !== active.id));
-
-          // Add item to the destination list
-          setDestinationList([...destinationList, moved]);
-          setMovedEntities((prev) => [...prev, Number(active.id.valueOf())]);
-        }
+      const moved = source.find((item) => item.id === dragged.id);
+      if (moved) {
+        didMove = true;
+        setSource(source.filter((item) => item.id !== dragged.id));
+        setDestinationList([...destinationList, moved]);
+        setMovedEntities((prev) => [...prev, Number(dragged.id.valueOf())]);
       }
     }
 
-    setActive([]);
-    setEditedClusters(true);
+    if (didMove) {
+      setEditedClusters(true);
+    }
   }
 
   function handleDragStart(event: DragStartEvent) {
-    const { active } = event;
-    const activeList = sourceList.find((item) => item.id === active.id)
+    const { active: dragged } = event;
+    const activeList = sourceList.find((item) => item.id === dragged.id)
       ? 'sourceList'
       : 'destList';
 
-    // If multiple items are selected, set them as active
     if (selectedItems.size > 0) {
       const list = activeList === 'sourceList' ? sourceList : destList;
       const selectedItemsArray = Array.from(selectedItems);
       const activeItems = selectedItemsArray
         .map((id) => list.find((item) => item.id === id))
         .filter((item) => item !== undefined);
-      // @ts-ignore
       setActive(activeItems);
     } else {
       const list = activeList === 'sourceList' ? sourceList : destList;
-      const item = list.find((item) => item.id === active.id);
+      const item = list.find((item) => item.id === dragged.id);
       if (item) setActive([item]);
       else setActive([]);
     }
   }
 
-  async function handleSave() {
-    let success = false;
-    setIsSaving(true);
-    try {
-      let updatedDoc = moveEntitiesToClusters.mutate(
-        {
-          id: docId,
-          entities: Array.from(new Set(movedEntities)) as number[],
-          sourceCluster: sourceCluster?.id as number,
-          annotationSet: annSetName as string,
-          destinationCluster: dest?.id as number,
-          token,
-        },
-        {
-          onSuccess: (data) => {
-            if (annSetName) {
-              const updatedGroups = getClustersGroups(data, annSetName);
+  const resetState = () => {
+    setSourceCluster(null);
+    setDestCluster(null);
+    setSourceList([]);
+    setDestList([]);
+    setSelectedItems(new Set());
+    setMovedEntities([]);
+    setEditedClusters(false);
+    setActive([]);
+  };
 
-              if (updatedGroups) {
-                onEdit(updatedGroups);
-              }
-              context.updateData(data);
-              message.success(t('clustersUpdated'));
-              success = true;
-              // Close drawer only after successful save
-              onOpenChange(false);
-            }
-          },
-        }
-      );
-      // context?.updateData(updatedDoc);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsSaving(false);
-      setSourceCluster(null);
-      setDestCluster(null);
-      setSourceList([]);
-      setDestList([]);
-      setSelectedItems(new Set());
-      setMovedEntities([]);
-      setEditedClusters(false);
-      setActive([]);
-    }
+  function handleSave() {
+    if (!sourceCluster || !dest || !annSetName) return;
+    dispatch({
+      type: 'moveEntities',
+      payload: {
+        entities: Array.from(new Set(movedEntities)),
+        sourceCluster: sourceCluster.id,
+        destinationCluster: dest.id,
+        annotationSet: annSetName,
+      },
+    });
+    addToast({
+      title: t('clustersUpdated'),
+      color: 'success',
+    });
+    resetState();
+    onOpenChange(false);
   }
+
+  const handleSwapClusters = () => {
+    if (!sourceCluster && !dest) return;
+    setSourceCluster(dest);
+    setDestCluster(sourceCluster);
+  };
+
   return (
-    <>
-      <Drawer
-        width={'72%'}
-        title={
-          <span style={{ fontSize: 16, fontWeight: 600, color: '#1e293b' }}>
-            {t('modifyClusters')}
-          </span>
-        }
-        open={isOpen}
-        onClose={() => !isSaving && onOpenChange(false)}
-        styles={{
-          body: { padding: '20px 24px', backgroundColor: '#f8fafc' },
-          header: {
-            borderBottom: '1px solid #e2e8f0',
-            backgroundColor: '#fff',
-          },
-        }}
-      >
-        {/* Cluster selectors */}
-        <div
-          style={{
-            backgroundColor: '#fff',
-            borderRadius: 12,
-            padding: '16px 20px',
-            marginBottom: 20,
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-          }}
-        >
-          <Row
-            justify="space-between"
-            align="middle"
-            gutter={0}
-            style={{ alignItems: 'stretch' }}
-          >
-            <Col span={10}>
-              <p
-                style={{
-                  margin: '0 0 6px',
-                  fontWeight: 500,
-                  fontSize: 13,
-                  color: '#64748b',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                }}
-              >
-                {t('sourceCluster')}
-              </p>
-              <Select
-                style={{ width: '100%' }}
-                placeholder={t('selectCluster')}
-                value={sourceCluster?.id}
-                showSearch
-                filterOption={(input, option) =>
-                  String(option?.label ?? '')
-                    .toLowerCase()
-                    .includes(input.toLowerCase())
-                }
-                onChange={(value) => {
-                  let source = null;
-                  Object.keys(clusterGroups).forEach((groupKey) => {
-                    let group = clusterGroups[groupKey];
-                    group.forEach((cluster) => {
-                      if (cluster.id === value) {
-                        source = cluster;
-                      }
-                    });
-                  });
-                  setSourceCluster(source);
-                }}
-                options={Object.keys(clusterGroups).map((groupKey) => ({
-                  label: (
-                    <span>
-                      <Tag
-                        color={
-                          getAllNodeData(
-                            taxonomy,
-                            clusterGroups[groupKey][0].type
-                          ).color
-                        }
-                      >
-                        <span>{getAllNodeData(taxonomy, groupKey).label}</span>
-                      </Tag>
-                    </span>
-                  ),
-                  value: groupKey,
-                  options: clusterGroups[groupKey].map((cluster) => ({
-                    label: cluster.title,
-                    value: cluster.id,
-                  })),
-                }))}
-              />
-            </Col>
-            <Col
-              span={4}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                paddingBottom: 1,
-              }}
-            >
-              <button
-                onClick={() => {
-                  if (sourceCluster) {
-                    let temp: ProcessedCluster = { ...sourceCluster };
-                    setSourceCluster(dest);
-                    if (temp) setDestCluster(temp);
-                  }
-                }}
-                title={t('swapClusters')}
-                style={{
-                  backgroundColor: '#6366f1',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: 36,
-                  height: 36,
-                  padding: 0,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  boxShadow: '0 2px 6px rgba(99,102,241,0.35)',
-                  flexShrink: 0,
-                }}
-              >
-                <ArrowLeftRight size={16} strokeWidth={2.5} />
-              </button>
-            </Col>
-            <Col span={10}>
-              <p
-                style={{
-                  margin: '0 0 6px',
-                  fontWeight: 500,
-                  fontSize: 13,
-                  color: '#64748b',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                }}
-              >
-                {t('destinationCluster')}
-              </p>
-              <Select
-                style={{ width: '100%' }}
-                placeholder={t('selectCluster')}
-                value={dest?.id}
-                showSearch
-                filterOption={(input, option) =>
-                  String(option?.label ?? '')
-                    .toLowerCase()
-                    .includes(input.toLowerCase())
-                }
-                onChange={(value) => {
-                  let dest = null;
-                  Object.keys(clusterGroups).forEach((groupKey) => {
-                    let group = clusterGroups[groupKey];
-                    group.forEach((cluster) => {
-                      if (cluster.id === value) {
-                        dest = cluster;
-                      }
-                    });
-                  });
-                  setDestCluster(dest);
-                }}
-                options={Object.keys(clusterGroups).map((groupKey) => ({
-                  label: (
-                    <span>
-                      <Tag
-                        color={
-                          getAllNodeData(
-                            taxonomy,
-                            clusterGroups[groupKey][0].type
-                          ).color
-                        }
-                      >
-                        <span>{getAllNodeData(taxonomy, groupKey).label}</span>
-                      </Tag>
-                    </span>
-                  ),
-                  value: groupKey,
-                  options: clusterGroups[groupKey].map((cluster) => ({
-                    label: cluster.title,
-                    value: cluster.id,
-                  })),
-                }))}
-              />
-            </Col>
-          </Row>
-        </div>
-
-        {/* Drag & drop area */}
-        {(sourceList.length > 0 || destList.length > 0) && (
-          <DndContext
-            onDragStart={handleDragStart}
-            collisionDetection={closestCorners}
-            onDragEnd={handleDragEnd}
-          >
-            <Row
-              justify={'space-between'}
-              style={{ width: '100%' }}
-              gutter={16}
-            >
-              <Col span={12} style={dragAndDropColStyle}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginBottom: 10,
-                  }}
-                >
-                  <span
-                    style={{ fontWeight: 600, fontSize: 13, color: '#475569' }}
+    <Modal
+      isOpen={isOpen}
+      onClose={() => onOpenChange(false)}
+      size="5xl"
+      scrollBehavior="inside"
+      classNames={{ base: 'rounded-xl bg-background text-foreground' }}
+    >
+      <ModalContent>
+        {() => (
+          <>
+            <ModalHeader className="flex-col items-start gap-1 px-8 pb-2 pt-8">
+              <h2 className="text-2xl font-semibold leading-tight text-foreground">
+                {t('leftSidebar.clustersContent.moveMentions')}
+              </h2>
+            </ModalHeader>
+            <ModalBody className="gap-5 px-8 py-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)] sm:items-end sm:gap-0">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    id={sourceLabelId}
+                    className="text-sm font-medium text-foreground"
                   >
-                    {sourceCluster?.title ?? t('sourceCluster')}
-                    <span
-                      style={{
-                        marginLeft: 8,
-                        backgroundColor: '#e0e7ff',
-                        color: '#4338ca',
-                        borderRadius: 12,
-                        padding: '1px 8px',
-                        fontSize: 11,
-                      }}
-                    >
-                      {sourceList.length}
-                    </span>
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="flat"
-                    color={'secondary'}
-                    onPress={handleSelectAll}
-                  >
-                    {t('selectAll')}
-                  </Button>
-                </div>
-                <div
-                  style={{ maxHeight: 480, overflowY: 'auto', paddingRight: 4 }}
-                >
-                  <SortableContext
-                    items={sourceList}
-                    strategy={rectSortingStrategy}
-                  >
-                    {sourceList.map((item) => (
-                      <SortableItem
-                        key={item.id}
-                        id={item.id}
-                        name={item.content}
-                        mentionText={item.fullText}
-                        activeItems={active}
-                        selectedItems={selectedItems}
-                        onCheckboxChange={handleCheckboxChange}
-                      />
-                    ))}
-                  </SortableContext>
-                </div>
-              </Col>
-              <Col span={12} style={dragAndDropColStyle}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    marginBottom: 10,
-                  }}
-                >
-                  <span
-                    style={{ fontWeight: 600, fontSize: 13, color: '#475569' }}
-                  >
-                    {dest?.title ?? t('destinationCluster')}
-                    <span
-                      style={{
-                        marginLeft: 8,
-                        backgroundColor: '#dcfce7',
-                        color: '#15803d',
-                        borderRadius: 12,
-                        padding: '1px 8px',
-                        fontSize: 11,
-                      }}
-                    >
-                      {destList.length}
-                    </span>
-                  </span>
-                </div>
-                <div
-                  style={{ maxHeight: 480, overflowY: 'auto', paddingRight: 4 }}
-                >
-                  <SortableContext
-                    items={destList}
-                    strategy={rectSortingStrategy}
-                  >
-                    {destList.map((item) => (
-                      <SortableItem
-                        key={item.id}
-                        id={item.id}
-                        name={item.content}
-                        mentionText={item.fullText}
-                        activeItems={active}
-                        selectedItems={selectedItems}
-                        onCheckboxChange={handleCheckboxChange}
-                      />
-                    ))}
-                  </SortableContext>
-                </div>
-              </Col>
-            </Row>
-            <DragOverlay>
-              {active &&
-                active.length > 0 &&
-                active.map((activeItem) => (
-                  <SortableItem
-                    key={activeItem.id}
-                    id={activeItem.id}
-                    name={activeItem.content}
-                    mentionText={activeItem.fullText}
-                    activeItems={active}
-                    selectedItems={selectedItems}
-                    onCheckboxChange={handleCheckboxChange}
+                    {t('sourceCluster')}
+                  </label>
+                  <ClusterSelect
+                    labelledBy={sourceLabelId}
+                    selectedCluster={sourceCluster}
+                    onSelectCluster={setSourceCluster}
+                    clusterGroups={clusterGroups}
+                    taxonomy={taxonomy}
                   />
-                ))}
-            </DragOverlay>
-          </DndContext>
+                </div>
+                <button
+                  type="button"
+                  title={t('swapClusters')}
+                  aria-label={t('swapClusters')}
+                  disabled={!sourceCluster && !dest}
+                  onClick={handleSwapClusters}
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center justify-self-center rounded-lg bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                >
+                  <ArrowLeftRight
+                    size={18}
+                    strokeWidth={2.25}
+                    aria-hidden="true"
+                  />
+                </button>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    id={destinationLabelId}
+                    className="text-sm font-medium text-foreground"
+                  >
+                    {t('destinationCluster')}
+                  </label>
+                  <ClusterSelect
+                    labelledBy={destinationLabelId}
+                    selectedCluster={dest}
+                    onSelectCluster={setDestCluster}
+                    clusterGroups={clusterGroups}
+                    taxonomy={taxonomy}
+                  />
+                </div>
+              </div>
+              {(sourceList.length > 0 || destList.length > 0) && (
+                <DndContext
+                  sensors={sensors}
+                  onDragStart={handleDragStart}
+                  collisionDetection={closestCorners}
+                  onDragEnd={handleDragEnd}
+                >
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-20">
+                    <MentionColumn
+                      title={sourceCluster?.title ?? t('sourceCluster')}
+                      count={sourceList.length}
+                      color={sourceColor}
+                      items={sourceList}
+                      selectedItems={selectedItems}
+                      onCheckboxChange={handleCheckboxChange}
+                      selectAll={{
+                        label: t('selectAll'),
+                        onSelectAll: handleSelectAll,
+                      }}
+                    />
+                    <MentionColumn
+                      title={dest?.title ?? t('destinationCluster')}
+                      count={destList.length}
+                      color={destColor}
+                      items={destList}
+                      selectedItems={selectedItems}
+                      onCheckboxChange={handleCheckboxChange}
+                    />
+                  </div>
+                  <DragOverlay>
+                    {active.length > 0 && (
+                      <div className="flex flex-col">
+                        {active.map((activeItem) => (
+                          <div
+                            key={activeItem.id}
+                            className={cn(
+                              'mb-1.5 flex items-center gap-2.5 rounded-lg border bg-background px-3 py-2 shadow-md last:mb-0',
+                              selectedItems.has(activeItem.id)
+                                ? 'border-success-600 ring-2 ring-inset ring-success-600'
+                                : 'border-border'
+                            )}
+                          >
+                            <MentionItemContent
+                              id={activeItem.id}
+                              name={activeItem.content}
+                              mentionText={activeItem.fullText}
+                              color={
+                                sourceList.some(
+                                  (item) => item.id === activeItem.id
+                                )
+                                  ? sourceColor
+                                  : destColor
+                              }
+                              isSelected={selectedItems.has(activeItem.id)}
+                              onCheckboxChange={handleCheckboxChange}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </DragOverlay>
+                </DndContext>
+              )}
+            </ModalBody>
+            <ModalFooter className="gap-2 px-8 pb-8 pt-4">
+              <Button
+                type="button"
+                variant="flat"
+                radius="sm"
+                className="h-10 bg-secondary px-5 text-sm font-medium text-primary"
+                onPress={() => onOpenChange(false)}
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                type="button"
+                color="primary"
+                radius="sm"
+                className="h-10 px-5 text-sm font-medium"
+                isDisabled={!editedClusters || !sourceCluster || !dest}
+                onPress={handleSave}
+              >
+                {t('save')}
+              </Button>
+            </ModalFooter>
+          </>
         )}
-
-        {editedClusters && (
-          <div
-            style={{
-              marginTop: 20,
-              display: 'flex',
-              justifyContent: 'flex-end',
-            }}
-          >
-            <Button
-              color="primary"
-              onPress={handleSave}
-              isLoading={isSaving}
-              style={{ minWidth: 120 }}
-            >
-              {t('save')}
-            </Button>
-          </div>
-        )}
-      </Drawer>
-    </>
+      </ModalContent>
+    </Modal>
   );
 };
 

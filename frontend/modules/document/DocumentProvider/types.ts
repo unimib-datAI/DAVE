@@ -54,6 +54,15 @@ export type Action =
       };
     }
   | { type: 'deleteAnnotation'; payload: { viewIndex: number; id: number } }
+  | {
+      type: 'moveEntities';
+      payload: {
+        entities: number[];
+        sourceCluster: number;
+        destinationCluster: number;
+        annotationSet: string;
+      };
+    }
   | { type: 'deleteTaxonomyType'; payload: { key: string } }
   | { type: 'addTaxonomyType'; payload: { type: FlatTreeNode } }
   | {

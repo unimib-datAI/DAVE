@@ -314,7 +314,7 @@ export type Translation = {
         searchPlaceholder: string;
         collapseAll: string;
         orderBy: string;
-        joinEntities: string;
+        moveMentions: string;
         noResults: string;
         backToEntities: string;
         helpButtonLabel: string;
@@ -394,6 +394,21 @@ export type Translation = {
         btnCancel: string;
       };
     };
+    editClusters: string;
+    modifyClusters: string;
+    sourceCluster: string;
+    selectCluster: string;
+    destinationCluster: string;
+    selectAll: string;
+    save: string;
+    cancel: string;
+    create: string;
+    emptyPreset: string;
+    linksInfo: string;
+    otherCandidates: string;
+    newEntityMessage: string;
+    tag: string;
+    search: string;
     noUpdatePermission: string;
   };
   search: {
