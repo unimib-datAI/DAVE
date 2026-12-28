@@ -7,6 +7,7 @@ import { DocumentContext, documentStateAtom } from './DocumentContext';
 import { ProcessedCluster, State, Action } from './types';
 import { getAnnotationTypes, getCandidateId, getEntityIndex } from './utils';
 import { documentReducer } from './reducer';
+import { getMentionContext } from '@/utils/mentionContext';
 
 /**
  * Access the document state within the DocumentProvider.
@@ -79,8 +80,7 @@ export const selectNewAnnotationModalOpen = (state: State) =>
   state.ui.newAnnotationModalOpen;
 export const selectDocumentAnnotationMode = (state: State) =>
   state.ui.annotationMode;
-export const selectDocumentEraserMode = (state: State) =>
-  state.ui.eraserMode;
+export const selectDocumentEraserMode = (state: State) => state.ui.eraserMode;
 export const selectDocumentShowTypeLabels = (state: State) =>
   state.ui.showTypeLabels;
 export const selectViews = (state: State) => state.ui.views;
@@ -187,7 +187,6 @@ export const selectDocumentClusters = createSelector(
   selectViews,
   // current annotation set
   (doc, views) => {
-
     const { activeAnnotationSet } = views[0];
 
     const { text, annotation_sets, features } = doc;
@@ -216,10 +215,8 @@ export const selectDocumentClusters = createSelector(
       return null;
     }
 
-
     const clusters = annSetClusters
       .map((cluster) => {
-
         // Offsets already used by orphaned mentions of this cluster, so that
         // repeated mentions with the same text get distinct snippets
         const usedOrphanOffsets = new Set<number>();
@@ -233,7 +230,10 @@ export const selectDocumentClusters = createSelector(
         const mentions = cluster.mentions.map((mention) => {
           const ann = annSet.annotations.find((ann) => ann.id === mention.id);
           if (ann?.type) {
-            annotationTypes.set(ann.type, (annotationTypes.get(ann.type) ?? 0) + 1);
+            annotationTypes.set(
+              ann.type,
+              (annotationTypes.get(ann.type) ?? 0) + 1
+            );
           }
 
           let start: number | null = null;
@@ -263,10 +263,7 @@ export const selectDocumentClusters = createSelector(
           const mentionText =
             start === null || end === null
               ? mention.mention
-              : `...${text.slice(
-                  Math.max(start - 10, 0),
-                  Math.min(end + 10, text.length)
-                )}...`;
+              : getMentionContext(text, start, end).context;
 
           return {
             id: mention.id, // Keep original mention ID
@@ -300,7 +297,6 @@ export const selectDocumentClusters = createSelector(
         } as ProcessedCluster;
       })
       .filter((cluster) => cluster.mentions.length > 0); // Filter out empty clusters
-
 
     // One group per entity type, as named by the annotations.
     const clusterGroups = groupBy(clusters, (cluster) => cluster.type);

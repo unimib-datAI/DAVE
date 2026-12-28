@@ -1,5 +1,6 @@
 import { ProcessedCluster } from '@/modules/document/DocumentProvider/types';
 import { Document } from '@/server/routers/document';
+import { getMentionContext } from '@/utils/mentionContext';
 
 /**
  * Encode a string to uri component.
@@ -230,12 +231,9 @@ export function getClustersGroups(data: Document, annSetName: string) {
         return mention;
       }
 
-      const startOffset = ann.start - 10 < 0 ? 0 : ann.start - 10;
-      const endOffset = ann.end + 50 > text.length ? text.length : ann.end + 50;
-
       return {
         ...mention,
-        mentionText: `...${text.slice(startOffset, endOffset)}...`,
+        mentionText: getMentionContext(text, ann.start, ann.end).context,
       };
     });
 
