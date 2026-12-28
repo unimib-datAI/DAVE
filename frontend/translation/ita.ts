@@ -401,10 +401,16 @@ const t: Translation = {
       clustersContent: {
         alphabeticalOrder: 'Alfabetico',
         mentionOrder: 'Numero di menzioni',
-        title: 'Cluster entità',
+        title: 'Entità',
         description: 'Visualizza i cluster delle entità con le loro menzioni',
         mentions: '{n} menzioni',
         edit: 'Modifica',
+        searchPlaceholder: "Cerca un'entità",
+        collapseAll: 'Comprimi tutto',
+        orderBy: 'Ordina per:',
+        joinEntities: 'Unisci entità',
+        noResults: 'Nessuna entità corrispondente',
+        backToEntities: 'Torna alle entità',
       },
       settingsContent: {
         title: 'Impostazioni annotazioni',

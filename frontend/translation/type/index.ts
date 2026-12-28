@@ -311,6 +311,12 @@ export type Translation = {
         description: string;
         mentions: string;
         edit: string;
+        searchPlaceholder: string;
+        collapseAll: string;
+        orderBy: string;
+        joinEntities: string;
+        noResults: string;
+        backToEntities: string;
       };
       settingsContent: {
         title: string;

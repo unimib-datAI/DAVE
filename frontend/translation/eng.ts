@@ -398,11 +398,17 @@ const t: Translation = {
       clustersContent: {
         alphabeticalOrder: 'Alphabetical',
         mentionOrder: 'Number of mentions',
-        title: 'Entities Clusters',
+        title: 'Entities',
         description:
           'Below are shown the entities clusters with their mentions',
         mentions: '{n} mentions',
         edit: 'Edit',
+        searchPlaceholder: 'Search an entity',
+        collapseAll: 'Collapse All',
+        orderBy: 'Order by:',
+        joinEntities: 'Join Entities',
+        noResults: 'No matching entities',
+        backToEntities: 'Back to entities',
       },
       settingsContent: {
         title: 'Annotation Settings',

@@ -19,7 +19,7 @@ import {
 import EntityNode from './EntityNode';
 import { scrollUntilCentered } from './scrollUntilCentered';
 import { getSelectedOffsets } from './selectedOffsets';
-import { NERContext } from './nerContext';
+import { NERContext, REVEAL_HIGHLIGHT_DURATION_MS } from './nerContext';
 import Section from './Section';
 import TextNode, { SelectionNode } from './TextNode';
 
@@ -37,9 +37,19 @@ type VirtualizedNERProps = {
   scrollContainerRef: RefObject<HTMLElement | null>;
 };
 
+// Stable default: a new array on every render would rebuild the NER nodes and
+// the virtualized chunks, cancelling any scroll in progress
+const EMPTY_SECTION_ANNOTATIONS: SectionAnnotation[] = [];
+
 const Container = styled.div({
   position: 'relative',
   width: '100%',
+  '& [data-ner-text]': {
+    transition: 'opacity 200ms ease-out',
+  },
+  '&[data-reveal-active="true"] [data-ner-text]': {
+    opacity: 0.35,
+  },
 });
 
 const VirtualContainer = styled.div({
@@ -87,7 +97,7 @@ const VirtualizedNER = memo(
   function VirtualizedNER({
     text,
     entityAnnotations,
-    sectionAnnotations = [],
+    sectionAnnotations = EMPTY_SECTION_ANNOTATIONS,
     taxonomy,
     highlightAnnotation,
     isAnnotationMode,
@@ -240,10 +250,67 @@ const VirtualizedNER = memo(
       [onTagDelete]
     );
 
+    const highlightChunkIndex = useMemo(() => {
+      if (highlightAnnotation == null || highlightAnnotation === -1) {
+        return -1;
+      }
+      const hasIt = (node: any): boolean =>
+        node.type === 'section'
+          ? node.contentNodes?.some(hasIt)
+          : node.type === 'entity' &&
+            node.annotation?.id === highlightAnnotation;
+      return virtualizedChunks.findIndex((chunk) => chunk.some(hasIt));
+    }, [highlightAnnotation, virtualizedChunks]);
+
+    // Active while the revealed annotation animates: other annotations dim
+    const [isRevealActive, setIsRevealActive] = useState(false);
+
+    useEffect(() => {
+      if (highlightChunkIndex < 0) {
+        setIsRevealActive(false);
+        return;
+      }
+
+      let cancelled = false;
+      let frame = 0;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      let attempts = 0;
+
+      // Start when the target block is rendered, so the dimming ends with the
+      // scale animation instead of starting while the document is scrolling
+      const start = () => {
+        if (cancelled) return;
+        const target = contentRef.current?.querySelector(
+          `#entity-tag-${highlightAnnotation}`
+        );
+        if (!target) {
+          if (++attempts > 300) {
+            setIsRevealActive(false);
+            return;
+          }
+          frame = requestAnimationFrame(start);
+          return;
+        }
+        setIsRevealActive(true);
+        timeout = setTimeout(
+          () => setIsRevealActive(false),
+          REVEAL_HIGHLIGHT_DURATION_MS
+        );
+      };
+
+      frame = requestAnimationFrame(start);
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+        if (timeout !== undefined) clearTimeout(timeout);
+      };
+    }, [highlightAnnotation, highlightChunkIndex]);
+
     const contextValue = useMemo(
       () => ({
         getTaxonomyNode,
         highlightAnnotation,
+        isRevealActive,
         renderContentHover,
         onTagClick: handleTagClick,
         onTagDelete: handleTagDelete,
@@ -251,6 +318,7 @@ const VirtualizedNER = memo(
       [
         getTaxonomyNode,
         highlightAnnotation,
+        isRevealActive,
         renderContentHover,
         handleTagClick,
         handleTagDelete,
@@ -275,31 +343,31 @@ const VirtualizedNER = memo(
         clickedTagRef.current = null;
         return;
       }
-
-      const hasIt = (node: any): boolean =>
-        node.type === 'section'
-          ? node.contentNodes?.some(hasIt)
-          : node.type === 'entity' &&
-            node.annotation?.id === highlightAnnotation;
-      const chunkIndex = virtualizedChunks.findIndex((chunk) =>
-        chunk.some(hasIt)
-      );
       // Not there (e.g. filtered out): retry when the blocks change
-      if (chunkIndex < 0) return;
+      if (highlightChunkIndex < 0) return;
 
       return scrollUntilCentered({
         getContainer: () => scrollContainerRef.current,
         getContent: () => contentRef.current,
         selector: `#entity-tag-${highlightAnnotation}`,
         estimateOffset: () => {
-          const offset = virtualizer.getOffsetForIndex(chunkIndex, 'center')?.[0];
+          const offset = virtualizer.getOffsetForIndex(
+            highlightChunkIndex,
+            'center'
+          )?.[0];
           return offset === undefined ? undefined : offset - scrollMargin;
         },
         onDone: () => {
           scrolledToRef.current = highlightAnnotation;
         },
       });
-    }, [highlightAnnotation, virtualizedChunks, virtualizer, scrollContainerRef, scrollMargin]);
+    }, [
+      highlightAnnotation,
+      highlightChunkIndex,
+      virtualizer,
+      scrollContainerRef,
+      scrollMargin,
+    ]);
 
     // Render a single node
     const renderNode = useCallback(
@@ -377,7 +445,7 @@ const VirtualizedNER = memo(
 
     return (
       <NERContext.Provider value={contextValue}>
-        <Container>
+        <Container data-reveal-active={isRevealActive ? 'true' : 'false'}>
           <VirtualContainer ref={contentRef}>
             <VirtualContent
               style={{
@@ -396,7 +464,9 @@ const VirtualizedNER = memo(
                       top: 0,
                       left: 0,
                       width: '100%',
-                      transform: `translateY(${virtualItem.start - scrollMargin}px)`,
+                      transform: `translateY(${
+                        virtualItem.start - scrollMargin
+                      }px)`,
                       paddingBottom: '8px', // Consistent padding
                       boxSizing: 'border-box',
                     }}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { ArrowLeftRight } from 'lucide-react';
 import { ProcessedCluster } from '../DocumentProvider/types';
-import { Button, Tooltip } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { Col, Drawer, message, Modal, Row, Select, Tag } from 'antd';
 import { Checkbox } from '@/components/Checkbox';
 import {
@@ -32,13 +32,14 @@ import { useMutation } from '@/utils/trpc';
 
 import { getClustersGroups, groupBy } from '@/utils/shared';
 import { useText } from '@/components';
-import { useDocumentPermissions } from '@/hooks';
 
 interface EditClustersProps {
-  onEdit: Function;
+  onEdit: (clusterGroups: Record<string, ProcessedCluster[]>) => void;
   clusterGroups: {
     [key: string]: ProcessedCluster[];
   };
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
 }
 interface Item {
   id: string;
@@ -148,8 +149,12 @@ const dragAndDropColStyle: React.CSSProperties = {
   border: '1px solid #e2e8f0',
   minHeight: 120,
 };
-const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
-  const [isOpen, setIsOpen] = useState(false); //modal open closed state
+const EditClusters = ({
+  clusterGroups,
+  onEdit,
+  isOpen,
+  onOpenChange,
+}: EditClustersProps) => {
   const [isSaving, setIsSaving] = useState(false); //loading state for save button
   const [sourceCluster, setSourceCluster] = useState<ProcessedCluster | null>(
     null
@@ -171,7 +176,6 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
     'document.moveEntitiesToCluster',
   ]);
   const t = useText('document');
-  const { canUpdate } = useDocumentPermissions();
 
   useEffect(() => {
     if (sourceCluster && dest) {
@@ -338,14 +342,16 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
         {
           onSuccess: (data) => {
             if (annSetName) {
-              let clusterGroups = getClustersGroups(data, annSetName);
+              const updatedGroups = getClustersGroups(data, annSetName);
 
-              onEdit(clusterGroups);
+              if (updatedGroups) {
+                onEdit(updatedGroups);
+              }
               context.updateData(data);
               message.success(t('clustersUpdated'));
               success = true;
               // Close drawer only after successful save
-              setIsOpen(false);
+              onOpenChange(false);
             }
           },
         }
@@ -367,28 +373,6 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
   }
   return (
     <>
-      {canUpdate ? (
-        <Button
-          style={{ margin: 15, zIndex: 1 }}
-          onPress={() => {
-            setIsOpen(true);
-          }}
-        >
-          {t('editClusters')}
-        </Button>
-      ) : (
-        <Tooltip
-          content={t('noUpdatePermission')}
-          placement="top"
-          color="foreground"
-        >
-          <span style={{ display: 'inline-block', margin: 15 }}>
-            <Button isDisabled style={{ pointerEvents: 'none' }}>
-              {t('editClusters')}
-            </Button>
-          </span>
-        </Tooltip>
-      )}
       <Drawer
         width={'72%'}
         title={
@@ -397,7 +381,7 @@ const EditClusters = ({ clusterGroups, onEdit }: EditClustersProps) => {
           </span>
         }
         open={isOpen}
-        onClose={() => !isSaving && setIsOpen(false)}
+        onClose={() => !isSaving && onOpenChange(false)}
         styles={{
           body: { padding: '20px 24px', backgroundColor: '#f8fafc' },
           header: {

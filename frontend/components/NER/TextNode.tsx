@@ -13,7 +13,11 @@ const TextNode = memo(
   function TextNode({ text, start }: TextNodeProps) {
     if (!text) return null;
 
-    return <span data-text-start={start}>{text}</span>;
+    return (
+      <span data-text-start={start} data-ner-text>
+        {text}
+      </span>
+    );
   },
   (prevProps, nextProps) =>
     prevProps.text === nextProps.text &&

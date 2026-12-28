@@ -16,7 +16,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { useNERContext } from './nerContext';
+import { REVEAL_HIGHLIGHT_DURATION_MS, useNERContext } from './nerContext';
 import { keyframes } from '@emotion/react';
 import {
   selectDocumentAnnotationMode,
@@ -31,30 +31,24 @@ type EntityNodeProps = EntityNodeType<AdditionalAnnotationProps>;
 // Prefix of values encrypted by the Vault transit engine (vault:v<key version>:)
 const VAULT_PREFIX = /^vault:v\d+:/;
 
-const pulse = keyframes`
+const highlightScale = keyframes`
 0% {
   transform: scale(1);
-  box-shadow: 0 0 0 0 rgba(66, 153, 225, 0.5);
 }
-30% {
-  transform: scale(1.05);
-  box-shadow: 0 0 0 8px rgba(66, 153, 225, 0.2);
-}
-60% {
+35% {
   transform: scale(1.1);
-  box-shadow: 0 0 0 12px rgba(66, 153, 225, 0.1);
 }
 100% {
   transform: scale(1);
-  box-shadow: 0 0 0 0 rgba(66, 153, 225, 0);
 }
 `;
 
 const Tag = styled.span<{
   color: string;
   highlight: boolean;
+  isDimmed: boolean;
   isEraserTarget: boolean;
-}>(({ color, highlight, isEraserTarget }) => ({
+}>(({ color, highlight, isDimmed, isEraserTarget }) => ({
   // Inline, so that a long annotation wraps with the text around it and keeps
   // its line breaks; each line fragment gets its own border and padding
   display: 'inline',
@@ -69,10 +63,16 @@ const Tag = styled.span<{
   whiteSpace: 'pre-wrap',
   overflowWrap: 'anywhere',
   ...(highlight && {
+    // Transforms do not apply to non-replaced inline elements
+    display: 'inline-block',
     background: color,
-    animation: `${pulse} 1200ms ease-out`,
+    animation: `${highlightScale} ${REVEAL_HIGHLIGHT_DURATION_MS}ms ease-out`,
+    transformOrigin: 'center',
     zIndex: 9999,
     position: 'relative',
+  }),
+  ...(isDimmed && {
+    opacity: 0.35,
   }),
   ...(isEraserTarget && {
     '&:hover': {
@@ -108,6 +108,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       getTaxonomyNode,
       renderContentHover,
       highlightAnnotation,
+      isRevealActive,
     } = useNERContext();
     const { deAnonimize } = useDocumentContext();
     const annotationMode = useSelector(selectDocumentAnnotationMode);
@@ -115,25 +116,27 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
     const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
 
     useEffect(() => {
-      if (highlightAnnotation === annotation.id) {
-        // Force highlight state update for windowed rendering
-        setHighlight(false); // Reset first
-
-        // Use a single animation frame to reduce overhead
-        requestAnimationFrame(() => {
-          setHighlight(true);
-
-          // Reset highlight after animation duration
-          const resetTimeout = setTimeout(() => {
-            setHighlight(false);
-          }, 1200); // Match the animation duration
-
-          return () => clearTimeout(resetTimeout);
-        });
-      } else {
-        // Reset highlight if it's a different annotation
+      if (highlightAnnotation !== annotation.id) {
         setHighlight(false);
+        return;
       }
+
+      // Reset first so the animation restarts when the same annotation is
+      // revealed again
+      setHighlight(false);
+      let resetTimeout: ReturnType<typeof setTimeout> | undefined;
+      const frame = requestAnimationFrame(() => {
+        setHighlight(true);
+        resetTimeout = setTimeout(
+          () => setHighlight(false),
+          REVEAL_HIGHLIGHT_DURATION_MS
+        );
+      });
+
+      return () => {
+        cancelAnimationFrame(frame);
+        if (resetTimeout !== undefined) clearTimeout(resetTimeout);
+      };
     }, [highlightAnnotation, annotation.id]);
 
     const handleTagClick = useCallback(
@@ -187,6 +190,9 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       () => getTaxonomyNode(annotation.type),
       [getTaxonomyNode, annotation.type]
     );
+
+    const isDimmed =
+      Boolean(isRevealActive) && highlightAnnotation !== annotation.id;
 
     const getTypesText = useCallback(
       (ann: Annotation<AdditionalAnnotationProps>) => {
@@ -246,15 +252,16 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             aria-label={`entity-${annotation.id}`}
             tabIndex={annotationMode ? -1 : 0}
             highlight={highlight}
+            isDimmed={isDimmed}
             color={color}
             isEraserTarget={eraserMode && !annotationMode}
             onClick={
               annotationMode
                 ? undefined
                 : eraserMode
-                  ? (event: MouseEvent<HTMLSpanElement>) =>
-                      handleTagDelete(event, annotation)
-                  : handleTagClick(annotation)
+                ? (event: MouseEvent<HTMLSpanElement>) =>
+                    handleTagDelete(event, annotation)
+                : handleTagClick(annotation)
             }
             onMouseEnter={handleOnTagEnter(annotation)}
             onMouseLeave={handleOnTagLeave(annotation)}
@@ -286,6 +293,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         annotationMode,
         eraserMode,
         highlight,
+        isDimmed,
         deAnonimize,
         handleTagClick,
         handleTagDelete,
@@ -366,7 +374,8 @@ const EntityNode = React.memo(EntityNodeInner, (prevProps, nextProps) => {
     JSON.stringify(prevProps.annotation.features?.types) ===
       JSON.stringify(nextProps.annotation.features?.types) &&
     prevProps.annotation.features?.url === nextProps.annotation.features?.url &&
-    prevProps.annotation.features?.title === nextProps.annotation.features?.title
+    prevProps.annotation.features?.title ===
+      nextProps.annotation.features?.title
   );
 });
 
