@@ -10,6 +10,7 @@ import {
 import ClusterList, { ClusterSortMode } from './ClusterGroupsList';
 import ClusterMentionsDetail from './ClusterMentionsDetail';
 import EditClusters from './EditClusters';
+import EntitiesHelpModal from './EntitiesHelpModal';
 import { ProcessedCluster } from '../DocumentProvider/types';
 
 const SidebarClusters = () => {
@@ -23,6 +24,7 @@ const SidebarClusters = () => {
   const [selectedCluster, setSelectedCluster] =
     useState<ProcessedCluster | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Update local state when selector value changes
   useEffect(() => {
@@ -73,9 +75,20 @@ const SidebarClusters = () => {
       ) : (
         <>
           <div className="flex shrink-0 flex-col gap-3 px-6 pt-6">
-            <h2 className="text-xl font-bold leading-tight text-foreground">
-              {t('leftSidebar.clustersContent.title')}
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xl font-bold leading-tight text-foreground">
+                {t('leftSidebar.clustersContent.title')}
+              </h2>
+              <button
+                type="button"
+                aria-label={t('leftSidebar.clustersContent.helpButtonLabel')}
+                title={t('leftSidebar.clustersContent.helpButtonLabel')}
+                onClick={() => setIsHelpOpen(true)}
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-base font-medium leading-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                ?
+              </button>
+            </div>
             <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
               <Search
                 className="h-4 w-4 shrink-0 text-muted-foreground"
@@ -172,6 +185,10 @@ const SidebarClusters = () => {
           clusterGroups={clusterGroupsState}
         />
       )}
+      <EntitiesHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+      />
     </div>
   ) : null;
 };

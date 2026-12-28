@@ -395,7 +395,7 @@ const t: Translation = {
     },
     leftSidebar: {
       actionsTooltips: {
-        clusters: 'Cluster entità',
+        clusters: 'Entità',
         settings: 'Impostazioni annotazioni',
       },
       clustersContent: {
@@ -411,6 +411,26 @@ const t: Translation = {
         joinEntities: 'Unisci entità',
         noResults: 'Nessuna entità corrispondente',
         backToEntities: 'Torna alle entità',
+        helpButtonLabel: 'Informazioni sulle entità',
+        helpTitle: 'Informazioni sulle entità',
+        helpIntro:
+          'Un’entità è un singolo “concetto” di cui parla il documento (una persona, un’organizzazione, un luogo, una legge, ecc.).',
+        helpMentionsGrouped:
+          'Tutte le menzioni che si riferiscono allo stesso “concetto” sono raggruppate in un’unica entità.',
+        helpBuiltFromAnnotations:
+          'Le entità sono create a partire dalle annotazioni del documento, quindi riflettono il testo annotato.',
+        helpGroupedByType: 'Le entità sono raggruppate per tipo.',
+        helpAnnotating:
+          'Quando annoti una porzione di testo nel documento, stai creando una menzione. Questa viene aggiunta a un’entità esistente con lo stesso testo e tipo, oppure viene creata una nuova entità con quella sola menzione. Per raggruppare più menzioni nella stessa entità, puoi usare il pulsante “Unisci entità”.',
+        helpExamplesTitle: 'Esempi',
+        helpExampleSameEntity:
+          'Il documento contiene già un’entità {personPill} chiamata “Smith”. Annotando un altro “Smith” come {personPill}, la nuova menzione viene aggiunta all’entità esistente.',
+        helpExampleNewType:
+          'Annotare “Smith” come {orgPill} crea una nuova entità {orgPill} chiamata “Smith”, perché il tipo è diverso.',
+        helpExampleNewEntity:
+          'Annotare “John Smith” come {personPill} crea una nuova entità {personPill} chiamata “John Smith”, perché il testo è diverso.',
+        helpExampleJoin:
+          'Se “Smith” e “John Smith” si riferiscono alla stessa cosa, usa “Unisci entità” per spostare le loro menzioni in un’unica entità.',
       },
       settingsContent: {
         title: 'Impostazioni annotazioni',

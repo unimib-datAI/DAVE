@@ -317,6 +317,18 @@ export type Translation = {
         joinEntities: string;
         noResults: string;
         backToEntities: string;
+        helpButtonLabel: string;
+        helpTitle: string;
+        helpIntro: string;
+        helpMentionsGrouped: string;
+        helpBuiltFromAnnotations: string;
+        helpGroupedByType: string;
+        helpAnnotating: string;
+        helpExamplesTitle: string;
+        helpExampleSameEntity: string;
+        helpExampleNewType: string;
+        helpExampleNewEntity: string;
+        helpExampleJoin: string;
       };
       settingsContent: {
         title: string;

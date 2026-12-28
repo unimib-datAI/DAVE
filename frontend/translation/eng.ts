@@ -392,7 +392,7 @@ const t: Translation = {
     },
     leftSidebar: {
       actionsTooltips: {
-        clusters: 'Entities clusters',
+        clusters: 'Entities',
         settings: 'Annotation settings',
       },
       clustersContent: {
@@ -409,6 +409,26 @@ const t: Translation = {
         joinEntities: 'Join Entities',
         noResults: 'No matching entities',
         backToEntities: 'Back to entities',
+        helpButtonLabel: 'About entities',
+        helpTitle: 'About entities',
+        helpIntro:
+          'An entity is a single “concept” the document talks about (a person, organization, place, law, etc.).',
+        helpMentionsGrouped:
+          'All the mentions that refer to the same “concept” are grouped into one entity.',
+        helpBuiltFromAnnotations:
+          'Entities are built from the document’s annotations, so they reflect the annotated text.',
+        helpGroupedByType: 'Entities are grouped by type.',
+        helpAnnotating:
+          'When you annotate a span of text in the document, you are creating a mention. This adds it to an existing entity with the same text and type, or creates a new entity with just that mention. If you want to group multiple mentions in the same entity, you can use the “Join Entities” button.',
+        helpExamplesTitle: 'Examples',
+        helpExampleSameEntity:
+          'The document already has a {personPill} entity named “Smith”. Annotating another “Smith” as {personPill} adds the new mention to that existing entity.',
+        helpExampleNewType:
+          'Annotating “Smith” as {orgPill} creates a new {orgPill} entity named “Smith”, because the type is different.',
+        helpExampleNewEntity:
+          'Annotating “John Smith” as {personPill} creates a new {personPill} entity named “John Smith”, because the text is different.',
+        helpExampleJoin:
+          'If “Smith” and “John Smith” refer to the same thing, use Join Entities to move their mentions into one entity.',
       },
       settingsContent: {
         title: 'Annotation Settings',
