@@ -9,7 +9,7 @@ import {
 } from '../DocumentProvider/selectors';
 import ClusterList, { ClusterSortMode } from './ClusterGroupsList';
 import ClusterMentionsDetail from './ClusterMentionsDetail';
-import EditClusters from './EditClusters';
+import MoveMentionsModal from './MoveMentionsModal';
 import EntitiesHelpModal from './EntitiesHelpModal';
 import { ProcessedCluster } from '../DocumentProvider/types';
 
@@ -176,7 +176,7 @@ const SidebarClusters = () => {
         </>
       )}
       {clusterGroupsState && (
-        <EditClusters
+        <MoveMentionsModal
           isOpen={isEditOpen}
           onOpenChange={setIsEditOpen}
           clusterGroups={clusterGroupsState}
