@@ -23,7 +23,6 @@ const content: Record<UIAction, ComponentType> = {
       suspense: true,
     }
   ),
-  select: () => null,
   delete: () => null,
   clusters: dynamic(() => import('../../SidebarClusters/SidebarClusters'), {
     suspense: true,

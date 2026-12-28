@@ -297,7 +297,6 @@ export type Translation = {
     };
     leftSidebar: {
       actionsTooltips: {
-        select: string;
         add: string;
         delete: string;
         filter: string;
@@ -315,7 +314,6 @@ export type Translation = {
         title: string;
         description: string;
         addType: string;
-        loadTaxonomy: string;
         tooltipNotRecognized: string;
       };
     };
@@ -335,6 +333,8 @@ export type Translation = {
         typeNameInput: string;
         tagInput: string;
         subClassOf: string;
+        alreadyExists: string;
+        colorInput: string;
         parentTypeInput: string;
         btnConfirm: string;
         btnCancel: string;

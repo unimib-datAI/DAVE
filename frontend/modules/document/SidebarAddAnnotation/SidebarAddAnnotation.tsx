@@ -7,7 +7,6 @@ import useModal from '@/hooks/use-modal';
 import { isEmptyObject } from '@/utils/shared';
 import styled from '@emotion/styled';
 import { FiPlus } from '@react-icons/all-files/fi/FiPlus';
-import { FiUpload } from '@react-icons/all-files/fi/FiUpload';
 import { useEffect, useState } from 'react';
 import {
   selectDocumentActiveType,
@@ -152,13 +151,6 @@ const SidebarAddAnnotation = () => {
           <FiPlus />
           <span style={{ fontSize: '18px' }}>
             {t('leftSidebar.addContent.addType')}
-          </span>
-        </ItemContainer>
-        <hr style={{ border: 'none', borderTop: '1px solid #F3F3F5' }} />
-        <ItemContainer>
-          <FiUpload />
-          <span style={{ fontSize: '18px' }}>
-            {t('leftSidebar.addContent.loadTaxonomy')}
           </span>
         </ItemContainer>
         <hr style={{ border: 'none', borderTop: '1px solid #F3F3F5' }} />

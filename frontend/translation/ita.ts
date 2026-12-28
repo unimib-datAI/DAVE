@@ -380,7 +380,6 @@ const t: Translation = {
     },
     leftSidebar: {
       actionsTooltips: {
-        select: 'Seleziona',
         add: 'Aggiungi annotazione',
         delete: 'Elimina annotazione',
         filter: 'Filtra annotazioni',
@@ -399,7 +398,6 @@ const t: Translation = {
         description:
           'Aggiungi una nuova annotazione selezionando uno span di testo',
         addType: 'Aggiungi tipo',
-        loadTaxonomy: 'Carica tassonomia',
         tooltipNotRecognized:
           "Questo tipo non è riconosciuto automaticamente dall' algoritmo",
       },
@@ -421,6 +419,8 @@ const t: Translation = {
         typeNameInput: 'Nome del nuovo tipo',
         tagInput: 'Tag',
         subClassOf: 'Sottoclasse di',
+        alreadyExists: 'Esiste già un tipo con questo tag.',
+        colorInput: 'Colore',
         parentTypeInput: 'Tipo',
         btnConfirm: 'Aggiungi',
         btnCancel: 'Annulla',

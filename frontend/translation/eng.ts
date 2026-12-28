@@ -377,7 +377,6 @@ const t: Translation = {
     },
     leftSidebar: {
       actionsTooltips: {
-        select: 'Select',
         add: 'Add annotation',
         delete: 'Delete annotation',
         filter: 'Filter annotation',
@@ -396,7 +395,6 @@ const t: Translation = {
         title: 'Add annotation',
         description: 'Add a new annotation by selecting a span of text',
         addType: 'Add new type',
-        loadTaxonomy: 'Load taxonomy',
         tooltipNotRecognized:
           'This type is not automatically\nrecognized by the algorithm.',
       },
@@ -418,6 +416,8 @@ const t: Translation = {
         typeNameInput: 'Name of new type',
         tagInput: 'Tag',
         subClassOf: 'Subclass of',
+        alreadyExists: 'A type with this tag already exists.',
+        colorInput: 'Color',
         parentTypeInput: 'Type',
         btnConfirm: 'Add',
         btnCancel: 'Cancel',

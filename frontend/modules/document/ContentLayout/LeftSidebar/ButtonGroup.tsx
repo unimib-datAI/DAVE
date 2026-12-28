@@ -2,7 +2,6 @@ import { Tooltip } from '@heroui/react';
 import { Fragment, ReactNode } from 'react';
 import { useText } from '@/components';
 import { useDocumentPermissions } from '@/hooks';
-import { FiNavigation } from '@react-icons/all-files/fi/FiNavigation';
 import { FiPlus } from '@react-icons/all-files/fi/FiPlus';
 import { FiServer } from '@react-icons/all-files/fi/FiServer';
 import {
@@ -23,11 +22,6 @@ type ActionItem = {
 };
 
 const actionItems: ActionItem[] = [
-  {
-    Icon: <FiNavigation size={20} strokeWidth={1.75} aria-hidden="true" />,
-    action: 'select',
-    label: 'leftSidebar.actionsTooltips.select',
-  },
   {
     Icon: <FiPlus size={20} strokeWidth={1.75} aria-hidden="true" />,
     action: 'add',
