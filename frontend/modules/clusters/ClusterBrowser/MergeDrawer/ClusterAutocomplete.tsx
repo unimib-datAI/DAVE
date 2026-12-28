@@ -5,7 +5,7 @@ import { StyledAutocomplete } from '@/components/StyledAutocomplete/StyledAutoco
 import { getClusterKey, getInfoFromClusterKey } from './utils';
 import { groupBy } from '@/utils/shared';
 import { css } from '@emotion/css';
-import { darken } from 'polished';
+import { darken, lighten } from 'polished';
 import { useText } from '@/components';
 
 type ClusterAutocompleteProps = {
@@ -30,13 +30,21 @@ export function ClusterAutocomplete({
         position: sticky;
         top: 0;
         z-index: 20;
-        display: flex;
-        width: 100%;
-        padding: 6px 8px;
-        border-radius: 8px;
-        background: ${color};
-        border: 1px solid ${darken(0.05, color)};
-        color: ${darken(0.7, color)};
+        display: inline-block;
+        width: auto;
+        max-width: 100%;
+        margin: 4px 0;
+        padding: 2px 6px;
+        overflow: hidden;
+        border-radius: 6px;
+        background: ${lighten(0.1, color)};
+        color: ${darken(0.5, color)};
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        text-transform: uppercase;
+        white-space: nowrap;
       }
     `;
 

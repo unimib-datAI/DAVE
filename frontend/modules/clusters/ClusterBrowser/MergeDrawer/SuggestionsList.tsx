@@ -104,6 +104,7 @@ export default function SuggestionsList({
 
       {remaining > 0 && (
         <LoadMoreButton
+          color="secondary"
           onPress={() => setVisibleSuggestionsCount((prev) => prev + PAGE_SIZE)}
         >
           {t('merge.suggestions.loadMore')}

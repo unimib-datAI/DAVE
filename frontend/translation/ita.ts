@@ -319,7 +319,7 @@ const t: Translation = {
       ribbonLabel: 'Pannelli dei documenti',
       chat: 'Chat con i documenti',
       filters: 'Filtri',
-      entities: 'Entità',
+      entities: 'Browser entità',
       resizeHandle: 'Ridimensiona il pannello laterale',
     },
   },
@@ -435,9 +435,8 @@ const t: Translation = {
       settingsContent: {
         title: 'Impostazioni annotazioni',
         description:
-          'Rimuovi o rinomina i tipi di entità in questo documento. Aggiungi nuovi tipi.',
+          'Rimuovi i tipi di entità in questo documento. Aggiungi nuovi tipi.',
         addType: 'Aggiungi nuovo tipo',
-        renameType: 'Rinomina tipo',
         deleteType: 'Rimuovi tipo',
         empty: 'Nessun tipo di entità.',
       },
@@ -838,7 +837,7 @@ const t: Translation = {
   },
   clusters: {
     documents: 'Documenti',
-    types: 'Categorie',
+    types: 'Tipi',
     entities: 'Entità',
     mentions: 'Menzioni',
     collectionEmpty: 'La collezione è vuota',

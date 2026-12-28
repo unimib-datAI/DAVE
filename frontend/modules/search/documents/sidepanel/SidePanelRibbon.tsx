@@ -1,7 +1,7 @@
 import { KeyboardEvent, PointerEvent, RefObject } from 'react';
 import { useRouter } from 'next/router';
 import { useAtom } from 'jotai';
-import { Filter, Sparkles, Tag } from 'lucide-react';
+import { ExternalLink, Filter, Sparkles, Tags } from 'lucide-react';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { useText } from '@/components/TranslationProvider';
 import {
@@ -20,7 +20,7 @@ type PanelItem = {
 const PANEL_ITEMS: PanelItem[] = [
   { id: 'chat', Icon: Sparkles },
   { id: 'filters', Icon: Filter },
-  { id: 'entities', Icon: Tag },
+  { id: 'entities', Icon: Tags },
 ];
 
 type SidePanelRibbonProps = {
@@ -120,7 +120,7 @@ const SidePanelRibbon = ({
             aria-pressed={id === 'entities' ? undefined : isActive}
             onClick={() => handlePanelClick(id)}
             className={cn(
-              'relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              'group relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
               isAiButton
                 ? 'bg-gradient-to-tl from-primary-400 via-primary-600 to-primary-900 text-white hover:brightness-110'
                 : 'border border-primary-200 text-foreground hover:bg-secondary',
@@ -136,12 +136,29 @@ const SidePanelRibbon = ({
                 isActive ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
               )}
             />
-            <Icon
-              size={20}
-              strokeWidth={1.75}
+            <span
+              className="relative flex h-5 w-5 items-center justify-center"
               aria-hidden="true"
-              className="relative"
-            />
+            >
+              <Icon
+                size={20}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className={cn(
+                  'relative transition-opacity',
+                  id === 'entities' &&
+                    'group-hover:opacity-0 group-focus-visible:opacity-0'
+                )}
+              />
+              {id === 'entities' && (
+                <ExternalLink
+                  size={20}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="absolute inset-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                />
+              )}
+            </span>
           </button>
         );
       })}

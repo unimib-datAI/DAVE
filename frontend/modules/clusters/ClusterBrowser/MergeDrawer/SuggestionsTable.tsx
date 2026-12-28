@@ -1,7 +1,7 @@
 import styled from '@emotion/styled';
 import { ClusterWithDocId, Suggestion } from '../types';
 import { FlatTreeNode, getAllNodeData } from '@/components/Tree';
-import { EntityTypeTag } from '@/components/EntityTypeTag';
+import TypePill from '@/components/TypePill';
 import { getClusterKey } from './utils';
 import { Button } from '@heroui/react';
 import { Fragment } from 'react/jsx-runtime';
@@ -22,7 +22,7 @@ export default function SuggestionsTable({
   onEdit,
   onMergePress,
 }: SuggestionsTableProps) {
-  const t = useText("clusters");
+  const t = useText('clusters');
   return (
     <Table>
       <TableHeader>
@@ -76,11 +76,9 @@ function SuggestionRow({
             <EntityName title={e.title}>{e.title}</EntityName>
           </Cell>
           <Cell row={i + 1} col={3}>
-            <EntityTypeTag
-              color={getAllNodeData(taxonomy, e.type).color}
-              label={e.type}
-              fontSize="12px"
-            />
+            <TypePill color={getAllNodeData(taxonomy, e.type).color}>
+              {e.type}
+            </TypePill>
           </Cell>
           <Cell row={i + 1} col={4}>
             {e.mentions.length}
@@ -90,7 +88,11 @@ function SuggestionRow({
 
       <Cell row={1} col={5}>
         <ActionButtonContainer>
-          <ActionButton onPress={() => onEdit(keep, mergeAway)} isIconOnly>
+          <ActionButton
+            color="secondary"
+            onPress={() => onEdit(keep, mergeAway)}
+            isIconOnly
+          >
             <FiEdit2 />
           </ActionButton>
         </ActionButtonContainer>
@@ -169,7 +171,7 @@ const ActionButton = styled(Button)`
   margin: 4px 0px;
 `;
 
-const CONNECTOR_COLOR = '#d1d1d1';
+const CONNECTOR_COLOR = 'var(--muted-foreground)';
 const ARROW_MARGIN_LEFT = '10px';
 const ARROW_MARGIN_RIGHT = '10px';
 

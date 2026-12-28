@@ -1,5 +1,5 @@
 import { FiList } from '@react-icons/all-files/fi/FiList';
-import { EntityTypeTag } from '@/components/EntityTypeTag';
+import TypePill from '@/components/TypePill';
 import styled from '@emotion/styled';
 import { useText } from '@/components';
 import { Cluster } from '@/server/routers/document';
@@ -44,11 +44,12 @@ export function EntityTypesList({
               onClick={() => onTypeSelection(type)}
               selected={type === selectedType}
             >
-              <EntityTypeTag
+              <TypePill
                 color={getAllNodeData(taxonomy, type).color}
-                label={type}
-                fontSize="14px"
-              />
+                className="min-w-0"
+              >
+                {type}
+              </TypePill>
               <NumberLabel>
                 <span>
                   ({clustersByType[type].length} {t('entities').toLowerCase()})

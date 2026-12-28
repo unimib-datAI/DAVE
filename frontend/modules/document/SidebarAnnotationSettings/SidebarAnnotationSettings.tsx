@@ -2,7 +2,6 @@ import TypePill from '@/components/TypePill';
 import { useText } from '@/components';
 import { useDocumentPermissions } from '@/hooks';
 import { cn } from '@/lib/utils';
-import { FiEdit2 } from '@react-icons/all-files/fi/FiEdit2';
 import { FiTrash2 } from '@react-icons/all-files/fi/FiTrash2';
 import { useMemo, useState } from 'react';
 import AddAnnotationTypeModal from '../AnnotationType/AddAnnotationTypeModal';
@@ -64,16 +63,6 @@ const SidebarAnnotationSettings = () => {
                 </TypePill>
               </div>
               <div className="ml-2 flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  aria-label={`${t(
-                    'leftSidebar.settingsContent.renameType'
-                  )}: ${type.label}`}
-                  title={t('leftSidebar.settingsContent.renameType')}
-                  className={rowActionClasses}
-                >
-                  <FiEdit2 size={15} aria-hidden="true" />
-                </button>
                 <button
                   type="button"
                   aria-label={`${t(

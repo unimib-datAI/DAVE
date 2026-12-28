@@ -334,7 +334,6 @@ export type Translation = {
         title: string;
         description: string;
         addType: string;
-        renameType: string;
         deleteType: string;
         empty: string;
       };

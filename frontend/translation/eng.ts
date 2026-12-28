@@ -317,7 +317,7 @@ const t: Translation = {
       ribbonLabel: 'Document panels',
       chat: 'Chat with documents',
       filters: 'Filters',
-      entities: 'Entities',
+      entities: 'Entities browser',
       resizeHandle: 'Resize side panel',
     },
   },
@@ -432,10 +432,8 @@ const t: Translation = {
       },
       settingsContent: {
         title: 'Annotation Settings',
-        description:
-          'Remove or rename entity types in this document. Add new types.',
+        description: 'Remove entity types in this document. Add new types.',
         addType: 'Add new type',
-        renameType: 'Rename type',
         deleteType: 'Remove type',
         empty: 'No entity types yet.',
       },
@@ -832,7 +830,7 @@ const t: Translation = {
   },
   clusters: {
     documents: 'Documents',
-    types: 'Categories',
+    types: 'Types',
     entities: 'Entities',
     mentions: 'Mentions',
     collectionEmpty: 'Collection is empty',

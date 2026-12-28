@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { useText } from '@/components';
-import { FiServer } from '@react-icons/all-files/fi/FiServer';
 import { FiSettings } from '@react-icons/all-files/fi/FiSettings';
+import { Tag } from 'lucide-react';
 import {
   selectDocumentAction,
   selectDocumentLeftSidebarOpen,
@@ -22,7 +22,7 @@ type ActionItem = {
 
 const actionItems: ActionItem[] = [
   {
-    Icon: <FiServer size={20} strokeWidth={1.75} aria-hidden="true" />,
+    Icon: <Tag size={20} strokeWidth={1.75} aria-hidden="true" />,
     action: 'clusters',
     label: 'leftSidebar.actionsTooltips.clusters',
   },
