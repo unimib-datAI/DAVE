@@ -225,6 +225,7 @@ export async function runFacetedSearch(params: FacetedSearchParams) {
     from: fromOffset,
     _source_excludes: ['chunks', 'annotation_sets'],
     query,
+    sort: [{ name: { order: 'asc', missing: '_last' } }, { id: 'asc' }],
     timeout: '10s',
   });
 

@@ -13,7 +13,7 @@ Below the top bar, `DocumentToolbar` (`frontend/modules/document/DocumentToolbar
 
 The left ribbon (`frontend/modules/document/ContentLayout/LeftSidebar`) uses the same circular buttons and vertical divider as the document list's side panel: add and entity clusters. Its active action's panel slides in from the left at a fixed width (not resizable yet); it starts closed. Clicking the active action closes the panel; another action switches to it. Metadata and settings panes are not part of the document page.
 
-The add action's panel shows the document's type tree. **Add new type** opens a dialog with a name, tag, optional parent type and color; a subtype inherits its parent's color. Newly added types are only in the open document's local taxonomy (types used by saved annotations are rebuilt from the annotations on reload).
+The add action's panel shows the document's type tree. **Add new type** opens a dialog with a name, optional parent type and color; the name is also the type's key, and a subtype inherits its parent's color. Newly added types are only in the open document's local taxonomy (types used by saved annotations are rebuilt from the annotations on reload).
 
 The Sparkles button at the top right of the document area toggles an empty right-hand chat pane (`frontend/modules/document/ContentLayout/RightChatSidebar`). It slides in from the right at a fixed 600px width using the shared side-panel timing; the chat itself will be moved into this pane later, while the document list's chat panel still opens its existing modal.
 

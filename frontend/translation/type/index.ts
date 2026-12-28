@@ -331,7 +331,6 @@ export type Translation = {
         title: string;
         description: string;
         typeNameInput: string;
-        tagInput: string;
         subClassOf: string;
         alreadyExists: string;
         colorInput: string;

@@ -11,6 +11,22 @@ type UseOrderedDocumentsParams = {
   matchedFilterNamesForHit: (hit: FacetedQueryHit) => string[];
 };
 
+const documentNameCollator = new Intl.Collator(undefined, {
+  sensitivity: 'base',
+});
+
+const compareDocumentsByName = (
+  first: FacetedQueryHit,
+  second: FacetedQueryHit
+) => {
+  const nameOrder = documentNameCollator.compare(
+    first.name ?? '',
+    second.name ?? ''
+  );
+  if (nameOrder !== 0) return nameOrder;
+  return String(first.id).localeCompare(String(second.id));
+};
+
 export const useOrderedDocuments = ({
   data,
   facetedDocuments,
@@ -21,7 +37,7 @@ export const useOrderedDocuments = ({
 
   const reorderedDocuments = useMemo<FacetedQueryHit[]>(() => {
     // Merge backend hits with any documents fetched via facets, deduplicating
-    // by id and preferring backend hit ordering.
+    // by id and preferring backend copies.
     const backendHits = data ? data.pages.flatMap((page) => page.hits) : [];
     const facetFetchedHits = facetedDocuments || [];
 
@@ -38,14 +54,15 @@ export const useOrderedDocuments = ({
     backendHits.forEach(addUnique);
     facetFetchedHits.forEach(addUnique);
 
+    const sorted = [...merged].sort(compareDocumentsByName);
     const validFilters = selectedFilters.filter(
       (filter) => filter && filter.id_ER && filter.id_ER.trim() !== ''
     );
-    if (validFilters.length === 0) return merged;
+    if (validFilters.length === 0) return sorted;
 
     const matches: FacetedQueryHit[] = [];
     const nonMatches: FacetedQueryHit[] = [];
-    merged.forEach((hit) => {
+    sorted.forEach((hit) => {
       if (matchedFilterNamesForHit(hit).length > 0) matches.push(hit);
       else nonMatches.push(hit);
     });

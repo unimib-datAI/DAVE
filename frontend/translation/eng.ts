@@ -414,9 +414,8 @@ const t: Translation = {
         description:
           'Create a new type to be used to annotate entities in your documents.',
         typeNameInput: 'Name of new type',
-        tagInput: 'Tag',
         subClassOf: 'Subclass of',
-        alreadyExists: 'A type with this tag already exists.',
+        alreadyExists: 'A type with this name already exists.',
         colorInput: 'Color',
         parentTypeInput: 'Type',
         btnConfirm: 'Add',

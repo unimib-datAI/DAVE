@@ -41,16 +41,17 @@ const Form = ({ onClose }: { onClose: () => void }) => {
   const taxonomy = useSelector(selectDocumentTaxonomy);
   const dispatch = useDocumentDispatch();
 
-  const [label, setLabel] = useState('');
-  // follows the name until typed by hand
-  const [customKey, setCustomKey] = useState<string | null>(null);
+  const [name, setName] = useState('');
   const [parent, setParent] = useState('');
   const [color, setColor] = useState(DEFAULT_COLOR);
 
-  // Annotations show their type's tag, so by default it is the whole name
-  const key = customKey ?? label.trim().toUpperCase().replace(/\s+/g, '_');
-  const exists = key in taxonomy;
-  const canSubmit = label.trim() !== '' && key !== '' && !exists;
+  const key = name.trim();
+  const exists =
+    key !== '' &&
+    Object.keys(taxonomy).some(
+      (typeKey) => typeKey.toLowerCase() === key.toLowerCase()
+    );
+  const canSubmit = key !== '' && !exists;
   // a sub-type has the color of its top type
   const shownColor = parent
     ? (ascend(taxonomy, parent) as ParentNode).color
@@ -62,7 +63,7 @@ const Form = ({ onClose }: { onClose: () => void }) => {
     dispatch({
       type: 'addTaxonomyType',
       payload: {
-        type: { key, label: label.trim(), parent, color: shownColor },
+        type: { key, label: key, parent, color: shownColor },
       },
     });
     // ready to annotate with it
@@ -82,13 +83,8 @@ const Form = ({ onClose }: { onClose: () => void }) => {
         <Input
           autoFocus
           label={t('modals.addType.typeNameInput')}
-          value={label}
-          onValueChange={setLabel}
-        />
-        <Input
-          label={t('modals.addType.tagInput')}
-          value={key}
-          onValueChange={setCustomKey}
+          value={name}
+          onValueChange={setName}
           isInvalid={exists}
           errorMessage={t('modals.addType.alreadyExists')}
         />
@@ -98,7 +94,7 @@ const Form = ({ onClose }: { onClose: () => void }) => {
             <option value="">-</option>
             {Object.values(taxonomy).map((type) => (
               <option key={type.key} value={type.key}>
-                {type.label}
+                {type.key}
               </option>
             ))}
           </select>
