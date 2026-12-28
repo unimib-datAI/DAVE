@@ -29,9 +29,7 @@ type VirtualizedNERProps = {
   sectionAnnotations?: SectionAnnotation[];
   taxonomy: FlattenedTaxonomy;
   highlightAnnotation?: number | null;
-  isAddMode?: boolean;
-  addSelectionColor?: string;
-  showAnnotationDelete?: boolean;
+  isAnnotationMode?: boolean;
   renderContentHover?: (annotation: EntityAnnotation) => ReactNode;
   onTagClick?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTagDelete?: (event: MouseEvent, annotation: EntityAnnotation) => void;
@@ -92,9 +90,7 @@ const VirtualizedNER = memo(
     sectionAnnotations = [],
     taxonomy,
     highlightAnnotation,
-    isAddMode,
-    addSelectionColor,
-    showAnnotationDelete,
+    isAnnotationMode,
     renderContentHover,
     onTagClick,
     onTagDelete,
@@ -189,7 +185,7 @@ const VirtualizedNER = memo(
     // Listen on the whole page: a drag may end on another block, on an
     // annotation or in the margin, not only on the text it started on
     useEffect(() => {
-      if (!isAddMode || !onTextSelection) return;
+      if (!isAnnotationMode || !onTextSelection) return;
 
       const handleMouseUp = (event: globalThis.MouseEvent) => {
         const selection = window.getSelection();
@@ -223,7 +219,7 @@ const VirtualizedNER = memo(
         document.removeEventListener('mouseup', handleMouseUp, true);
         document.removeEventListener('dragstart', preventDrag, true);
       };
-    }, [isAddMode, onTextSelection, text]);
+    }, [isAnnotationMode, onTextSelection, text]);
 
     const handleTagClick = useCallback(
       (event: MouseEvent, annotation: EntityAnnotation) => {
@@ -248,9 +244,6 @@ const VirtualizedNER = memo(
       () => ({
         getTaxonomyNode,
         highlightAnnotation,
-        isAddMode,
-        addSelectionColor,
-        showAnnotationDelete,
         renderContentHover,
         onTagClick: handleTagClick,
         onTagDelete: handleTagDelete,
@@ -258,9 +251,6 @@ const VirtualizedNER = memo(
       [
         getTaxonomyNode,
         highlightAnnotation,
-        isAddMode,
-        addSelectionColor,
-        showAnnotationDelete,
         renderContentHover,
         handleTagClick,
         handleTagDelete,
@@ -368,7 +358,7 @@ const VirtualizedNER = memo(
         );
       },
       // Add dependencies that actually affect rendering
-      [highlightAnnotation, isAddMode, addSelectionColor, showAnnotationDelete]
+      [highlightAnnotation]
     );
 
     // Render a chunk of nodes (maintains inline flow)
@@ -439,7 +429,6 @@ const VirtualizedNER = memo(
             annotationSignature(nextProps.entityAnnotations[i])
       ) &&
       prevProps.taxonomy === nextProps.taxonomy &&
-      // it closes over the type to annotate with
       prevProps.onTextSelection === nextProps.onTextSelection &&
       prevProps.highlightAnnotation === nextProps.highlightAnnotation;
 
@@ -454,9 +443,7 @@ const VirtualizedNER = memo(
 
     // For UI state, we check specific props that affect rendering
     const uiStateEqual =
-      prevProps.isAddMode === nextProps.isAddMode &&
-      prevProps.addSelectionColor === nextProps.addSelectionColor &&
-      prevProps.showAnnotationDelete === nextProps.showAnnotationDelete;
+      prevProps.isAnnotationMode === nextProps.isAnnotationMode;
 
     return textEqual && annotationsEqual && sectionsEqual && uiStateEqual;
   }

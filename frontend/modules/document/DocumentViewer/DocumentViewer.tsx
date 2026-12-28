@@ -16,8 +16,6 @@ import { message } from 'antd';
 import { useText } from '@/components';
 import { normalizeSelection } from '@/lib/ner/core/selection';
 import {
-  selectAddSelectionColor,
-  selectDocumentAction,
   selectDocumentAnnotationMode,
   selectDocumentEraserMode,
   selectDocumentSectionAnnotations,
@@ -59,10 +57,8 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   const viewIndex = useViewIndex();
   const text = useSelector(selectDocumentText);
   const taxonomy = useSelector(selectDocumentTaxonomy);
-  const action = useSelector(selectDocumentAction);
   const annotationMode = useSelector(selectDocumentAnnotationMode);
   const eraserMode = useSelector(selectDocumentEraserMode);
-  const addSelectionColor = useSelector(selectAddSelectionColor);
   const highlightAnnotationId = useSelector(selectHighlightAnnotationId);
   const sectionsSidebar = useSelector(selectSectionsSidebar);
   const [pendingSelection, setPendingSelection] =
@@ -145,7 +141,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
 
   const onTextSelection = useCallback(
     (selection: SelectionNode) => {
-      if (action.value !== 'add' && !annotationMode) {
+      if (!annotationMode) {
         return;
       }
 
@@ -164,34 +160,17 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
         });
       }
 
-      if (annotationMode) {
-        setPendingSelection({
-          start: result.start,
-          end: result.end,
-          text: result.text,
-        });
-        return;
-      }
-
-      dispatch({
-        type: 'addAnnotation',
-        payload: {
-          viewIndex,
-          type: action.data || '',
-          start: result.start,
-          end: result.end,
-          text: result.text,
-        },
+      setPendingSelection({
+        start: result.start,
+        end: result.end,
+        text: result.text,
       });
     },
     [
       annotationMode,
-      action.value,
-      action.data,
       text,
       allAnnotations,
       highlightAnnotationId,
-      viewIndex,
       dispatch,
       t,
     ]
@@ -205,9 +184,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       entityAnnotations: allAnnotations,
       sectionAnnotations: allSectionAnnotations,
       highlightAnnotation: highlightAnnotationId,
-      showAnnotationDelete: true,
-      isAddMode: action.value === 'add' || annotationMode,
-      addSelectionColor: annotationMode ? 'var(--highlight)' : addSelectionColor,
+      isAnnotationMode: annotationMode,
       onTagClick: handleTagClick,
       onTextSelection,
       onTagDelete: handleTagDelete,
@@ -218,9 +195,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       allAnnotations,
       allSectionAnnotations,
       highlightAnnotationId,
-      action.value,
       annotationMode,
-      addSelectionColor,
       handleTagClick,
       onTextSelection,
       handleTagDelete,

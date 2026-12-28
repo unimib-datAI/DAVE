@@ -17,13 +17,6 @@ const Container = styled.div({
 });
 
 const content: Record<UIAction, ComponentType> = {
-  add: dynamic(
-    () => import('../../SidebarAddAnnotation/SidebarAddAnnotation'),
-    {
-      suspense: true,
-    }
-  ),
-  delete: () => null,
   clusters: dynamic(() => import('../../SidebarClusters/SidebarClusters'), {
     suspense: true,
   }),

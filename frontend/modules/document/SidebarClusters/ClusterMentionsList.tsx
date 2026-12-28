@@ -3,10 +3,6 @@ import styled from '@emotion/styled';
 import { Fragment, MouseEvent, useState, useCallback } from 'react';
 import { useRevealAnnotation } from '../DocumentProvider/useRevealAnnotation';
 import { FiArrowRight } from '@react-icons/all-files/fi/FiArrowRight';
-import {
-  selectDocumentText,
-  useSelector,
-} from '../DocumentProvider/selectors';
 
 type ClusterMentionsListProps = {
   mentions: (Cluster['mentions'][number] & { mentionText: string })[];
@@ -89,7 +85,6 @@ const ClusterMentionsList = ({
   clusterId,
 }: ClusterMentionsListProps) => {
   const revealAnnotation = useRevealAnnotation();
-  const text = useSelector(selectDocumentText);
 
 
   // Smart mention click handler for virtualized NER
@@ -103,14 +98,6 @@ const ClusterMentionsList = ({
         console.warn(
           `Annotation with id ${id} not found in annotations array. This might be a deleted annotation that's still in the cluster mentions.`
         );
-        return;
-      }
-
-      // Check if we're in add mode - don't highlight if we are
-      const currentAction = document.querySelector('[data-action="add"]');
-      const isAddMode =
-        currentAction && currentAction.classList.contains('active');
-      if (isAddMode) {
         return;
       }
 

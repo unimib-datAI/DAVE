@@ -3,7 +3,6 @@ import {
   Candidate,
   EntityAnnotation,
 } from '@/server/routers/document';
-import { deepEqual } from '@/utils/shared';
 import { Draft } from 'immer';
 import {
   ChildNode,
@@ -106,11 +105,6 @@ export const toggleLeftSidebar = (
     state.ui.leftActionBarOpen = true;
   }
 };
-
-export const isSameAction = (
-  oldAction: State['ui']['action'],
-  newAction: State['ui']['action']
-) => deepEqual(oldAction, newAction);
 
 /**
  * The entity types of some annotations, for the type filters: one item per

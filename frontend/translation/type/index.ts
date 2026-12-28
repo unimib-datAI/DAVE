@@ -284,6 +284,10 @@ export type Translation = {
         newTypeConfirm: string;
       };
     };
+    annotationTypeMenu: {
+      title: string;
+      addType: string;
+    };
     subToolbar: {
       anonimize: string;
       deAnonimize: string;
@@ -297,9 +301,6 @@ export type Translation = {
     };
     leftSidebar: {
       actionsTooltips: {
-        add: string;
-        delete: string;
-        filter: string;
         clusters: string;
         settings: string;
       };
@@ -310,12 +311,6 @@ export type Translation = {
         description: string;
         mentions: string;
         edit: string;
-      };
-      addContent: {
-        title: string;
-        description: string;
-        addType: string;
-        tooltipNotRecognized: string;
       };
       settingsContent: {
         title: string;
@@ -345,7 +340,6 @@ export type Translation = {
         subtypePlaceholder: string;
         alreadyExists: string;
         colorInput: string;
-        parentTypeInput: string;
         btnConfirm: string;
         btnCancel: string;
       };

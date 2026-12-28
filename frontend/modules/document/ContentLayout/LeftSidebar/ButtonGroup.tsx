@@ -1,8 +1,5 @@
-import { Tooltip } from '@heroui/react';
-import { Fragment, ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { useText } from '@/components';
-import { useDocumentPermissions } from '@/hooks';
-import { FiPlus } from '@react-icons/all-files/fi/FiPlus';
 import { FiServer } from '@react-icons/all-files/fi/FiServer';
 import { FiSettings } from '@react-icons/all-files/fi/FiSettings';
 import {
@@ -25,11 +22,6 @@ type ActionItem = {
 
 const actionItems: ActionItem[] = [
   {
-    Icon: <FiPlus size={20} strokeWidth={1.75} aria-hidden="true" />,
-    action: 'add',
-    label: 'leftSidebar.actionsTooltips.add',
-  },
-  {
     Icon: <FiServer size={20} strokeWidth={1.75} aria-hidden="true" />,
     action: 'clusters',
     label: 'leftSidebar.actionsTooltips.clusters',
@@ -50,7 +42,6 @@ const ButtonGroup = () => {
   const action = useSelector(selectDocumentAction);
   const isSidebarOpen = useSelector(selectDocumentLeftSidebarOpen);
   const dispatch = useDocumentDispatch();
-  const { canUpdate } = useDocumentPermissions();
 
   const handleButtonClick = (nextAction: UIAction) => {
     dispatch({
@@ -64,21 +55,19 @@ const ButtonGroup = () => {
   const renderAction = (item: ActionItem) => {
     const label = t(item.label);
     const isActive = isSidebarOpen && action.value === item.action;
-    const isDisabled = !canUpdate && item.action === 'add';
 
-    const button = (
+    return (
       <button
+        key={item.action}
         type="button"
         aria-label={label}
         title={label}
         aria-pressed={isActive}
         data-action={item.action}
-        disabled={isDisabled}
         onClick={() => handleButtonClick(item.action)}
         className={cn(
           buttonClasses,
-          isActive ? 'bg-secondary' : 'bg-background',
-          isDisabled && 'pointer-events-none opacity-40'
+          isActive ? 'bg-secondary' : 'bg-background'
         )}
       >
         <span
@@ -91,21 +80,6 @@ const ButtonGroup = () => {
         {item.Icon}
       </button>
     );
-
-    if (isDisabled) {
-      return (
-        <Tooltip
-          key={item.action}
-          content={t('noUpdatePermission')}
-          placement="right"
-          color="foreground"
-        >
-          <span className="cursor-not-allowed">{button}</span>
-        </Tooltip>
-      );
-    }
-
-    return <Fragment key={item.action}>{button}</Fragment>;
   };
 
   const topItems = actionItems.filter((item) => item.position !== 'bottom');

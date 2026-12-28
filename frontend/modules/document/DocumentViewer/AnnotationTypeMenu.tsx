@@ -187,7 +187,7 @@ const AnnotationTypeMenu = ({
         </div>
         <div
           role="dialog"
-          aria-label={t('leftSidebar.addContent.title')}
+          aria-label={t('annotationTypeMenu.title')}
           className={cn(
             'flex w-80 shrink-0 flex-col rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg',
             !isCreatingType && 'h-80'
@@ -226,8 +226,8 @@ const AnnotationTypeMenu = ({
                 </div>
                 <button
                   type="button"
-                  aria-label={t('leftSidebar.addContent.addType')}
-                  title={t('leftSidebar.addContent.addType')}
+                  aria-label={t('annotationTypeMenu.addType')}
+                  title={t('annotationTypeMenu.addType')}
                   onClick={() => setIsCreatingType(true)}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
@@ -238,7 +238,7 @@ const AnnotationTypeMenu = ({
                 ref={listRef}
                 id="annotation-type-list"
                 role="listbox"
-                aria-label={t('leftSidebar.addContent.title')}
+                aria-label={t('annotationTypeMenu.title')}
                 className="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
               >
                 {visibleTypes.length === 0 ? (

@@ -15,7 +15,7 @@ import {
 import EntityNode from './EntityNode';
 import { NERContext } from './nerContext';
 import Section from './Section';
-import TextNode, { SelectionNode } from './TextNode';
+import TextNode from './TextNode';
 import { getStartAndEndIndexForPagination } from '@/utils/shared';
 
 type NERProps = {
@@ -25,11 +25,7 @@ type NERProps = {
   sectionAnnotations?: SectionAnnotation[];
   taxonomy: FlattenedTaxonomy;
   highlightAnnotation?: number | null;
-  isAddMode?: boolean;
-  addSelectionColor?: string;
-  showAnnotationDelete?: boolean;
   renderContentHover?: (annotation: EntityAnnotation) => ReactNode;
-  onTextSelection?: (event: MouseEvent, node: SelectionNode) => void;
   onTagClick?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTagEnter?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTagLeave?: (event: MouseEvent, annotation: EntityAnnotation) => void;

@@ -375,6 +375,10 @@ const t: Translation = {
         newTypeConfirm: 'Create type',
       },
     },
+    annotationTypeMenu: {
+      title: 'Add annotation',
+      addType: 'Add new type',
+    },
     subToolbar: {
       anonimize: "Anonymize person's names",
       deAnonimize: 'De-anonymize document',
@@ -388,9 +392,6 @@ const t: Translation = {
     },
     leftSidebar: {
       actionsTooltips: {
-        add: 'Add annotation',
-        delete: 'Delete annotation',
-        filter: 'Filter annotation',
         clusters: 'Entities clusters',
         settings: 'Annotation settings',
       },
@@ -402,13 +403,6 @@ const t: Translation = {
           'Below are shown the entities clusters with their mentions',
         mentions: '{n} mentions',
         edit: 'Edit',
-      },
-      addContent: {
-        title: 'Add annotation',
-        description: 'Add a new annotation by selecting a span of text',
-        addType: 'Add new type',
-        tooltipNotRecognized:
-          'This type is not automatically\nrecognized by the algorithm.',
       },
       settingsContent: {
         title: 'Annotation Settings',
@@ -440,7 +434,6 @@ const t: Translation = {
         subtypePlaceholder: 'Select type',
         alreadyExists: 'A type with this name already exists.',
         colorInput: 'Color',
-        parentTypeInput: 'Type',
         btnConfirm: 'Confirm',
         btnCancel: 'Cancel',
       },
@@ -497,8 +490,6 @@ const t: Translation = {
     newEntityMessage:
       'The annotation has been recognized as a new entity not present in the knowledge base.',
     tag: 'Tag',
-    deleteTypeConfirmation:
-      'By deleting this type from the taxonomy you will also delete all annotations with this entity type. Are you sure?',
     search: 'Search',
     noUpdatePermission: 'You do not have permission to edit this document.',
   },

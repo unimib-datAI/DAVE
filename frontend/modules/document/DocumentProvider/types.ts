@@ -29,7 +29,6 @@ export type Action =
   | { type: 'previousCurrentEntity' }
   | { type: 'highlightAnnotation'; payload: { annotationId: number | null } }
   | { type: 'changeAction'; payload: { action: UIAction } }
-  | { type: 'changeActionData'; payload: { data: string } }
   | {
       type: 'addAnnotation';
       payload: {
@@ -76,7 +75,7 @@ export type AnnotationType = {
 };
 export type AnnotationTypeMap = Record<string, AnnotationType>;
 
-export type UIAction = 'add' | 'delete' | 'clusters' | 'settings';
+export type UIAction = 'clusters' | 'settings';
 
 export type Taxonomy = TreeItem[];
 export type FlattenedTaxonomy = FlatTreeObj;
@@ -104,7 +103,6 @@ export type UIState = {
   ui: {
     action: {
       value: UIAction;
-      data?: string;
     };
     leftActionBarOpen: boolean;
     newAnnotationModalOpen: boolean;

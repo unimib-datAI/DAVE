@@ -378,6 +378,10 @@ const t: Translation = {
         newTypeConfirm: 'Crea tipo',
       },
     },
+    annotationTypeMenu: {
+      title: 'Aggiungi annotazione',
+      addType: 'Aggiungi tipo',
+    },
     subToolbar: {
       anonimize: 'Anonimizza i nomi di persona',
       deAnonimize: 'De-anonimizza documento',
@@ -391,9 +395,6 @@ const t: Translation = {
     },
     leftSidebar: {
       actionsTooltips: {
-        add: 'Aggiungi annotazione',
-        delete: 'Elimina annotazione',
-        filter: 'Filtra annotazioni',
         clusters: 'Cluster entità',
         settings: 'Impostazioni annotazioni',
       },
@@ -404,14 +405,6 @@ const t: Translation = {
         description: 'Visualizza i cluster delle entità con le loro menzioni',
         mentions: '{n} menzioni',
         edit: 'Modifica',
-      },
-      addContent: {
-        title: 'Aggiungi annotazione',
-        description:
-          'Aggiungi una nuova annotazione selezionando uno span di testo',
-        addType: 'Aggiungi tipo',
-        tooltipNotRecognized:
-          "Questo tipo non è riconosciuto automaticamente dall' algoritmo",
       },
       settingsContent: {
         title: 'Impostazioni annotazioni',
@@ -443,7 +436,6 @@ const t: Translation = {
         subtypePlaceholder: 'Seleziona tipo',
         alreadyExists: 'Esiste già un tipo con questo nome.',
         colorInput: 'Colore',
-        parentTypeInput: 'Tipo',
         btnConfirm: 'Conferma',
         btnCancel: 'Annulla',
       },
@@ -500,8 +492,6 @@ const t: Translation = {
     newEntityMessage:
       "L'annotazione è stata riconosciuta come una nuova entità non presente nella base di conoscenza.",
     tag: 'Tag',
-    deleteTypeConfirmation:
-      'Eliminando questo tipo dalla tassonomia eliminerai anche tutte le annotazioni con questo tipo di entità. Sei sicuro?',
     search: 'Cerca',
     noUpdatePermission: 'Non hai il permesso di modificare questo documento.',
   },

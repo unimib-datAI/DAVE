@@ -19,7 +19,6 @@ import {
   getEntityIndex,
   applyTypeColors,
   getTypeFilter,
-  isSameAction,
   toggleLeftSidebar,
 } from './utils';
 import { Annotation as GlobalAnnotation } from '@/atoms/annotations';
@@ -38,15 +37,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
   changeAction: (state, payload) => {
     toggleLeftSidebar(state, payload);
     state.ui.action.value = payload.action;
-    state.ui.action.data = undefined;
-
-    // Clear any highlighted annotation when switching to add mode
-    if (payload.action === 'add') {
-      state.ui.highlightAnnotation.entityId = -1;
-    }
-  },
-  changeActionData: (state, payload) => {
-    state.ui.action.data = payload.data;
   },
   createAnnotationSet: (state, payload) => {
     const { name, preset } = payload;

@@ -1,15 +1,8 @@
 import { Cluster } from '@/server/routers/document';
-import { beautifyString, groupBy, isEmptyObject } from '@/utils/shared';
+import { beautifyString, groupBy } from '@/utils/shared';
 import { useContext, useMemo, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { createSelector } from 'reselect';
-import {
-  buildTreeFromFlattenedObject,
-  FlatTreeNode,
-  FlatTreeObj,
-  getAllNodeData,
-  mapEntityType,
-} from '../../../components/Tree';
 import { DocumentContext, documentStateAtom } from './DocumentContext';
 import { ProcessedCluster, State, Action } from './types';
 import { getAnnotationTypes, getCandidateId, getEntityIndex } from './utils';
@@ -78,7 +71,6 @@ export const selectDocumentSectionAnnotations = (state: State) =>
   state.data.annotation_sets.Sections?.annotations;
 export const selectDocumentTaxonomy = (state: State) => state.taxonomy;
 export const selectDocumentAction = (state: State) => state.ui.action;
-export const selectDocumentActiveType = (state: State) => state.ui.action.data;
 export const selectDocumentCurrentEntity = (state: State) =>
   state.ui.selectedEntity;
 export const selectDocumentLeftSidebarOpen = (state: State) =>
@@ -128,10 +120,6 @@ export const selectAllEntityAnnotationSets = createSelector(
 );
 
 // For expensive selectors memoize them with createSelector (e.g. array operations)
-export const selectTaxonomyTree = createSelector(
-  selectDocumentTaxonomy,
-  (taxonomy) => buildTreeFromFlattenedObject(taxonomy)
-);
 export const selectCurrentEntity = createSelector(
   selectViews,
   selectDocumentAnnotationSets,
@@ -424,25 +412,6 @@ export const selectFilteredEntityAnnotationsWithSearch = createSelector(
     });
 
     return filteredResults;
-  }
-);
-
-/**
- * Get add selection color based on the taxonomy type selected
- */
-export const selectAddSelectionColor = createSelector(
-  selectDocumentTaxonomy,
-  selectDocumentAction,
-  (taxonomy, action) => {
-    if (!action.data) {
-      return '';
-    }
-    try {
-      return getAllNodeData(taxonomy, action.data).color;
-    } catch (err) {
-      // trying to access a node that doesn't exist
-      return '';
-    }
   }
 );
 

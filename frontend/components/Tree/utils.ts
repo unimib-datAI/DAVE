@@ -1,6 +1,16 @@
-import { isTopLevelItem } from './Node';
 import { stableTypeColor } from '@/lib/typeColors';
-import { TreeItem, ChildTreeItem } from './Tree';
+
+export type TreeItem = {
+  // key of the type e.g., PER, DATE..., each key should be unique
+  key: string;
+  label: string;
+  color: string;
+  // if it can be recognized by the algorithm
+  recognizable?: boolean;
+  children?: ChildTreeItem[];
+};
+
+export type ChildTreeItem = Omit<TreeItem, 'color'>;
 
 // Cache for random colors assigned to entity types
 const entityColorCache = new Map<string, string>();
@@ -189,41 +199,6 @@ export function isParentNode(
   return Object.hasOwn(value, 'color');
 }
 
-export const getParents = (obj: FlatTreeObj) => {
-  return Object.values(obj).reduce((acc, item) => {
-    const { parent, ...rest } = item;
-    if (parent === null) {
-      acc.push(rest as TreeItem);
-    }
-    return acc;
-  }, [] as TreeItem[]);
-};
-
-export const getChildren = (obj: FlatTreeObj, key: string) => {
-  return Object.values(obj).reduce((acc, item) => {
-    const { parent, ...childProps } = item;
-    if (parent === key) {
-      const child = {
-        ...childProps,
-        children: getChildren(obj, childProps.key),
-      } as ChildTreeItem;
-
-      acc.push(child);
-    }
-    return acc;
-  }, [] as ChildTreeItem[]);
-};
-
-export const buildTreeFromFlattenedObject = (obj: FlatTreeObj) => {
-  const tree = getParents(obj).map((parent) => {
-    return {
-      ...parent,
-      children: getChildren(obj, parent.key),
-    };
-  });
-  return tree;
-};
-
 export const transformChildrenToFlatObject = (
   objAccumulator: FlatTreeObj,
   parent: string,
@@ -251,13 +226,6 @@ export const flattenTree = (items: TreeItem[]): FlatTreeObj => {
     };
     return transformChildrenToFlatObject(acc, itemProps.key, children);
   }, {} as FlatTreeObj);
-};
-
-export const insertNodeFlat = (obj: FlatTreeObj, node: FlatTreeNode) => {
-  return {
-    ...obj,
-    [node.key]: node,
-  };
 };
 
 // Entity type mapping from English to Italian and grouping similar types
@@ -496,17 +464,4 @@ export const getNodeAndChildren = <T = FlatTreeNode>(
     value,
     ...getChildrenFromFlatTaxonomy<T>(obj, node.key, [], transformFn),
   ];
-};
-
-export const countChildren = (
-  item: TreeItem | ChildTreeItem,
-  accumulator: number = 0
-) => {
-  if (!item.children || item.children.length === 0) {
-    return accumulator;
-  }
-  return item.children.reduce((acc, child) => {
-    acc = 1 + countChildren(child, acc);
-    return acc;
-  }, accumulator);
 };
