@@ -104,11 +104,12 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
     }
   }, [hashUrlId, dispatch]);
 
+  const isAnnotationDetailsOpen =
+    isLeftSidebarOpen && action.value === 'annotationDetails';
+
   // Memoize event handlers to prevent unnecessary re-renders
   const handleTagClick = useCallback(
     (event: MouseEvent, annotation: EntityAnnotation) => {
-      const isAnnotationDetailsOpen =
-        isLeftSidebarOpen && action.value === 'annotationDetails';
       const isTogglingSelectedAnnotation =
         isAnnotationDetailsOpen && highlightAnnotationId === annotation.id;
 
@@ -122,10 +123,12 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
         }
 
         dispatch({
-          type: 'highlightAnnotation',
-          payload: { annotationId: annotation.id },
+          type: 'setUI',
+          payload: {
+            action: { value: 'annotationDetails' },
+            leftActionBarOpen: true,
+          },
         });
-
         // Set the current entity to open the sidebar annotation details
         dispatch({
           type: 'setCurrentEntityId',
@@ -135,19 +138,15 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
           },
         });
         dispatch({
-          type: 'setUI',
-          payload: {
-            action: { value: 'annotationDetails' },
-            leftActionBarOpen: true,
-          },
+          type: 'highlightAnnotation',
+          payload: { annotationId: annotation.id },
         });
       });
     },
     [
-      action.value,
       dispatch,
       highlightAnnotationId,
-      isLeftSidebarOpen,
+      isAnnotationDetailsOpen,
       viewIndex,
     ]
   );
@@ -211,6 +210,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       entityAnnotations: allAnnotations,
       sectionAnnotations: allSectionAnnotations,
       highlightAnnotation: highlightAnnotationId,
+      persistHighlight: isAnnotationDetailsOpen,
       isAnnotationMode: annotationMode,
       onTagClick: handleTagClick,
       onTextSelection,
@@ -222,6 +222,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       allAnnotations,
       allSectionAnnotations,
       highlightAnnotationId,
+      isAnnotationDetailsOpen,
       annotationMode,
       handleTagClick,
       onTextSelection,

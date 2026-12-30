@@ -9,7 +9,8 @@ import styled from '@emotion/styled';
 import { Tooltip } from '@heroui/react';
 import { darken, lighten, transparentize } from 'polished';
 import { ReactNode, useCallback, useMemo, MouseEvent } from 'react';
-import { useNERContext } from './nerContext';
+import { keyframes } from '@emotion/react';
+import { REVEAL_HIGHLIGHT_DURATION_MS, useNERContext } from './nerContext';
 import {
   selectDocumentAnnotationMode,
   selectDocumentEraserMode,
@@ -23,11 +24,24 @@ type EntityNodeProps = EntityNodeType<AdditionalAnnotationProps>;
 // Prefix of values encrypted by the Vault transit engine (vault:v<key version>:)
 const VAULT_PREFIX = /^vault:v\d+:/;
 
+const highlightScale = keyframes`
+0% {
+  transform: scale(1);
+}
+35% {
+  transform: scale(1.1);
+}
+100% {
+  transform: scale(1);
+}
+`;
+
 const Tag = styled.span<{
   color: string;
+  highlight: boolean;
   isDimmed: boolean;
   isEraserTarget: boolean;
-}>(({ color, isDimmed, isEraserTarget }) => ({
+}>(({ color, highlight, isDimmed, isEraserTarget }) => ({
   // Inline, so that a long annotation wraps with the text around it and keeps
   // its line breaks; each line fragment gets its own border and padding
   display: 'inline',
@@ -41,6 +55,15 @@ const Tag = styled.span<{
   cursor: 'pointer',
   whiteSpace: 'pre-wrap',
   overflowWrap: 'anywhere',
+  ...(highlight && {
+    // Transforms do not apply to non-replaced inline elements
+    display: 'inline-block',
+    background: color,
+    animation: `${highlightScale} ${REVEAL_HIGHLIGHT_DURATION_MS}ms ease-out`,
+    transformOrigin: 'center',
+    zIndex: 9999,
+    position: 'relative',
+  }),
   ...(isDimmed && {
     opacity: 0.35,
   }),
@@ -77,6 +100,8 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       getTaxonomyNode,
       renderContentHover,
       highlightAnnotation,
+      isPersistentHighlightActive,
+      isRevealActive,
     } = useNERContext();
     const { deAnonimize } = useDocumentContext();
     const annotationMode = useSelector(selectDocumentAnnotationMode);
@@ -135,10 +160,14 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       [getTaxonomyNode, annotation.type]
     );
 
-    const isDimmed =
-      highlightAnnotation != null &&
-      highlightAnnotation !== -1 &&
-      highlightAnnotation !== annotation.id;
+    const isHighlighted = Boolean(isRevealActive) &&
+      highlightAnnotation === annotation.id;
+    const isDimmed = isRevealActive
+      ? highlightAnnotation !== annotation.id
+      : Boolean(isPersistentHighlightActive) &&
+        highlightAnnotation != null &&
+        highlightAnnotation !== -1 &&
+        highlightAnnotation !== annotation.id;
 
     const getTypesText = useCallback(
       (ann: Annotation<AdditionalAnnotationProps>) => {
@@ -197,6 +226,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             role={annotationMode ? undefined : 'button'}
             aria-label={`entity-${annotation.id}`}
             tabIndex={annotationMode ? -1 : 0}
+            highlight={isHighlighted}
             isDimmed={isDimmed}
             color={color}
             isEraserTarget={eraserMode && !annotationMode}
@@ -237,6 +267,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       [
         annotationMode,
         eraserMode,
+        isHighlighted,
         isDimmed,
         deAnonimize,
         handleTagClick,

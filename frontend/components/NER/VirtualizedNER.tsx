@@ -19,7 +19,7 @@ import {
 import EntityNode from './EntityNode';
 import { scrollUntilCentered } from './scrollUntilCentered';
 import { getSelectedOffsets } from './selectedOffsets';
-import { NERContext } from './nerContext';
+import { NERContext, REVEAL_HIGHLIGHT_DURATION_MS } from './nerContext';
 import Section from './Section';
 import TextNode, { SelectionNode } from './TextNode';
 
@@ -29,6 +29,7 @@ type VirtualizedNERProps = {
   sectionAnnotations?: SectionAnnotation[];
   taxonomy: FlattenedTaxonomy;
   highlightAnnotation?: number | null;
+  persistHighlight?: boolean;
   isAnnotationMode?: boolean;
   renderContentHover?: (annotation: EntityAnnotation) => ReactNode;
   onTagClick?: (event: MouseEvent, annotation: EntityAnnotation) => void;
@@ -47,9 +48,10 @@ const Container = styled.div({
   '& [data-ner-text]': {
     transition: 'opacity 200ms ease-out',
   },
-  '&[data-highlight-active="true"] [data-ner-text]': {
-    opacity: 0.35,
-  },
+  '&[data-highlight-active="true"] [data-ner-text], &[data-reveal-active="true"] [data-ner-text]':
+    {
+      opacity: 0.35,
+    },
 });
 
 const VirtualContainer = styled.div({
@@ -100,6 +102,7 @@ const VirtualizedNER = memo(
     sectionAnnotations = EMPTY_SECTION_ANNOTATIONS,
     taxonomy,
     highlightAnnotation,
+    persistHighlight,
     isAnnotationMode,
     renderContentHover,
     onTagClick,
@@ -262,10 +265,67 @@ const VirtualizedNER = memo(
       return virtualizedChunks.findIndex((chunk) => chunk.some(hasIt));
     }, [highlightAnnotation, virtualizedChunks]);
 
+    const isPersistentHighlightActive = Boolean(
+      persistHighlight &&
+        highlightAnnotation != null &&
+        highlightAnnotation !== -1
+    );
+
+    // Active while a revealed annotation animates: other annotations dim
+    const [isRevealActive, setIsRevealActive] = useState(false);
+
+    useEffect(() => {
+      if (
+        persistHighlight ||
+        highlightAnnotation == null ||
+        highlightAnnotation === -1 ||
+        highlightChunkIndex < 0
+      ) {
+        setIsRevealActive(false);
+        return;
+      }
+
+      let cancelled = false;
+      let frame = 0;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      let attempts = 0;
+
+      // Start when the target block is rendered, so the dimming ends with the
+      // scale animation instead of starting while the document is scrolling
+      const start = () => {
+        if (cancelled) return;
+        const target = contentRef.current?.querySelector(
+          `#entity-tag-${highlightAnnotation}`
+        );
+        if (!target) {
+          if (++attempts > 300) {
+            setIsRevealActive(false);
+            return;
+          }
+          frame = requestAnimationFrame(start);
+          return;
+        }
+        setIsRevealActive(true);
+        timeout = setTimeout(
+          () => setIsRevealActive(false),
+          REVEAL_HIGHLIGHT_DURATION_MS
+        );
+      };
+
+      frame = requestAnimationFrame(start);
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+        if (timeout !== undefined) clearTimeout(timeout);
+      };
+    }, [persistHighlight, highlightAnnotation, highlightChunkIndex]);
+
     const contextValue = useMemo(
       () => ({
         getTaxonomyNode,
         highlightAnnotation,
+        isPersistentHighlightActive,
+        isRevealActive,
         renderContentHover,
         onTagClick: handleTagClick,
         onTagDelete: handleTagDelete,
@@ -273,6 +333,8 @@ const VirtualizedNER = memo(
       [
         getTaxonomyNode,
         highlightAnnotation,
+        isPersistentHighlightActive,
+        isRevealActive,
         renderContentHover,
         handleTagClick,
         handleTagDelete,
@@ -401,10 +463,9 @@ const VirtualizedNER = memo(
       <NERContext.Provider value={contextValue}>
         <Container
           data-highlight-active={
-            highlightAnnotation != null && highlightAnnotation !== -1
-              ? 'true'
-              : 'false'
+            isPersistentHighlightActive ? 'true' : 'false'
           }
+          data-reveal-active={isRevealActive ? 'true' : 'false'}
         >
           <VirtualContainer ref={contentRef}>
             <VirtualContent
@@ -460,7 +521,8 @@ const VirtualizedNER = memo(
       ) &&
       prevProps.taxonomy === nextProps.taxonomy &&
       prevProps.onTextSelection === nextProps.onTextSelection &&
-      prevProps.highlightAnnotation === nextProps.highlightAnnotation;
+      prevProps.highlightAnnotation === nextProps.highlightAnnotation &&
+      prevProps.persistHighlight === nextProps.persistHighlight;
 
     // For text, we only care if it's the same reference since text rarely changes
     const textEqual = prevProps.text === nextProps.text;
