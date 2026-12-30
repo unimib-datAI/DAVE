@@ -85,7 +85,7 @@ const MoveMentionsModal = ({
                   aria-label={t('swapClusters')}
                   disabled={!sourceCluster && !dest}
                   onClick={handleSwapClusters}
-                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center justify-self-center rounded-lg bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center justify-self-center rounded-lg bg-transparent text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                 >
                   <ArrowLeftRight
                     size={18}

@@ -157,7 +157,7 @@ const NewCollectionPanel = ({
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t('nameInputPlaceholder')}
-              className="mt-2 h-10 w-full rounded-md bg-secondary px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary"
+              className="mt-2 h-10 w-full rounded-md bg-secondary px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
             />
           </div>
 
@@ -174,7 +174,7 @@ const NewCollectionPanel = ({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder={t('descriptionInputPlaceholder')}
-              className="mt-2 w-full resize-none rounded-md bg-secondary px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary"
+              className="mt-2 w-full resize-none rounded-md bg-secondary px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
             />
           </div>
 

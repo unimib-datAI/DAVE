@@ -73,7 +73,7 @@ const SortableTypeItem = ({ id, children }: SortableTypeItemProps) => {
       }`}
     >
       <span
-        className="flex cursor-grab touch-none items-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex cursor-grab touch-none items-center text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         {...attributes}
         {...listeners}
       >

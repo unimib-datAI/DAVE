@@ -45,7 +45,7 @@ const ClusterGroup = ({
         type="button"
         aria-expanded={isOpen}
         onClick={onToggle}
-        className="flex w-full cursor-pointer items-center gap-2 rounded-sm py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex w-full cursor-pointer items-center gap-2 rounded-sm py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <TypePill color={taxonomyNode.color}>{typesPath}</TypePill>
         <span className="text-sm font-medium text-muted-foreground">
@@ -73,7 +73,7 @@ const ClusterGroup = ({
               data-cluster-testid={`cluster-${cluster.id}`}
               type="button"
               onClick={() => onSelectCluster(cluster)}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-1 py-1.5 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-1 py-1.5 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span
                 className="min-w-0 truncate text-sm text-foreground"

@@ -18,7 +18,7 @@ const Searchbar = forwardRef<HTMLInputElement, SearchbarProps>((props, ref) => {
     <>
       <div
         className={cn(
-          'flex h-10 w-full items-center gap-2 rounded-md bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary',
+          'flex h-10 w-full items-center gap-2 rounded-md bg-secondary px-3 focus-within:ring-2 focus-within:ring-ring',
           className
         )}
       >
@@ -53,7 +53,7 @@ const Searchbar = forwardRef<HTMLInputElement, SearchbarProps>((props, ref) => {
           aria-label={t('searchHelpButtonLabel')}
           title={t('searchHelpButtonLabel')}
           onClick={() => setIsHelpOpen(true)}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-lg font-medium leading-none text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-lg font-medium leading-none text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           ?
         </button>

@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
 html,
 body {
   font-family: var(--font-sans);
@@ -57,7 +64,7 @@ input[type='checkbox']:not(.dave-checkbox-input) {
   flex-shrink: 0;
   width: 1rem;
   height: 1rem;
-  border: 1px solid var(--foreground);
+  border: 1px solid var(--ring);
   border-radius: calc(var(--radius) / 4);
   background-color: var(--muted);
   background-position: center;
@@ -142,7 +149,7 @@ input[type='checkbox']:not(.dave-checkbox-input):checked {
 
   --highlight: #f9f9bf;
 
-  --ring: #304057;
+  --ring: #7c8fa8;
 
   --checkbox-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.75l6 6 9-13.5'/%3E%3C/svg%3E");
 

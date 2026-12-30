@@ -90,7 +90,7 @@ const Homepage = () => {
             </h1>
 
             <div className="mt-4 flex shrink-0 items-center gap-3">
-              <div className="flex h-10 flex-1 items-center gap-2 rounded-md bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+              <div className="flex h-10 flex-1 items-center gap-2 rounded-md bg-secondary px-3 focus-within:ring-2 focus-within:ring-ring">
                 <Search
                   className="h-4 w-4 shrink-0 text-muted-foreground"
                   aria-hidden="true"

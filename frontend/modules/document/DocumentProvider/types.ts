@@ -19,14 +19,12 @@ export type Action =
       type: 'setCurrentEntityId';
       payload: { viewIndex: number; annotationId: number };
     }
-  | { type: 'nextCurrentEntity' }
   | { type: 'createAnnotationSet'; payload: { name: string; preset: string } }
   | { type: 'deleteAnnotationSet'; payload: { name: string } }
   | {
       type: 'udpateAnnotationSets';
       payload: { annotationSets: AnnotationSet<EntityAnnotation>[] };
     }
-  | { type: 'previousCurrentEntity' }
   | { type: 'highlightAnnotation'; payload: { annotationId: number | null } }
   | { type: 'changeAction'; payload: { action: UIAction } }
   | {

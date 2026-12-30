@@ -97,7 +97,7 @@ export const SortableMentionItem = ({
       {...attributes}
       {...listeners}
       className={cn(
-        'mb-1.5 flex cursor-grab touch-none items-center gap-2.5 rounded-lg border bg-background px-3 py-2 last:mb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        'mb-1.5 flex cursor-grab touch-none items-center gap-2.5 rounded-lg border bg-background px-3 py-2 last:mb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         isSelected
           ? 'border-success-600 ring-2 ring-inset ring-success-600'
           : 'border-border',

@@ -201,7 +201,7 @@ const AnnotationTypeMenu = ({
           ) : (
             <>
               <div className="flex shrink-0 items-center gap-2">
-                <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+                <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-ring">
                   <Search
                     className="h-4 w-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
@@ -229,7 +229,7 @@ const AnnotationTypeMenu = ({
                   aria-label={t('annotationTypeMenu.addType')}
                   title={t('annotationTypeMenu.addType')}
                   onClick={() => setIsCreatingType(true)}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Plus size={20} strokeWidth={2.25} aria-hidden="true" />
                 </button>

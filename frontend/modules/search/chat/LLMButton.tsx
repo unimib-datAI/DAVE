@@ -85,7 +85,7 @@ const LLMButton = (props: LLMButtonProps) => {
               : undefined
           }
           className={cn(
-            'cursor-pointer border-none rounded-full bg-gradient-to-tl from-primary-400 via-primary-600 to-primary-900 text-white flex items-center justify-center h-11 w-11 z-50 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            'cursor-pointer border-none rounded-full bg-gradient-to-tl from-primary-400 via-primary-600 to-primary-900 text-white flex items-center justify-center h-11 w-11 z-50 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             isDocumentPlacement
               ? `absolute transition-[right] ${SIDE_PANEL_TIMING_CLASSES}`
               : 'fixed bottom-5 right-5 transition-colors'

@@ -113,36 +113,6 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
       state.ui.selectedEntity = null;
     }
   },
-  nextCurrentEntity: (state) => {
-    if (!state.ui.selectedEntity) {
-      return state;
-    }
-    const { views } = state.ui;
-    const previousSelectedEntity = state.ui.selectedEntity;
-    const { activeAnnotationSet } = views[previousSelectedEntity.viewIndex];
-    const { annotations } = state.data.annotation_sets[activeAnnotationSet];
-    if (annotations.length - 1 === previousSelectedEntity.entityIndex) {
-      state.ui.selectedEntity.entityIndex = 0;
-    } else {
-      state.ui.selectedEntity.entityIndex =
-        previousSelectedEntity.entityIndex + 1;
-    }
-  },
-  previousCurrentEntity: (state) => {
-    if (!state.ui.selectedEntity) {
-      return state;
-    }
-    const { views } = state.ui;
-    const previousSelectedEntity = state.ui.selectedEntity;
-    const { activeAnnotationSet } = views[previousSelectedEntity.viewIndex];
-    const { annotations } = state.data.annotation_sets[activeAnnotationSet];
-    if (previousSelectedEntity.entityIndex === 0) {
-      state.ui.selectedEntity.entityIndex = annotations.length - 1;
-    } else {
-      state.ui.selectedEntity.entityIndex =
-        previousSelectedEntity.entityIndex - 1;
-    }
-  },
   addAnnotation: (state, payload) => {
     const { views } = state.ui;
     const { viewIndex, type, start, end, text } = payload;

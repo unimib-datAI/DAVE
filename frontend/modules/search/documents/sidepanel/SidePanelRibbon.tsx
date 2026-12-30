@@ -97,7 +97,7 @@ const SidePanelRibbon = ({
         onKeyDown={onSeparatorKeyDown}
         onKeyUp={onSeparatorKeyUp}
         onBlur={onSeparatorBlur}
-        className="absolute bottom-0 left-0 right-0 top-6 z-0 flex justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        className="absolute bottom-0 left-0 right-0 top-6 z-0 flex justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span
           className={cn(
@@ -120,7 +120,7 @@ const SidePanelRibbon = ({
             aria-pressed={id === 'entities' ? undefined : isActive}
             onClick={() => handlePanelClick(id)}
             className={cn(
-              'group relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              'group relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               isAiButton
                 ? 'bg-gradient-to-tl from-primary-400 via-primary-600 to-primary-900 text-white hover:brightness-110'
                 : 'border border-primary-200 text-foreground hover:bg-secondary',

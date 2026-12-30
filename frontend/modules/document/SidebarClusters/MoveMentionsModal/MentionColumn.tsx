@@ -41,7 +41,7 @@ const MentionColumn = ({
         <button
           type="button"
           onClick={selectAll.onSelectAll}
-          className="shrink-0 cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="shrink-0 cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {selectAll.label}
         </button>

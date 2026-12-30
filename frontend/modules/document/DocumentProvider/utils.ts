@@ -95,6 +95,11 @@ export const getCandidateId = (candidate: Candidate | undefined) => {
   return `${candidate.indexer}/${candidate.id}`;
 };
 
+const clearAnnotationSelection = (state: Draft<State>) => {
+  state.ui.highlightAnnotation.entityId = -1;
+  state.ui.selectedEntity = null;
+};
+
 export const toggleLeftSidebar = (
   state: Draft<State>,
   payload: (Action & { type: 'changeAction' })['payload']
@@ -102,9 +107,10 @@ export const toggleLeftSidebar = (
   if (state.ui.action.value === payload.action) {
     state.ui.leftActionBarOpen = !state.ui.leftActionBarOpen;
     if (!state.ui.leftActionBarOpen) {
-      state.ui.highlightAnnotation.entityId = -1;
+      clearAnnotationSelection(state);
     }
   } else {
+    clearAnnotationSelection(state);
     state.ui.leftActionBarOpen = true;
   }
 };

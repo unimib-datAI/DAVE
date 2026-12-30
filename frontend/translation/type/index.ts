@@ -342,6 +342,8 @@ export type Translation = {
         editLinks: string;
         searchType: string;
         noTypes: string;
+        noPrimaryLink: string;
+        noCandidates: string;
       };
       settingsContent: {
         title: string;
@@ -350,15 +352,6 @@ export type Translation = {
         deleteType: string;
         empty: string;
       };
-    };
-    rightSidebar: {
-      title: string;
-      description: string;
-      entityContext: string;
-      typeHierarchy: string;
-      links: string;
-      emptyLinks: string;
-      editBtn: string;
     };
     modals: {
       addType: {

@@ -41,7 +41,7 @@ const actionItems: ActionItem[] = [
 ];
 
 const buttonClasses =
-  'relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-primary-200 text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+  'relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-primary-200 text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const ButtonGroup = () => {
   const t = useText('document');

@@ -56,7 +56,7 @@ export const SearchHeader = ({
           title={collectionsT('editCollectionConfig')}
           disabled={!canEditConfig || !onEditConfig}
           onClick={onEditConfig}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>

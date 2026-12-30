@@ -110,7 +110,7 @@ const TypeFilterMenu = () => {
         title={t('toolbar.filter')}
         onClick={() => (isOpen ? handleClose() : setIsOpen(true))}
         className={cn(
-          'inline-flex h-8 shrink-0 items-center justify-center gap-0.5 rounded-md px-2 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          'inline-flex h-8 shrink-0 items-center justify-center gap-0.5 rounded-md px-2 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           isOpen && 'bg-primary text-primary-foreground hover:bg-primary'
         )}
       >
@@ -128,7 +128,7 @@ const TypeFilterMenu = () => {
           aria-label={t('toolbar.filter')}
           className="absolute left-0 top-full z-50 mt-1 flex h-96 w-80 flex-col rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-md"
         >
-          <div className="flex h-10 w-full shrink-0 items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+          <div className="flex h-10 w-full shrink-0 items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-ring">
             <Search
               className="h-4 w-4 shrink-0 text-muted-foreground"
               aria-hidden="true"

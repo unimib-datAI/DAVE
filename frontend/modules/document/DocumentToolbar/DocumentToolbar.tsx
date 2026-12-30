@@ -12,7 +12,7 @@ import {
 import TypeFilterMenu from './TypeFilterMenu';
 
 const iconButtonClass =
-  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-40';
+  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
 
 const iconProps = {
   size: 18,
@@ -117,7 +117,7 @@ const DocumentToolbar = () => {
           title={t('toolbar.type')}
           onClick={handleToggleTypeLabels}
           className={cn(
-            'inline-flex h-8 shrink-0 items-center justify-center rounded-md px-2 text-xs font-bold uppercase tracking-wide transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            'inline-flex h-8 shrink-0 items-center justify-center rounded-md px-2 text-xs font-bold uppercase tracking-wide transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             showTypeLabels
               ? 'text-foreground'
               : 'text-primary-700 line-through decoration-2'

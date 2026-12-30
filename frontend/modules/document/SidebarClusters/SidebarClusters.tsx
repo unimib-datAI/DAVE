@@ -84,12 +84,12 @@ const SidebarClusters = () => {
                 aria-label={t('leftSidebar.clustersContent.helpButtonLabel')}
                 title={t('leftSidebar.clustersContent.helpButtonLabel')}
                 onClick={() => setIsHelpOpen(true)}
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-base font-medium leading-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-base font-medium leading-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 ?
               </button>
             </div>
-            <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+            <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-ring">
               <Search
                 className="h-4 w-4 shrink-0 text-muted-foreground"
                 aria-hidden="true"
@@ -109,7 +109,7 @@ const SidebarClusters = () => {
               <button
                 type="button"
                 onClick={collapseAll}
-                className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t('leftSidebar.clustersContent.collapseAll')}
               </button>
@@ -126,7 +126,7 @@ const SidebarClusters = () => {
                   aria-pressed={sortMode === 'ALPHABETICAL'}
                   onClick={() => setSortMode('ALPHABETICAL')}
                   className={cn(
-                    'cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     sortMode === 'ALPHABETICAL' &&
                       'underline underline-offset-2'
                   )}
@@ -140,7 +140,7 @@ const SidebarClusters = () => {
                   aria-pressed={sortMode === 'NUMBER_MENTIONS'}
                   onClick={() => setSortMode('NUMBER_MENTIONS')}
                   className={cn(
-                    'cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    'cursor-pointer border-none bg-transparent p-0 font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     sortMode === 'NUMBER_MENTIONS' &&
                       'underline underline-offset-2'
                   )}
@@ -168,7 +168,7 @@ const SidebarClusters = () => {
               disabled={!canUpdate}
               title={!canUpdate ? t('noUpdatePermission') : undefined}
               onClick={() => setIsEditOpen(true)}
-              className="h-11 w-full rounded-xl bg-primary px-4 text-base font-medium text-primary-foreground transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-11 w-full rounded-xl bg-primary px-4 text-base font-medium text-primary-foreground transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('leftSidebar.clustersContent.moveMentions')}
             </button>

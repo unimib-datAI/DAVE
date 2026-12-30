@@ -95,7 +95,7 @@ const DeleteCollectionModal = ({
                   onChange={(event) => setConfirmText(event.target.value)}
                   placeholder={t('typeToConfirmPlaceholder')}
                   aria-label={t('typeToConfirmPlaceholder')}
-                  className="h-12 w-full rounded-md bg-secondary px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary"
+                  className="h-12 w-full rounded-md bg-secondary px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
                 />
               </ModalBody>
               {deleteMutation.isError && (

@@ -8,7 +8,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const wrapperClasses =
-  'bg-muted border border-foreground rounded-[calc(var(--radius)/4)] text-foreground before:hidden after:hidden';
+  'bg-muted border border-ring rounded-[calc(var(--radius)/4)] text-foreground before:hidden after:hidden';
 const iconClasses = 'text-foreground';
 const iconSizeClasses = {
   sm: 'w-3 h-3',

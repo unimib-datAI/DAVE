@@ -47,7 +47,7 @@ const ActionButton = ({
       onClick?.();
     }}
     disabled={disabled}
-    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
   >
     {children}
   </button>
@@ -99,7 +99,7 @@ const CollectionRow = ({
           event.preventDefault();
           onSelect(collection);
         }}
-        className="flex flex-col gap-2 border-l-4 border-transparent py-5 pl-5 pr-32 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        className="flex flex-col gap-2 border-l-4 border-transparent py-5 pl-5 pr-32 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <div className="flex items-center gap-2">
           <Folder
@@ -141,7 +141,7 @@ const CollectionRow = ({
                   <Tooltip key={user.id} content={displayName} size="sm">
                     <span
                       tabIndex={0}
-                      className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="inline-flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Avatar
                         name={initial}

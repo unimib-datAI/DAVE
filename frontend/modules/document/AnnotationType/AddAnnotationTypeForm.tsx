@@ -2,7 +2,8 @@ import TypePill from '@/components/TypePill';
 import { useText } from '@/components';
 import { ascend, ParentNode } from '@/components/Tree';
 import { cn } from '@/lib/utils';
-import { Autocomplete, AutocompleteItem, Button } from '@heroui/react';
+import { Autocomplete, AutocompleteItem } from '@/components/Autocomplete';
+import { Button } from '@heroui/react';
 import { FormEvent, useId, useMemo, useState } from 'react';
 import {
   selectDocumentTaxonomy,
@@ -80,7 +81,7 @@ const AddAnnotationTypeForm = ({
           aria-invalid={exists}
           spellCheck="false"
           className={cn(
-            'h-12 w-full rounded-lg bg-secondary px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary',
+            'h-12 w-full rounded-lg bg-secondary px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring',
             exists && 'ring-2 ring-danger'
           )}
         />
@@ -106,24 +107,8 @@ const AddAnnotationTypeForm = ({
           }
           onClear={() => setParent('')}
           isClearable
-          variant="flat"
-          size="lg"
           placeholder={t('modals.addType.subtypePlaceholder')}
-          popoverProps={{ placement: 'bottom', shouldFlip: false }}
           maxListboxHeight={192}
-          scrollShadowProps={{ hideScrollBar: false }}
-          classNames={{
-            base: 'w-full',
-            popoverContent: 'bg-popover text-popover-foreground',
-          }}
-          inputProps={{
-            classNames: {
-              inputWrapper:
-                'bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary group-data-[focus-visible=true]:ring-primary group-data-[focus-visible=true]:ring-offset-0',
-              input:
-                'text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none',
-            },
-          }}
         >
           {(item) => (
             <AutocompleteItem

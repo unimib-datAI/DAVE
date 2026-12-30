@@ -4,7 +4,7 @@ import {
   Autocomplete,
   AutocompleteItem,
   AutocompleteSection,
-} from '@heroui/react';
+} from '@/components/Autocomplete';
 import { css } from '@emotion/css';
 import { darken, lighten } from 'polished';
 import { ProcessedCluster } from '../../DocumentProvider/types';
@@ -84,25 +84,9 @@ const MentionClusterSelect = ({
           .find((cluster) => String(cluster.id) === String(selectedKey));
         onSelectCluster(found ?? null);
       }}
-      variant="flat"
-      size="lg"
-      isVirtualized={false}
       placeholder={t('selectCluster')}
-      popoverProps={{ placement: 'bottom', shouldFlip: false }}
       maxListboxHeight={256}
       scrollShadowProps={{ isEnabled: false, hideScrollBar: false }}
-      classNames={{
-        base: 'w-full',
-        popoverContent: 'bg-popover text-popover-foreground',
-      }}
-      inputProps={{
-        classNames: {
-          inputWrapper:
-            'bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary group-data-[focus-visible=true]:ring-primary group-data-[focus-visible=true]:ring-offset-0',
-          input:
-            'text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none',
-        },
-      }}
       listboxProps={{
         emptyContent: t('leftSidebar.clustersContent.noResults'),
       }}

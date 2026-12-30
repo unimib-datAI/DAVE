@@ -64,7 +64,7 @@ const ClusterMentionsDetail = ({
             aria-label={t('leftSidebar.clustersContent.backToEntities')}
             title={t('leftSidebar.clustersContent.backToEntities')}
             onClick={onBack}
-            className="-ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="-ml-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ArrowLeft size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>
@@ -90,7 +90,7 @@ const ClusterMentionsDetail = ({
               data-mention-id={mention.id}
               type="button"
               onClick={() => revealAnnotation(mention.id)}
-              className="w-full shrink-0 cursor-pointer rounded-lg bg-secondary p-3 text-left text-sm leading-relaxed text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="w-full shrink-0 cursor-pointer rounded-lg bg-secondary p-3 text-left text-sm leading-relaxed text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {highlightMention(mention.mentionText, mention.mention, color)}
             </button>

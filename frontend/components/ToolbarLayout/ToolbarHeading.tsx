@@ -14,7 +14,7 @@ type ToolbarHeadingProps = {
 // Explicit text colors on link states so global anchor styles (antd's
 // a:hover blue) don't override the toolbar palette.
 const backButtonClass =
-  'mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground visited:text-foreground hover:bg-accent hover:text-foreground active:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+  'mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground visited:text-foreground hover:bg-accent hover:text-foreground active:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const ToolbarHeading = ({
   title,

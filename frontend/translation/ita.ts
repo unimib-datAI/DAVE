@@ -445,6 +445,9 @@ const t: Translation = {
         editLinks: 'Modifica link',
         searchType: 'Cerca un tipo',
         noTypes: 'Nessun tipo trovato',
+        noPrimaryLink:
+          'Questa annotazione non ha ancora un link corrispondente. Puoi aggiungerne uno o scegliere un candidato.',
+        noCandidates: 'Questa annotazione non ha link candidati.',
       },
       settingsContent: {
         title: 'Impostazioni annotazioni',
@@ -454,15 +457,6 @@ const t: Translation = {
         deleteType: 'Rimuovi tipo',
         empty: 'Nessun tipo di entità.',
       },
-    },
-    rightSidebar: {
-      title: 'Dettagli annotazione',
-      description: "Ispeziona i dettagli per l'annotazione selezionata.",
-      entityContext: 'Contesto entità',
-      typeHierarchy: 'Gerarchia tipi',
-      links: 'Link',
-      editBtn: 'Modifica',
-      emptyLinks: 'Questa annotazione non presenta alcun link.',
     },
     modals: {
       addType: {

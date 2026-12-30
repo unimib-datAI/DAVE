@@ -5,7 +5,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { createSelector } from 'reselect';
 import { DocumentContext, documentStateAtom } from './DocumentContext';
 import { ProcessedCluster, State, Action } from './types';
-import { getAnnotationTypes, getCandidateId, getEntityIndex } from './utils';
+import { getAnnotationTypes, getEntityIndex } from './utils';
 import { documentReducer } from './reducer';
 import { getMentionContext } from '@/utils/mentionContext';
 
@@ -302,40 +302,6 @@ export const selectDocumentClusters = createSelector(
     const clusterGroups = groupBy(clusters, (cluster) => cluster.type);
 
     return clusterGroups;
-  }
-);
-
-/**
- * Select linking features for the current entity
- */
-export const selectAnnotationFeatures = createSelector(
-  selectCurrentEntity,
-  (annotation) => {
-    if (!annotation) {
-      return undefined;
-    }
-    return annotation.features;
-    // const { candidates, top_candidate, ...rest } =
-    //   annotation.features.linking || {};
-
-    // if (!candidates) {
-    //   return undefined;
-    // }
-    // // order candidates
-    // const orderedCandidates = candidates.sort((a, b) => {
-    //   if (getCandidateId(a) === getCandidateId(top_candidate)) {
-    //     return -1;
-    //   }
-    //   if (getCandidateId(b) === getCandidateId(top_candidate)) {
-    //     return 1;
-    //   }
-    //   return b.score - a.score;
-    // });
-    // return {
-    //   candidates: orderedCandidates,
-    //   top_candidate,
-    //   ...rest,
-    // };
   }
 );
 

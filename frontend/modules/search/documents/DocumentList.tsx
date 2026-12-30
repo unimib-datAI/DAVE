@@ -52,7 +52,7 @@ const DocumentList = ({
                       ? { collectionId: activeCollection.id }
                       : undefined,
                   }}
-                  className="flex flex-col gap-2 border-l-4 border-transparent py-5 pl-5 pr-12 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                  className="flex flex-col gap-2 border-l-4 border-transparent py-5 pl-5 pr-12 transition-colors group-hover:border-primary group-hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <div className="flex items-center gap-2">
                     <FileText
@@ -85,7 +85,7 @@ const DocumentList = ({
                     aria-label={t('deleteDocument')}
                     title={t('deleteDocument')}
                     onClick={() => setDocumentToDelete(document)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 size={20} strokeWidth={1.75} />
                   </button>

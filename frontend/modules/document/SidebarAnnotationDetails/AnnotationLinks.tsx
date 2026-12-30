@@ -28,7 +28,7 @@ const CandidateLink = ({
 }) => (
   <div className="flex items-start gap-2">
     <FiLink
-      size={16}
+      size={14}
       strokeWidth={1.75}
       aria-hidden="true"
       className="mt-0.5 shrink-0 text-foreground"
@@ -57,7 +57,7 @@ const CandidateLink = ({
 const AnnotationLinks = ({ annotation }: AnnotationLinksProps) => {
   const t = useText('document');
   const { features } = annotation;
-  const [isOtherCandidatesOpen, setIsOtherCandidatesOpen] = useState(true);
+  const [isOtherCandidatesOpen, setIsOtherCandidatesOpen] = useState(false);
 
   const isNil = isAnnotationNil(annotation);
 
@@ -109,32 +109,32 @@ const AnnotationLinks = ({ annotation }: AnnotationLinksProps) => {
           />
         ) : (
           <p className="text-sm leading-snug text-muted-foreground">
-            {t('newEntityMessage')}
+            {t('leftSidebar.annotationDetailsContent.noPrimaryLink')}
           </p>
         )}
       </section>
-      {otherCandidates.length > 0 && (
-        <div className="rounded-xl bg-secondary">
-          <button
-            type="button"
-            aria-expanded={isOtherCandidatesOpen}
-            onClick={() => setIsOtherCandidatesOpen((open) => !open)}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <span className="text-sm text-muted-foreground">
-              {t('leftSidebar.annotationDetailsContent.otherCandidates')}
-            </span>
-            <ChevronDown
-              size={18}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className={cn(
-                'shrink-0 text-muted-foreground transition-transform',
-                isOtherCandidatesOpen && 'rotate-180'
-              )}
-            />
-          </button>
-          {isOtherCandidatesOpen && (
+      <div className="rounded-xl bg-secondary">
+        <button
+          type="button"
+          aria-expanded={isOtherCandidatesOpen}
+          onClick={() => setIsOtherCandidatesOpen((open) => !open)}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="text-sm text-muted-foreground">
+            {t('leftSidebar.annotationDetailsContent.otherCandidates')}
+          </span>
+          <ChevronDown
+            size={18}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className={cn(
+              'shrink-0 text-muted-foreground transition-transform',
+              isOtherCandidatesOpen && 'rotate-180'
+            )}
+          />
+        </button>
+        {isOtherCandidatesOpen &&
+          (otherCandidates.length > 0 ? (
             <div className="h-64 overflow-y-auto overscroll-contain px-4 pb-4">
               <div className="flex flex-col gap-4">
                 {otherCandidates.map((candidate, index) => (
@@ -146,9 +146,12 @@ const AnnotationLinks = ({ annotation }: AnnotationLinksProps) => {
                 ))}
               </div>
             </div>
-          )}
-        </div>
-      )}
+          ) : (
+            <p className="px-4 pb-4 text-sm leading-snug text-muted-foreground">
+              {t('leftSidebar.annotationDetailsContent.noCandidates')}
+            </p>
+          ))}
+      </div>
     </>
   );
 };

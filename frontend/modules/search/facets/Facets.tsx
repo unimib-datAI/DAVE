@@ -129,7 +129,7 @@ const Facets = ({
         <h2 className="text-2xl font-semibold text-foreground">
           {t('filtersTitle')}
         </h2>
-        <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-primary">
+        <div className="flex h-10 w-full items-center gap-2 rounded-lg bg-secondary px-3 focus-within:ring-2 focus-within:ring-ring">
           <Search
             className="h-4 w-4 shrink-0 text-muted-foreground"
             aria-hidden="true"

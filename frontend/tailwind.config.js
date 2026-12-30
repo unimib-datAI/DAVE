@@ -96,6 +96,9 @@ module.exports = {
       themes: {
         light: {
           colors: {
+            focus: {
+              DEFAULT: '#7C8FA8',
+            },
             primary: {
               50: '#F1F5F9',
               100: '#E2E8F0',
@@ -170,6 +173,9 @@ module.exports = {
         },
         dark: {
           colors: {
+            focus: {
+              DEFAULT: '#7C8FA8',
+            },
             primary: {
               50: '#F1F5F9',
               100: '#E2E8F0',

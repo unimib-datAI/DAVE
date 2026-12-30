@@ -443,6 +443,9 @@ const t: Translation = {
         editLinks: 'Edit links',
         searchType: 'Search a type',
         noTypes: 'No matching types',
+        noPrimaryLink:
+          "This annotation doesn't have a corresponding link yet. You can add one or choose a candidate.",
+        noCandidates: 'This annotation does not have candidate links.',
       },
       settingsContent: {
         title: 'Annotation Settings',
@@ -451,15 +454,6 @@ const t: Translation = {
         deleteType: 'Remove type',
         empty: 'No entity types yet.',
       },
-    },
-    rightSidebar: {
-      title: 'Annotation details',
-      description: 'Inspect the details for a selected annotation.',
-      entityContext: 'Entity context',
-      typeHierarchy: 'Type hierarchy',
-      links: 'Links',
-      editBtn: 'Edit',
-      emptyLinks: 'This annotation has not been linked to anything yet.',
     },
     modals: {
       addType: {
