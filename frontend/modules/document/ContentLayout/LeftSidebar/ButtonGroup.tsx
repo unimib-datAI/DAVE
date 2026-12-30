@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { useText } from '@/components';
 import { FiSettings } from '@react-icons/all-files/fi/FiSettings';
+import { FiLink } from '@react-icons/all-files/fi/FiLink';
 import { Tag } from 'lucide-react';
 import {
   selectDocumentAction,
@@ -25,6 +26,11 @@ const actionItems: ActionItem[] = [
     Icon: <Tag size={20} strokeWidth={1.75} aria-hidden="true" />,
     action: 'clusters',
     label: 'leftSidebar.actionsTooltips.clusters',
+  },
+  {
+    Icon: <FiLink size={20} strokeWidth={1.75} aria-hidden="true" />,
+    action: 'annotationDetails',
+    label: 'leftSidebar.actionsTooltips.annotationDetails',
   },
   {
     Icon: <FiSettings size={20} strokeWidth={1.75} aria-hidden="true" />,

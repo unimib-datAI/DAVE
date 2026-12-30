@@ -17,12 +17,6 @@ import dynamic from 'next/dynamic';
 import withLocale from '@/components/TranslationProvider/withLocale';
 import { useRouter } from 'next/router';
 
-const SidebarAnnotationDetails = dynamic(
-  () =>
-    import(
-      '../../modules/document/SidebarAnnotationDetails/SidebarAnnotationDetails'
-    )
-);
 const NewAnnotationSetModal = dynamic(
   () =>
     import('../../modules/document/NewAnnotationSetModal/NewAnnotationSetModal')
@@ -69,7 +63,6 @@ const Document: NextPageWithLayout = () => {
           <ViewProvider key={index} viewIndex={index} isLoading={false} />
         ))}
       </MultiPane>
-      <SidebarAnnotationDetails />
       <NewAnnotationSetModal />
     </>
   );

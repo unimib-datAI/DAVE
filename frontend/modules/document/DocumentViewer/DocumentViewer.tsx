@@ -16,12 +16,14 @@ import { message } from 'antd';
 import { useText } from '@/components';
 import { normalizeSelection } from '@/lib/ner/core/selection';
 import {
+  selectDocumentAction,
   selectDocumentAnnotationMode,
   selectDocumentEraserMode,
   selectDocumentSectionAnnotations,
   selectDocumentTaxonomy,
   selectDocumentText,
   selectFilteredEntityAnnotationsWithSearch,
+  selectDocumentLeftSidebarOpen,
   selectHighlightAnnotationId,
   selectSectionsSidebar,
   useDocumentDispatch,
@@ -60,6 +62,8 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   const annotationMode = useSelector(selectDocumentAnnotationMode);
   const eraserMode = useSelector(selectDocumentEraserMode);
   const highlightAnnotationId = useSelector(selectHighlightAnnotationId);
+  const action = useSelector(selectDocumentAction);
+  const isLeftSidebarOpen = useSelector(selectDocumentLeftSidebarOpen);
   const sectionsSidebar = useSelector(selectSectionsSidebar);
   const [pendingSelection, setPendingSelection] =
     useState<AnnotationSelection | null>(null);
@@ -103,10 +107,20 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
   // Memoize event handlers to prevent unnecessary re-renders
   const handleTagClick = useCallback(
     (event: MouseEvent, annotation: EntityAnnotation) => {
-      // Log the full annotation to the console
+      const isAnnotationDetailsOpen =
+        isLeftSidebarOpen && action.value === 'annotationDetails';
+      const isTogglingSelectedAnnotation =
+        isAnnotationDetailsOpen && highlightAnnotationId === annotation.id;
 
-      // Batch related dispatch actions to improve performance
       requestAnimationFrame(() => {
+        if (isTogglingSelectedAnnotation) {
+          dispatch({
+            type: 'changeAction',
+            payload: { action: 'annotationDetails' },
+          });
+          return;
+        }
+
         dispatch({
           type: 'highlightAnnotation',
           payload: { annotationId: annotation.id },
@@ -120,9 +134,22 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
             annotationId: annotation.id,
           },
         });
+        dispatch({
+          type: 'setUI',
+          payload: {
+            action: { value: 'annotationDetails' },
+            leftActionBarOpen: true,
+          },
+        });
       });
     },
-    [dispatch, viewIndex]
+    [
+      action.value,
+      dispatch,
+      highlightAnnotationId,
+      isLeftSidebarOpen,
+      viewIndex,
+    ]
   );
 
   const handleTagDelete = useCallback(

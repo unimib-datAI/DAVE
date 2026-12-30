@@ -53,6 +53,13 @@ export type Action =
         additional_candidates?: Candidate[];
       };
     }
+  | {
+      type: 'editAnnotationTypes';
+      payload: {
+        annotationId: number;
+        types: string[];
+      };
+    }
   | { type: 'deleteAnnotation'; payload: { viewIndex: number; id: number } }
   | {
       type: 'moveEntities';
@@ -84,7 +91,7 @@ export type AnnotationType = {
 };
 export type AnnotationTypeMap = Record<string, AnnotationType>;
 
-export type UIAction = 'clusters' | 'settings';
+export type UIAction = 'clusters' | 'annotationDetails' | 'settings';
 
 export type Taxonomy = TreeItem[];
 export type FlattenedTaxonomy = FlatTreeObj;

@@ -302,6 +302,7 @@ export type Translation = {
     leftSidebar: {
       actionsTooltips: {
         clusters: string;
+        annotationDetails: string;
         settings: string;
       };
       clustersContent: {
@@ -329,6 +330,18 @@ export type Translation = {
         helpExampleNewType: string;
         helpExampleNewEntity: string;
         helpExampleJoin: string;
+      };
+      annotationDetailsContent: {
+        title: string;
+        description: string;
+        empty: string;
+        context: string;
+        type: string;
+        link: string;
+        otherCandidates: string;
+        editLinks: string;
+        searchType: string;
+        noTypes: string;
       };
       settingsContent: {
         title: string;

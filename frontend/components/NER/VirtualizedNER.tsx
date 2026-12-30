@@ -19,7 +19,7 @@ import {
 import EntityNode from './EntityNode';
 import { scrollUntilCentered } from './scrollUntilCentered';
 import { getSelectedOffsets } from './selectedOffsets';
-import { NERContext, REVEAL_HIGHLIGHT_DURATION_MS } from './nerContext';
+import { NERContext } from './nerContext';
 import Section from './Section';
 import TextNode, { SelectionNode } from './TextNode';
 
@@ -47,7 +47,7 @@ const Container = styled.div({
   '& [data-ner-text]': {
     transition: 'opacity 200ms ease-out',
   },
-  '&[data-reveal-active="true"] [data-ner-text]': {
+  '&[data-highlight-active="true"] [data-ner-text]': {
     opacity: 0.35,
   },
 });
@@ -262,55 +262,10 @@ const VirtualizedNER = memo(
       return virtualizedChunks.findIndex((chunk) => chunk.some(hasIt));
     }, [highlightAnnotation, virtualizedChunks]);
 
-    // Active while the revealed annotation animates: other annotations dim
-    const [isRevealActive, setIsRevealActive] = useState(false);
-
-    useEffect(() => {
-      if (highlightChunkIndex < 0) {
-        setIsRevealActive(false);
-        return;
-      }
-
-      let cancelled = false;
-      let frame = 0;
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      let attempts = 0;
-
-      // Start when the target block is rendered, so the dimming ends with the
-      // scale animation instead of starting while the document is scrolling
-      const start = () => {
-        if (cancelled) return;
-        const target = contentRef.current?.querySelector(
-          `#entity-tag-${highlightAnnotation}`
-        );
-        if (!target) {
-          if (++attempts > 300) {
-            setIsRevealActive(false);
-            return;
-          }
-          frame = requestAnimationFrame(start);
-          return;
-        }
-        setIsRevealActive(true);
-        timeout = setTimeout(
-          () => setIsRevealActive(false),
-          REVEAL_HIGHLIGHT_DURATION_MS
-        );
-      };
-
-      frame = requestAnimationFrame(start);
-      return () => {
-        cancelled = true;
-        cancelAnimationFrame(frame);
-        if (timeout !== undefined) clearTimeout(timeout);
-      };
-    }, [highlightAnnotation, highlightChunkIndex]);
-
     const contextValue = useMemo(
       () => ({
         getTaxonomyNode,
         highlightAnnotation,
-        isRevealActive,
         renderContentHover,
         onTagClick: handleTagClick,
         onTagDelete: handleTagDelete,
@@ -318,7 +273,6 @@ const VirtualizedNER = memo(
       [
         getTaxonomyNode,
         highlightAnnotation,
-        isRevealActive,
         renderContentHover,
         handleTagClick,
         handleTagDelete,
@@ -445,7 +399,13 @@ const VirtualizedNER = memo(
 
     return (
       <NERContext.Provider value={contextValue}>
-        <Container data-reveal-active={isRevealActive ? 'true' : 'false'}>
+        <Container
+          data-highlight-active={
+            highlightAnnotation != null && highlightAnnotation !== -1
+              ? 'true'
+              : 'false'
+          }
+        >
           <VirtualContainer ref={contentRef}>
             <VirtualContent
               style={{

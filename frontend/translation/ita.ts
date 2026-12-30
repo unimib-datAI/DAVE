@@ -396,6 +396,7 @@ const t: Translation = {
     leftSidebar: {
       actionsTooltips: {
         clusters: 'Entità',
+        annotationDetails: 'Dettagli annotazione',
         settings: 'Impostazioni annotazioni',
       },
       clustersContent: {
@@ -431,6 +432,19 @@ const t: Translation = {
           'Annotare “John Smith” come {personPill} crea una nuova entità {personPill} chiamata “John Smith”, perché il testo è diverso.',
         helpExampleJoin:
           'Se “Smith” e “John Smith” si riferiscono alla stessa cosa, usa “Sposta menzioni” per spostare le loro menzioni in un’unica entità.',
+      },
+      annotationDetailsContent: {
+        title: 'Dettagli annotazione',
+        description:
+          "Clicca su un'annotazione nel documento per vederne i dettagli",
+        empty: 'Clicca su una menzione per iniziare',
+        context: 'Contesto',
+        type: 'Tipo',
+        link: 'Link',
+        otherCandidates: 'Altri candidati',
+        editLinks: 'Modifica link',
+        searchType: 'Cerca un tipo',
+        noTypes: 'Nessun tipo trovato',
       },
       settingsContent: {
         title: 'Impostazioni annotazioni',

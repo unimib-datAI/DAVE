@@ -20,6 +20,9 @@ const content: Record<UIAction, ComponentType> = {
   clusters: dynamic(() => import('../../SidebarClusters/SidebarClusters'), {
     suspense: true,
   }),
+  annotationDetails: dynamic(
+    () => import('../../SidebarAnnotationDetails/SidebarAnnotationDetailsPane')
+  ),
   settings: dynamic(
     () => import('../../SidebarAnnotationSettings/SidebarAnnotationSettings')
   ),

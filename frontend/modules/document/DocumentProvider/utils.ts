@@ -101,6 +101,9 @@ export const toggleLeftSidebar = (
 ) => {
   if (state.ui.action.value === payload.action) {
     state.ui.leftActionBarOpen = !state.ui.leftActionBarOpen;
+    if (!state.ui.leftActionBarOpen) {
+      state.ui.highlightAnnotation.entityId = -1;
+    }
   } else {
     state.ui.leftActionBarOpen = true;
   }

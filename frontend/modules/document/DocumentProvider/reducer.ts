@@ -308,6 +308,39 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
       typeFilter.push(types[0]);
     }
   },
+  editAnnotationTypes: (state, payload) => {
+    const { views, selectedEntity } = state.ui;
+    if (!selectedEntity) {
+      return state;
+    }
+
+    const { annotationId, types } = payload;
+    if (types.length === 0) {
+      return state;
+    }
+    const { viewIndex } = selectedEntity;
+
+    const { activeAnnotationSet } = views[viewIndex];
+    const { annotations } = state.data.annotation_sets[activeAnnotationSet];
+    state.data.annotation_sets[activeAnnotationSet].annotations =
+      annotations.map((ann) => {
+        if (ann.id !== annotationId) {
+          return ann;
+        }
+        return {
+          ...ann,
+          type: types[0],
+          features: {
+            ...ann.features,
+            types: types.slice(1),
+          },
+        } as Annotation<AdditionalAnnotationProps>;
+      });
+    const { typeFilter } = state.ui.views[viewIndex];
+    if (!typeFilter.includes(types[0])) {
+      typeFilter.push(types[0]);
+    }
+  },
   deleteAnnotation: (state, payload) => {
     const { views } = state.ui;
     const { viewIndex, id } = payload;
@@ -465,6 +498,7 @@ const DIRTYING_ACTIONS = new Set<Action['type']>([
   'udpateAnnotationSets',
   'addAnnotation',
   'editAnnotation',
+  'editAnnotationTypes',
   'deleteAnnotation',
   'moveEntities',
   'deleteTaxonomyType', // removes annotations of the deleted type

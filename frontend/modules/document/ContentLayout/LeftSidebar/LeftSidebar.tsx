@@ -6,6 +6,7 @@ import {
 } from '@/lib/sidePanel';
 import { cn } from '@/lib/utils';
 import {
+  selectDocumentAction,
   selectDocumentLeftSidebarOpen,
   useSelector,
 } from '../../DocumentProvider/selectors';
@@ -13,6 +14,7 @@ import ActionSidebar from './ActionSidebar';
 import ActionSidebarContent from './ActionSidebarContent';
 
 const DOCUMENT_PANEL_WIDTH = 320;
+const ANNOTATION_DETAILS_PANEL_WIDTH = 384;
 
 type LeftSidebarProps = PropsWithChildren<{
   rightOffset?: number;
@@ -20,13 +22,18 @@ type LeftSidebarProps = PropsWithChildren<{
 
 const LeftSidebar = ({ children, rightOffset = 0 }: LeftSidebarProps) => {
   const open = useSelector(selectDocumentLeftSidebarOpen);
+  const action = useSelector(selectDocumentAction);
+  const panelWidth =
+    action.value === 'annotationDetails'
+      ? ANNOTATION_DETAILS_PANEL_WIDTH
+      : DOCUMENT_PANEL_WIDTH;
 
   return (
     <>
       <div
         style={{
           marginLeft:
-            (open ? DOCUMENT_PANEL_WIDTH : 0) +
+            (open ? panelWidth : 0) +
             SIDE_PANEL_RIBBON_WIDTH +
             SIDE_PANEL_RIBBON_MARGIN * 2,
           marginRight: rightOffset,
@@ -41,16 +48,16 @@ const LeftSidebar = ({ children, rightOffset = 0 }: LeftSidebarProps) => {
       <aside
         aria-hidden={!open}
         inert={!open}
-        style={{ width: DOCUMENT_PANEL_WIDTH }}
+        style={{ width: panelWidth }}
         className={cn(
           'absolute bottom-0 left-0 top-0 z-20 bg-background will-change-transform',
-          `transition-transform ${SIDE_PANEL_TIMING_CLASSES}`,
+          `transition-[width,transform] ${SIDE_PANEL_TIMING_CLASSES}`,
           open ? 'translate-x-0' : 'pointer-events-none -translate-x-full'
         )}
       >
         {open && <ActionSidebarContent />}
       </aside>
-      <ActionSidebar isOpen={open} panelWidth={DOCUMENT_PANEL_WIDTH} />
+      <ActionSidebar isOpen={open} panelWidth={panelWidth} />
     </>
   );
 };
