@@ -1,170 +1,244 @@
-import { Flex, useText } from '@/components';
-import { useForm, useInput } from '@/hooks';
+import { useText } from '@/components';
+import { Checkbox } from '@/components/Checkbox';
+import { cn } from '@/lib/utils';
 import { Candidate, EntityAnnotation } from '@/server/routers/document';
-import styled from '@emotion/styled';
-import { Button, Input, ModalBody, ModalFooter } from '@heroui/react';
-import Text from '@/components/HtmlText';
-import { FiSearch } from '@react-icons/all-files/fi/FiSearch';
-import { Dispatch, SetStateAction, useMemo } from 'react';
-import {
-  selectDocumentText,
-  useDocumentDispatch,
-  useSelector,
-} from '../../DocumentProvider/selectors';
-import EntityContext from '../EntityContext';
-import TypesHierarchy from '../TypesHierarchy';
-import AddLinkItem from './AddLinkItem';
-import LinkList from './LinkList';
-import SelectType from './SelectType';
+import { Button, ModalBody, ModalFooter } from '@heroui/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDocumentDispatch } from '../../DocumentProvider/selectors';
 
-type FormProps = {
+type EditAnnotationFormProps = {
   annotation: EntityAnnotation;
-  setAnnotation: Dispatch<SetStateAction<EntityAnnotation | undefined>>;
-  setVisible: (value: boolean) => void;
 };
 
-type FormState = {
-  types: string[];
-  linkCandidate: {
-    url: string;
-    title: string;
+type LinkCandidate = {
+  title: string;
+  url: string;
+};
+
+const isAnnotationNil = (annotation: EntityAnnotation) => {
+  const { features } = annotation;
+  if (features.is_nil === undefined) {
+    return features.linking?.is_nil ?? false;
+  }
+  return features.is_nil;
+};
+
+const getPrimaryCandidate = (
+  annotation: EntityAnnotation
+): LinkCandidate | null => {
+  if (isAnnotationNil(annotation)) return null;
+  const { features } = annotation;
+  const topCandidate = features.linking?.top_candidate;
+  const url = features.url || topCandidate?.url;
+  if (!url) return null;
+  return {
+    title: features.title || topCandidate?.title || url,
+    url,
   };
 };
 
-// The form sits between ModalContent and ModalBody; without flex/min-height
-// here the body never gets a bounded height, so it cannot scroll and its
-// content spills out of the modal.
-const Form = styled.form({
-  display: 'flex',
-  flexDirection: 'column',
-  flex: '1 1 auto',
-  minHeight: 0,
-  minWidth: 0,
-});
-
-function matchTitleContains(items: Candidate[], value: string) {
-  const regex = new RegExp(value, 'i');
-  return items.filter((cand) => cand.title.match(regex));
-}
-
-const EditAnnotationForm = ({
-  annotation,
-  setAnnotation,
-  setVisible,
-}: FormProps) => {
-  const t = useText('document');
-  const {
-    type,
-    features: {
-      is_nil,
-      title,
-      url,
-      types,
-      additional_candidates,
-      // linking: {
-      //   candidates,
-      //   top_candidate
-      // } = {}
-    },
-  } = annotation;
-  const resolvedTypes = Array.from(new Set([type, ...(types || [])]));
-
-  const { value, register, onSubmit } = useForm<FormState>({
-    types: resolvedTypes,
-    linkCandidate: { url, title },
+const getOtherCandidates = (
+  annotation: EntityAnnotation,
+  primary: LinkCandidate | null
+): Candidate[] => {
+  const { features } = annotation;
+  const source: Candidate[] =
+    features.additional_candidates &&
+    features.additional_candidates.length > 0
+      ? features.additional_candidates
+      : features.linking?.candidates ?? [];
+  const seen = new Set<string>();
+  return source.filter((candidate) => {
+    if (!candidate.url || candidate.url === primary?.url) return false;
+    if (seen.has(candidate.url)) return false;
+    seen.add(candidate.url);
+    return true;
   });
-  const { binds: searchBinds } = useInput('');
-  const text = useSelector(selectDocumentText);
-  const dispatch = useDocumentDispatch();
+};
 
-  const handleSubmit = (data: FormState) => {
+type CandidateItemProps = {
+  candidate: LinkCandidate;
+  isPrimary: boolean;
+  onSelectPrimary?: (candidate: LinkCandidate) => void;
+  onUnsetPrimary?: () => void;
+  className?: string;
+};
+
+const CandidateItem = ({
+  candidate,
+  isPrimary,
+  onSelectPrimary,
+  onUnsetPrimary,
+  className,
+}: CandidateItemProps) => (
+  <div className={cn('flex items-start gap-3', className)}>
+    <Checkbox
+      aria-label={candidate.title || candidate.url}
+      isSelected={isPrimary}
+      onValueChange={() => {
+        if (isPrimary) onUnsetPrimary?.();
+        else onSelectPrimary?.(candidate);
+      }}
+      className="mt-0.5 shrink-0"
+    />
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="break-words text-base font-medium leading-snug text-foreground">
+        {candidate.title || candidate.url}
+      </span>
+      <a
+        href={candidate.url}
+        target="_blank"
+        rel="noreferrer"
+        className="break-all text-sm text-primary-500 underline underline-offset-2 hover:text-primary-700 hover:underline"
+      >
+        {candidate.url}
+      </a>
+    </div>
+  </div>
+);
+
+type SwapState = {
+  outgoingUrl: string;
+  incomingUrl: string;
+  isFadingOut: boolean;
+};
+
+const SWAP_FADE_MS = 150;
+
+const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
+  const t = useText('document');
+  const dispatch = useDocumentDispatch();
+  const [swap, setSwap] = useState<SwapState | null>(null);
+  const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(
+    () => () => {
+      timeoutsRef.current.forEach(clearTimeout);
+    },
+    []
+  );
+
+  const primaryCandidate = useMemo(
+    () => getPrimaryCandidate(annotation),
+    [annotation]
+  );
+  const otherCandidates = useMemo(
+    () => getOtherCandidates(annotation, primaryCandidate),
+    [annotation, primaryCandidate]
+  );
+
+  const scheduleTimeout = (callback: () => void, delay: number) => {
+    const timeoutId = setTimeout(callback, delay);
+    timeoutsRef.current.push(timeoutId);
+  };
+
+  const handleSelectPrimary = (candidate: LinkCandidate) => {
+    if (swap) return;
+    const outgoingUrl = primaryCandidate?.url ?? '';
+    const incomingUrl = candidate.url;
+    setSwap({ outgoingUrl, incomingUrl, isFadingOut: true });
+
+    scheduleTimeout(() => {
+      dispatch({
+        type: 'editAnnotation',
+        payload: {
+          annotationId: annotation.id,
+          topCandidate: { title: candidate.title, url: candidate.url },
+          types: Array.from(
+            new Set([annotation.type, ...(annotation.features.types || [])])
+          ),
+        },
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setSwap((current) =>
+            current ? { ...current, isFadingOut: false } : current
+          );
+          scheduleTimeout(() => setSwap(null), SWAP_FADE_MS);
+        });
+      });
+    }, SWAP_FADE_MS);
+  };
+
+  const handleUnsetPrimary = () => {
+    if (swap) return;
     dispatch({
       type: 'editAnnotation',
       payload: {
         annotationId: annotation.id,
-        topCandidate: data.linkCandidate,
-        types: data.types,
+        topCandidate: null,
+        types: Array.from(
+          new Set([annotation.type, ...(annotation.features.types || [])])
+        ),
       },
     });
-    setVisible(false);
   };
 
-  const filteredCandidates = useMemo(() => {
-    if (!additional_candidates) return [];
-    return matchTitleContains(additional_candidates, searchBinds.value);
-  }, [additional_candidates, searchBinds.value]);
-
-  const tempAnn = {
-    ...annotation,
-    type: value.types[0],
-    features: {
-      ...annotation.features,
-      types: value.types.slice(1),
-    },
+  const getSwapClassName = (url: string) => {
+    if (!swap) return undefined;
+    if (url !== swap.outgoingUrl && url !== swap.incomingUrl) return undefined;
+    return cn(
+      'transition-opacity duration-150',
+      swap.isFadingOut ? 'opacity-0' : 'opacity-100'
+    );
   };
 
   return (
-    <Form onSubmit={onSubmit(handleSubmit)}>
-      <ModalBody
-        style={{ padding: '0px 24px', overflowY: 'auto', minHeight: 0 }}
-      >
-        <Flex direction="column" gap="10px">
-          <Flex direction="column">
-            <Text size={20}>{t('modals.editAnnotation.context')}</Text>
-            {text && <EntityContext text={text} annotation={tempAnn} />}
-          </Flex>
-          <Flex direction="column">
-            <Text size={20}>{t('modals.editAnnotation.type')}</Text>
-            <Text size={16} css={{ color: 'rgba(0,0,0,0.5)' }}>
-              {t('modals.editAnnotation.typeDescription')}
-            </Text>
-          </Flex>
-          <SelectType {...register('types')} />
-          {value.types.map((type, index) => (
-            <Flex key={type} direction="row" alignItems="center" gap="5px">
-              <Text size={11} b>
-                {index + 1}.
-              </Text>
-              <TypesHierarchy type={type} />
-            </Flex>
-          ))}
-          <Flex direction="column">
-            <Text size={20}>{t('modals.editAnnotation.links')}</Text>
-            <Text size={16} css={{ color: 'rgba(0,0,0,0.5)' }}>
-              {t('modals.editAnnotation.linksDescription')}
-            </Text>
-          </Flex>
-
-          <Input
-            aria-label="Search link"
-            placeholder={t('modals.editAnnotation.searchLink')}
-            {...searchBinds}
-            startContent={<FiSearch />}
-          />
-          <AddLinkItem
-            annotation={annotation}
-            setAnnotation={setAnnotation}
-            setVisible={setVisible}
-          />
-          <LinkList
-            candidates={filteredCandidates}
-            {...register('linkCandidate')}
-          />
-        </Flex>
+    <>
+      <ModalBody className="gap-6 px-8 pb-2 pt-4">
+        <section className="flex flex-col gap-3">
+          <h3 className="text-base font-semibold text-foreground">
+            {t('modals.editAnnotation.primaryLink')}
+          </h3>
+          {primaryCandidate ? (
+            <CandidateItem
+              candidate={primaryCandidate}
+              isPrimary
+              onUnsetPrimary={handleUnsetPrimary}
+              className={getSwapClassName(primaryCandidate.url)}
+            />
+          ) : (
+            <p className="text-sm leading-snug text-muted-foreground">
+              {t('leftSidebar.annotationDetailsContent.noPrimaryLink')}
+            </p>
+          )}
+        </section>
+        <section className="flex flex-col gap-3">
+          <h3 className="text-base font-semibold text-foreground">
+            {t('modals.editAnnotation.otherCandidates')}
+          </h3>
+          <div className="h-[440px] overflow-y-auto overscroll-contain rounded-xl bg-secondary p-6">
+            {otherCandidates.length > 0 ? (
+              <div className="flex flex-col gap-6">
+                {otherCandidates.map((candidate) => (
+                  <CandidateItem
+                    key={candidate.url}
+                    candidate={candidate}
+                    isPrimary={false}
+                    onSelectPrimary={handleSelectPrimary}
+                    className={getSwapClassName(candidate.url)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm leading-snug text-muted-foreground">
+                {t('leftSidebar.annotationDetailsContent.noCandidates')}
+              </p>
+            )}
+          </div>
+        </section>
       </ModalBody>
-      <ModalFooter>
+      <ModalFooter className="px-8 pb-8 pt-2">
         <Button
-          variant="flat"
-          onPress={() => setVisible(false)}
-          style={{ background: 'rgba(0,0,0,0.1)', color: 'rgba(0,0,0,0.6)' }}
+          type="button"
+          color="primary"
+          radius="sm"
+          className="h-11 w-full text-base font-medium"
         >
-          {t('modals.editAnnotation.btnCancel')}
-        </Button>
-        <Button type="submit" color="primary">
-          {t('modals.editAnnotation.btnConfirm')}
+          {t('modals.editAnnotation.addLink')}
         </Button>
       </ModalFooter>
-    </Form>
+    </>
   );
 };
 

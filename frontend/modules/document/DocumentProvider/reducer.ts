@@ -254,8 +254,10 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
           features: {
             ...ann.features,
             types: types.slice(1),
-            ...topCandidate,
-            is_nil: false,
+            ...(topCandidate ?? {}),
+            ...(topCandidate === null
+              ? { title: '', url: '', is_nil: true }
+              : { is_nil: false }),
             ...(additional_candidates !== undefined && {
               additional_candidates,
             }),

@@ -47,6 +47,7 @@ export type Action =
               url: string;
               title: string;
             }
+          | null
           | undefined;
         additional_candidates?: Candidate[];
       };

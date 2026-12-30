@@ -380,6 +380,10 @@ export type Translation = {
       };
       editAnnotation: {
         title: string;
+        description: string;
+        primaryLink: string;
+        otherCandidates: string;
+        addLink: string;
         context: string;
         type: string;
         typeDescription: string;

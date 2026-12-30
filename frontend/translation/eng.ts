@@ -484,7 +484,12 @@ const t: Translation = {
         presetInput: 'Preset',
       },
       editAnnotation: {
-        title: 'Edit entity annotation',
+        title: 'Edit links',
+        description:
+          'Select the link you want to be the primary. This is the one that will appear in the document.',
+        primaryLink: 'Primary Link',
+        otherCandidates: 'Other Candidates',
+        addLink: 'Add Link',
         context: 'Context',
         type: 'Type',
         typeDescription:

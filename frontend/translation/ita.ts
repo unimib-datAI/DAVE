@@ -487,7 +487,12 @@ const t: Translation = {
         presetInput: 'Preset',
       },
       editAnnotation: {
-        title: 'Modifica annotazione',
+        title: 'Modifica link',
+        description:
+          'Seleziona il link che vuoi impostare come primario. È quello che apparirà nel documento.',
+        primaryLink: 'Link primario',
+        otherCandidates: 'Altri candidati',
+        addLink: 'Aggiungi link',
         context: 'Contesto',
         type: 'Tipo',
         typeDescription:

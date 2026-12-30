@@ -46,7 +46,7 @@ const CandidateLink = ({
         href={url}
         target="_blank"
         rel="noreferrer"
-        className="break-all text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        className="break-all text-xs text-primary-500 underline underline-offset-2 transition-none hover:text-primary-700 hover:underline"
       >
         {url}
       </a>
