@@ -13,11 +13,15 @@ import {
   useCallback,
   useMemo,
   useState,
+  FocusEvent,
   MouseEvent,
   PointerEvent,
+  cloneElement,
+  isValidElement,
 } from 'react';
 import { keyframes } from '@emotion/react';
 import { REVEAL_HIGHLIGHT_DURATION_MS, useNERContext } from './nerContext';
+import { useAnnotationTooltipIntent } from './useAnnotationTooltipIntent';
 import {
   selectDocumentAnnotationMode,
   selectDocumentEraserMode,
@@ -27,6 +31,11 @@ import {
 } from '../../modules/document/DocumentProvider/selectors';
 
 type EntityNodeProps = EntityNodeType<AdditionalAnnotationProps>;
+
+type TooltipContentInteractionProps = {
+  onPointerEnter?: (event: PointerEvent<HTMLElement>) => void;
+  onPointerLeave?: (event: PointerEvent<HTMLElement>) => void;
+};
 
 // Prefix of values encrypted by the Vault transit engine (vault:v<key version>:)
 const VAULT_PREFIX = /^vault:v\d+:/;
@@ -85,7 +94,8 @@ const Tag = styled.span<{
   highlight: boolean;
   isDimmed: boolean;
   isEraserTarget: boolean;
-}>(({ color, highlight, isDimmed, isEraserTarget }) => ({
+  isHoverable: boolean;
+}>(({ color, highlight, isDimmed, isEraserTarget, isHoverable }) => ({
   // Inline, so that a long annotation wraps with the text around it and keeps
   // its line breaks; each line fragment gets its own border and padding
   display: 'inline',
@@ -111,6 +121,12 @@ const Tag = styled.span<{
   ...(isDimmed && {
     opacity: 0.35,
   }),
+  ...(isHoverable &&
+    !highlight && {
+      '&:hover': {
+        background: lighten(0.05, color),
+      },
+    }),
   ...(isEraserTarget && {
     '&:hover': {
       background: transparentize(0.6, lighten(0.1, color)),
@@ -156,6 +172,21 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       crossOffset: 0,
       lineOffset: 0,
     });
+    const usesIntentionalTooltip = Boolean(hoverTooltipProps);
+    const {
+      isOpen: isTooltipOpen,
+      triggerHandlers,
+      contentHandlers,
+    } = useAnnotationTooltipIntent({
+      id: annotation.id,
+      enabled:
+        usesIntentionalTooltip &&
+        Boolean(renderContentHover) &&
+        !annotationMode &&
+        !eraserMode,
+      delay: hoverTooltipProps?.delay ?? 0,
+      closeDelay: hoverTooltipProps?.closeDelay ?? 150,
+    });
 
     const handleTagPointerMove = useCallback(
       (event: PointerEvent<HTMLSpanElement>) => {
@@ -174,6 +205,39 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       },
       [renderContentHover, annotationMode, eraserMode]
     );
+
+    const handleTagPointerEnter = useCallback(
+      (event: PointerEvent<HTMLSpanElement>) => {
+        handleTagPointerMove(event);
+        triggerHandlers.onPointerEnter(event);
+      },
+      [handleTagPointerMove, triggerHandlers]
+    );
+
+    const handleTagPointerLeave = useCallback(
+      (event: PointerEvent<HTMLSpanElement>) => {
+        triggerHandlers.onPointerLeave(event);
+      },
+      [triggerHandlers]
+    );
+
+    const handleTagPointerDown = useCallback(
+      (event: PointerEvent<HTMLSpanElement>) => {
+        triggerHandlers.onPointerDown(event);
+      },
+      [triggerHandlers]
+    );
+
+    const handleTagFocus = useCallback(
+      (event: FocusEvent<HTMLSpanElement>) => {
+        triggerHandlers.onFocus(event);
+      },
+      [triggerHandlers]
+    );
+
+    const handleTagBlur = useCallback(() => {
+      triggerHandlers.onBlur();
+    }, [triggerHandlers]);
 
     const handleTagClick = useCallback(
       (ann: Annotation<AdditionalAnnotationProps>) => (event: MouseEvent) => {
@@ -297,6 +361,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             isDimmed={isDimmed}
             color={color}
             isEraserTarget={eraserMode && !annotationMode}
+            isHoverable={!annotationMode && !eraserMode}
             onClick={
               annotationMode
                 ? undefined
@@ -307,8 +372,12 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             }
             onMouseEnter={handleOnTagEnter(annotation)}
             onMouseLeave={handleOnTagLeave(annotation)}
-            onPointerEnter={handleTagPointerMove}
+            onPointerEnter={handleTagPointerEnter}
             onPointerMove={handleTagPointerMove}
+            onPointerLeave={handleTagPointerLeave}
+            onPointerDown={handleTagPointerDown}
+            onFocus={handleTagFocus}
+            onBlur={handleTagBlur}
           >
             {showTypeLabels && (
               <TagLabel color={color} data-type-label>
@@ -325,15 +394,36 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             : null;
 
         if (hoverContent) {
+          const tooltipContent =
+            usesIntentionalTooltip &&
+            isValidElement<TooltipContentInteractionProps>(hoverContent)
+              ? cloneElement(hoverContent, contentHandlers)
+              : hoverContent;
+
+          if (usesIntentionalTooltip) {
+            return (
+              <Tooltip
+                placement="top"
+                {...hoverTooltipProps}
+                trigger="focus"
+                isOpen={isTooltipOpen}
+                offset={
+                  (hoverTooltipProps?.offset ?? 7) -
+                  hoverLinePlacement.lineOffset
+                }
+                crossOffset={hoverLinePlacement.crossOffset}
+                content={tooltipContent}
+              >
+                {tagElement}
+              </Tooltip>
+            );
+          }
+
           return (
             <Tooltip
               placement="top"
               {...hoverTooltipProps}
-              offset={
-                (hoverTooltipProps?.offset ?? 7) - hoverLinePlacement.lineOffset
-              }
-              crossOffset={hoverLinePlacement.crossOffset}
-              content={hoverContent}
+              content={tooltipContent}
             >
               {tagElement}
             </Tooltip>
@@ -352,12 +442,20 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         handleTagDelete,
         handleOnTagEnter,
         handleOnTagLeave,
+        handleTagPointerMove,
+        handleTagPointerEnter,
+        handleTagPointerLeave,
+        handleTagPointerDown,
+        handleTagFocus,
+        handleTagBlur,
         getTypesText,
         showTypeLabels,
         renderContentHover,
         hoverTooltipProps,
         hoverLinePlacement,
-        handleTagPointerMove,
+        usesIntentionalTooltip,
+        isTooltipOpen,
+        contentHandlers,
       ]
     );
 

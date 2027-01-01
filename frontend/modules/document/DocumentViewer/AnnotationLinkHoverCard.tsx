@@ -2,9 +2,12 @@ import { useText } from '@/components';
 import { LinkCandidate } from '@/modules/document/SidebarAnnotationDetails/EditAnnotationLinksModal/utils';
 import type { TooltipProps } from '@heroui/react';
 import { FiExternalLink } from '@react-icons/all-files/fi/FiExternalLink';
+import type { PointerEventHandler } from 'react';
 
 type AnnotationLinkHoverCardProps = {
   candidate: LinkCandidate | null;
+  onPointerEnter?: PointerEventHandler<HTMLElement>;
+  onPointerLeave?: PointerEventHandler<HTMLElement>;
 };
 
 const BUBBLE_CLASSES =
@@ -12,12 +15,18 @@ const BUBBLE_CLASSES =
 
 const AnnotationLinkHoverCard = ({
   candidate,
+  onPointerEnter,
+  onPointerLeave,
 }: AnnotationLinkHoverCardProps) => {
   const t = useText('document');
 
   if (!candidate) {
     return (
-      <div className={`${BUBBLE_CLASSES} text-xs text-foreground`}>
+      <div
+        className={`${BUBBLE_CLASSES} text-xs text-foreground`}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      >
         {t('annotationLinkTooltip.noLink')}
       </div>
     );
@@ -29,6 +38,8 @@ const AnnotationLinkHoverCard = ({
       target="_blank"
       rel="noreferrer"
       className={`group flex flex-col gap-1 transition-colors hover:bg-primary-200 dark:hover:bg-primary-700 ${BUBBLE_CLASSES}`}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
     >
       <span className="flex items-start gap-2">
         <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-tight text-foreground">
@@ -50,10 +61,11 @@ const AnnotationLinkHoverCard = ({
 
 export const ANNOTATION_LINK_TOOLTIP_PROPS: Pick<
   TooltipProps,
-  'showArrow' | 'classNames' | 'offset' | 'closeDelay'
+  'showArrow' | 'classNames' | 'offset' | 'delay' | 'closeDelay'
 > = {
   showArrow: true,
   offset: 6,
+  delay: 300,
   closeDelay: 150,
   classNames: {
     base: [

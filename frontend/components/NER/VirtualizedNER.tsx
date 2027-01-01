@@ -26,6 +26,7 @@ import {
 } from './nerContext';
 import Section from './Section';
 import TextNode, { SelectionNode } from './TextNode';
+import { AnnotationTooltipGroupProvider } from './useAnnotationTooltipIntent';
 
 type VirtualizedNERProps = {
   text: string;
@@ -469,45 +470,47 @@ const VirtualizedNER = memo(
 
     return (
       <NERContext.Provider value={contextValue}>
-        <Container
-          data-highlight-active={
-            isPersistentHighlightActive ? 'true' : 'false'
-          }
-          data-reveal-active={isRevealActive ? 'true' : 'false'}
-        >
-          <VirtualContainer ref={contentRef}>
-            <VirtualContent
-              style={{
-                height: virtualizer.getTotalSize(),
-                position: 'relative',
-              }}
-            >
-              {virtualItems.map((virtualItem) => {
-                const chunk = virtualizedChunks[virtualItem.index];
-                return (
-                  <VirtualItem
-                    key={virtualItem.key}
-                    ref={virtualizer.measureElement} // This enables dynamic measurement
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      transform: `translateY(${
-                        virtualItem.start - scrollMargin
-                      }px)`,
-                      paddingBottom: '8px', // Consistent padding
-                      boxSizing: 'border-box',
-                    }}
-                    data-index={virtualItem.index}
-                  >
-                    {renderChunk(chunk)}
-                  </VirtualItem>
-                );
-              })}
-            </VirtualContent>
-          </VirtualContainer>
-        </Container>
+        <AnnotationTooltipGroupProvider>
+          <Container
+            data-highlight-active={
+              isPersistentHighlightActive ? 'true' : 'false'
+            }
+            data-reveal-active={isRevealActive ? 'true' : 'false'}
+          >
+            <VirtualContainer ref={contentRef}>
+              <VirtualContent
+                style={{
+                  height: virtualizer.getTotalSize(),
+                  position: 'relative',
+                }}
+              >
+                {virtualItems.map((virtualItem) => {
+                  const chunk = virtualizedChunks[virtualItem.index];
+                  return (
+                    <VirtualItem
+                      key={virtualItem.key}
+                      ref={virtualizer.measureElement} // This enables dynamic measurement
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        transform: `translateY(${
+                          virtualItem.start - scrollMargin
+                        }px)`,
+                        paddingBottom: '8px', // Consistent padding
+                        boxSizing: 'border-box',
+                      }}
+                      data-index={virtualItem.index}
+                    >
+                      {renderChunk(chunk)}
+                    </VirtualItem>
+                  );
+                })}
+              </VirtualContent>
+            </VirtualContainer>
+          </Container>
+        </AnnotationTooltipGroupProvider>
       </NERContext.Provider>
     );
   },
