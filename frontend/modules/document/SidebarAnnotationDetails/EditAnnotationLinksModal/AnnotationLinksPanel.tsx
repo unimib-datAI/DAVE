@@ -1,62 +1,25 @@
 import { useText } from '@/components';
 import { Checkbox } from '@/components/Checkbox';
 import { cn } from '@/lib/utils';
-import { Candidate, EntityAnnotation } from '@/server/routers/document';
+import { EntityAnnotation } from '@/server/routers/document';
 import { Button, ModalBody, ModalFooter } from '@heroui/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDocumentDispatch } from '../../DocumentProvider/selectors';
+import {
+  dedupeCandidates,
+  getAnnotationTypesForEdit,
+  getOtherCandidates,
+  getPrimaryCandidate,
+  LinkCandidate,
+  toCandidate,
+} from './utils';
 
-type EditAnnotationFormProps = {
+type AnnotationLinksPanelProps = {
   annotation: EntityAnnotation;
+  onAddLink: () => void;
 };
 
-type LinkCandidate = {
-  title: string;
-  url: string;
-};
-
-const isAnnotationNil = (annotation: EntityAnnotation) => {
-  const { features } = annotation;
-  if (features.is_nil === undefined) {
-    return features.linking?.is_nil ?? false;
-  }
-  return features.is_nil;
-};
-
-const getPrimaryCandidate = (
-  annotation: EntityAnnotation
-): LinkCandidate | null => {
-  if (isAnnotationNil(annotation)) return null;
-  const { features } = annotation;
-  const topCandidate = features.linking?.top_candidate;
-  const url = features.url || topCandidate?.url;
-  if (!url) return null;
-  return {
-    title: features.title || topCandidate?.title || url,
-    url,
-  };
-};
-
-const getOtherCandidates = (
-  annotation: EntityAnnotation,
-  primary: LinkCandidate | null
-): Candidate[] => {
-  const { features } = annotation;
-  const source: Candidate[] =
-    features.additional_candidates &&
-    features.additional_candidates.length > 0
-      ? features.additional_candidates
-      : features.linking?.candidates ?? [];
-  const seen = new Set<string>();
-  return source.filter((candidate) => {
-    if (!candidate.url || candidate.url === primary?.url) return false;
-    if (seen.has(candidate.url)) return false;
-    seen.add(candidate.url);
-    return true;
-  });
-};
-
-type CandidateItemProps = {
+type LinkCandidateItemProps = {
   candidate: LinkCandidate;
   isPrimary: boolean;
   onSelectPrimary?: (candidate: LinkCandidate) => void;
@@ -64,13 +27,13 @@ type CandidateItemProps = {
   className?: string;
 };
 
-const CandidateItem = ({
+const LinkCandidateItem = ({
   candidate,
   isPrimary,
   onSelectPrimary,
   onUnsetPrimary,
   className,
-}: CandidateItemProps) => (
+}: LinkCandidateItemProps) => (
   <div className={cn('flex items-start gap-3', className)}>
     <Checkbox
       aria-label={candidate.title || candidate.url}
@@ -105,7 +68,10 @@ type SwapState = {
 
 const SWAP_FADE_MS = 150;
 
-const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
+const AnnotationLinksPanel = ({
+  annotation,
+  onAddLink,
+}: AnnotationLinksPanelProps) => {
   const t = useText('document');
   const dispatch = useDocumentDispatch();
   const [swap, setSwap] = useState<SwapState | null>(null);
@@ -137,6 +103,16 @@ const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
     const outgoingUrl = primaryCandidate?.url ?? '';
     const incomingUrl = candidate.url;
     setSwap({ outgoingUrl, incomingUrl, isFadingOut: true });
+    const now = Date.now();
+    const nextAdditionalCandidates = dedupeCandidates(
+      [
+        ...(primaryCandidate
+          ? [toCandidate(primaryCandidate, now - 1)]
+          : []),
+        ...otherCandidates,
+      ],
+      incomingUrl
+    );
 
     scheduleTimeout(() => {
       dispatch({
@@ -144,9 +120,8 @@ const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
         payload: {
           annotationId: annotation.id,
           topCandidate: { title: candidate.title, url: candidate.url },
-          types: Array.from(
-            new Set([annotation.type, ...(annotation.features.types || [])])
-          ),
+          types: getAnnotationTypesForEdit(annotation),
+          additional_candidates: nextAdditionalCandidates,
         },
       });
       requestAnimationFrame(() => {
@@ -161,15 +136,18 @@ const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
   };
 
   const handleUnsetPrimary = () => {
-    if (swap) return;
+    if (swap || !primaryCandidate) return;
+    const nextAdditionalCandidates = dedupeCandidates([
+      toCandidate(primaryCandidate, Date.now()),
+      ...otherCandidates,
+    ]);
     dispatch({
       type: 'editAnnotation',
       payload: {
         annotationId: annotation.id,
         topCandidate: null,
-        types: Array.from(
-          new Set([annotation.type, ...(annotation.features.types || [])])
-        ),
+        types: getAnnotationTypesForEdit(annotation),
+        additional_candidates: nextAdditionalCandidates,
       },
     });
   };
@@ -191,7 +169,7 @@ const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
             {t('modals.editAnnotation.primaryLink')}
           </h3>
           {primaryCandidate ? (
-            <CandidateItem
+            <LinkCandidateItem
               candidate={primaryCandidate}
               isPrimary
               onUnsetPrimary={handleUnsetPrimary}
@@ -211,7 +189,7 @@ const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
             {otherCandidates.length > 0 ? (
               <div className="flex flex-col gap-6">
                 {otherCandidates.map((candidate) => (
-                  <CandidateItem
+                  <LinkCandidateItem
                     key={candidate.url}
                     candidate={candidate}
                     isPrimary={false}
@@ -234,6 +212,7 @@ const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
           color="primary"
           radius="sm"
           className="h-11 w-full text-base font-medium"
+          onPress={onAddLink}
         >
           {t('modals.editAnnotation.addLink')}
         </Button>
@@ -242,4 +221,4 @@ const EditAnnotationForm = ({ annotation }: EditAnnotationFormProps) => {
   );
 };
 
-export default EditAnnotationForm;
+export default AnnotationLinksPanel;

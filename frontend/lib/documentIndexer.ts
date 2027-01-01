@@ -16,6 +16,7 @@ import {
   humanizeDocumentName,
 } from './elasticIndexSettings';
 import { locateChunks } from './chunkSpans';
+import { resolveAnnotationLink } from './documentsBackend/annotationLink';
 
 // Chunking is tunable without a code change; changing it only affects
 // documents indexed afterwards.
@@ -88,12 +89,12 @@ function processAnnotation(annotation: any, text: string, documentId: string) {
     type: annotation.type,
   };
 
-  const linking = annotation.features?.linking;
-  if (linking && linking.is_nil !== true) {
+  const link = resolveAnnotationLink(annotation.features);
+  if (link.isLinked) {
     Object.assign(annObject, {
-      display_name: annotation.features?.title ?? name,
+      display_name: link.title || name,
       is_linked: true,
-      id_ER: linking.top_candidate?.url ?? '',
+      id_ER: link.url,
     });
   } else {
     Object.assign(annObject, {

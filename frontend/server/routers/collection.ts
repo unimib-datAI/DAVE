@@ -5,6 +5,7 @@ import { getRequestUser } from '@/lib/documentsBackend/keycloakAuth';
 import { requirePermission, PermissionDeniedError } from '@/lib/documentsBackend/permission';
 import { CollectionController } from '@/lib/documentsBackend/collectionController';
 import { DocumentController } from '@/lib/documentsBackend/documentController';
+import { resolveAnnotationLink } from '@/lib/documentsBackend/annotationLink';
 import { FacetEntryModel } from '@/lib/db/models/FacetEntry';
 import { dbConnect } from '@/lib/db/connection';
 
@@ -85,11 +86,11 @@ async function buildFacetsCacheIfEmpty(collectionId: string) {
           type: entity['type'],
           doc_id: fullDocument.id,
         };
-        const linking = entity.features?.linking;
-        if (linking && linking.is_nil === false) {
-          annObject['display_name'] = entity.features?.title || mention;
+        const link = resolveAnnotationLink(entity.features);
+        if (link.isLinked) {
+          annObject['display_name'] = link.title || mention;
           annObject['is_linked'] = true;
-          annObject['id_ER'] = linking?.top_candidate?.url || '';
+          annObject['id_ER'] = link.url;
         } else {
           annObject['display_name'] = entity.originalKey || mention;
           annObject['is_linked'] = false;

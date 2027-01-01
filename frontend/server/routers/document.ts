@@ -39,6 +39,7 @@ import {
   makeBatchDecryptionRequest,
 } from '@/lib/documentsBackend/anonymization';
 import { UploadJobController } from '@/lib/documentsBackend/uploadJobController';
+import { resolveAnnotationLink } from '@/lib/documentsBackend/annotationLink';
 import {
   refreshKeycloakToken,
   isAccessTokenStale,
@@ -330,11 +331,11 @@ async function insertDocumentAndUpdateFacetsCache(
           type: entity['type'],
           doc_id: fullDocument.id,
         };
-        const linking = entity.features?.linking;
-        if (linking && linking.is_nil === false) {
-          annObject['display_name'] = entity.features?.title || mention;
+        const link = resolveAnnotationLink(entity.features);
+        if (link.isLinked) {
+          annObject['display_name'] = link.title || mention;
           annObject['is_linked'] = true;
-          annObject['id_ER'] = linking?.top_candidate?.url || '';
+          annObject['id_ER'] = link.url;
         } else {
           annObject['display_name'] = entity.originalKey || mention;
           annObject['is_linked'] = false;
@@ -962,7 +963,7 @@ async function runSave({
 }: {
   docId: string;
   annotationSets: Record<string, any>;
-  features?: { clusters?: Record<string, any[]> };
+  features?: Record<string, any>;
   collectionId: string;
   elasticIndex?: string;
   token?: string;
@@ -1001,12 +1002,10 @@ async function runSave({
 
       const buildEntry = (ann: any, docIdForEntry: string) => {
         const mention = ann.features?.mention || '';
-        const display_name = ann.features?.title || ann.originalKey || mention;
-        const linking = ann.features?.linking;
-        const is_linked = !!(linking && linking.is_nil === false);
-        const id_ER = is_linked
-          ? linking?.top_candidate?.url || ''
-          : `${docIdForEntry}_${mention}`;
+        const link = resolveAnnotationLink(ann.features);
+        const is_linked = link.isLinked;
+        const display_name = link.title || ann.originalKey || mention;
+        const id_ER = is_linked ? link.url : `${docIdForEntry}_${mention}`;
         return {
           start: ann.start,
           end: ann.end,
@@ -1107,90 +1106,62 @@ async function runSave({
   // Update Elasticsearch index if elasticIndex is provided
   if (elasticIndex) {
     try {
-      // Get the updated document with clusters from features
-      // Use the features that were just saved, or fetch from DB if not provided
-      let clustersToUse = features?.clusters;
       // Which entities are anonymized follows the user's choice at upload
       // (features.anonymized / anonymizeTypes), never a fixed list of types.
       let docFeatures: any = features;
-
-      if (!clustersToUse || (features as any)?.anonymized === undefined) {
+      if (!docFeatures || docFeatures.anonymized === undefined) {
         const doc: any = await DocumentController.findOne(
           docId,
           null,
           collectionId
         );
-        clustersToUse ??= doc.features?.clusters;
         docFeatures = { ...(doc.features ?? {}), ...(features ?? {}) };
       }
 
-      if (clustersToUse) {
-        // Find the entities annotation set name - use "entities_"
-        const entitiesAnnotationSetName = Object.keys(annotationSets).find(
-          (name) => name === 'entities_'
-        );
+      // Find the entities annotation set name - use "entities_"
+      const entitiesAnnotationSetName = Object.keys(annotationSets).find(
+        (name) => name === 'entities_'
+      );
 
-        if (
-          entitiesAnnotationSetName &&
-          (clustersToUse as any)[entitiesAnnotationSetName]
-        ) {
-          const clusters = (clustersToUse as any)[entitiesAnnotationSetName];
-
-          // Get the annotations from the annotation set
-          const annotations =
-            annotationSets[entitiesAnnotationSetName]?.annotations || [];
-
-          // Transform individual annotations to Elasticsearch format. `id_ER`
-          // must use the same scheme as the facets cache (buildEntry() above
-          // and every bulk-imported document already in Elasticsearch):
-          // the cluster's real URL when linked, otherwise a
-          // `${docId}_${mention}` synthetic id - NOT the local cluster id
-          // number. Facet clicks filter search results by id_ER, so using a
-          // different scheme here silently made saved/edited annotations
-          // unfindable via their own facet even though the facet itself
-          // displayed correctly (the facet-cache write and this ES write are
-          // separate code paths that must agree on id_ER).
-          const mentions = annotations
-            .map((annotation: any) => {
-              const clusterId = annotation.features?.cluster;
-              if (!clusterId) return null;
-
-              const cluster = clusters.find((c: any) => c.id === clusterId);
-              const type = annotation.type || 'unknown';
-              const mention = annotation.features?.mention || '';
-              const shouldAnonymize = isAnonymizedAnnotation(annotation, docFeatures);
-              const isLinked = cluster ? Boolean(cluster.url) : false;
-              const id_ER = isLinked ? cluster.url : `${docId}_${mention}`;
-              return {
-                id: annotation.id,
-                id_ER,
-                start: annotation.start || 0,
-                end: annotation.end || 0,
-                type,
-                mention,
-                is_linked: isLinked,
-                anonymize: shouldAnonymize,
-                display_name: cluster?.title
-                  ? shouldAnonymize
-                    ? anonymizeMentionForEs(cluster.title)
-                    : cluster.title
-                  : shouldAnonymize
-                  ? anonymizeMentionForEs(mention)
-                  : mention,
-              };
-            })
-            .filter((m: any) => m !== null);
-
-          // Update Elasticsearch directly (in-process, no HTTP hop needed)
-          await addAnnotationsToDocumentEs(
-            elasticIndex,
-            String(docId),
-            mentions,
-            collectionId
+      if (entitiesAnnotationSetName) {
+        // Transform individual annotations to Elasticsearch format. `id_ER`
+        // and `is_linked` come from the annotation's own link fields (root
+        // features with legacy linking fallback), matching the facets cache
+        // so saved link edits are reflected in search too.
+        const annotations =
+          annotationSets[entitiesAnnotationSetName]?.annotations || [];
+        const mentions = annotations.map((annotation: any) => {
+          const type = annotation.type || 'unknown';
+          const mention = annotation.features?.mention || '';
+          const link = resolveAnnotationLink(annotation.features);
+          const shouldAnonymize = isAnonymizedAnnotation(
+            annotation,
+            docFeatures
           );
-        } else {
-        }
-      } else {
+          const displayName = link.isLinked ? link.title || mention : mention;
+          const id_ER = link.isLinked ? link.url : `${docId}_${mention}`;
+          return {
+            id: annotation.id,
+            id_ER,
+            start: annotation.start || 0,
+            end: annotation.end || 0,
+            type,
+            mention,
+            is_linked: link.isLinked,
+            anonymize: shouldAnonymize,
+            display_name: shouldAnonymize
+              ? anonymizeMentionForEs(displayName)
+              : displayName,
+          };
+        });
+
+        // Update Elasticsearch directly (in-process, no HTTP hop needed)
+        await addAnnotationsToDocumentEs(
+          elasticIndex,
+          String(docId),
+          mentions,
+          collectionId
+        );
       }
     } catch (error: any) {
       console.error('Error updating Elasticsearch annotations:', error.message);
@@ -1236,11 +1207,11 @@ async function fetchDocumentsByIdsEnriched(
                   entity.start,
                   entity.end
                 );
-                const linking = entity.features?.linking;
-                if (linking && linking.is_nil === false) {
-                  ann.display_name = entity.features?.title || mention;
+                const link = resolveAnnotationLink(entity.features);
+                if (link.isLinked) {
+                  ann.display_name = link.title || mention;
                   ann.is_linked = true;
-                  ann.id_ER = linking?.top_candidate?.url || '';
+                  ann.id_ER = link.url;
                 } else {
                   ann.display_name = mention;
                   ann.is_linked = false;
@@ -1776,11 +1747,7 @@ export const documents = createRouter()
       docId: z.string(),
       token: z.string().optional(),
       annotationSets: z.record(z.string(), z.any()),
-      features: z
-        .object({
-          clusters: z.record(z.string(), z.array(z.any())).optional(),
-        })
-        .optional(),
+      features: z.record(z.string(), z.any()).optional(),
     }),
     resolve: async ({ input }) => {
       const { docId, annotationSets, features, token, collectionId } = input;

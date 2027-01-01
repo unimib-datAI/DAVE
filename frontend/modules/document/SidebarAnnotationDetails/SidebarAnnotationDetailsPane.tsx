@@ -8,7 +8,7 @@ import {
   useSelector,
 } from '../DocumentProvider/selectors';
 import AnnotationContextPreview from './AnnotationContextPreview';
-import { EditAnnotationModal } from './EditAnnotationModal';
+import { EditAnnotationLinksModal } from './EditAnnotationLinksModal';
 import AnnotationLinks from './AnnotationLinks';
 import AnnotationTypeSelect from './AnnotationTypeSelect';
 
@@ -93,7 +93,7 @@ const SidebarAnnotationDetailsPane = () => {
           </button>
         </div>
       </div>
-      <EditAnnotationModal setVisible={setVisible} {...bindings} />
+      <EditAnnotationLinksModal setVisible={setVisible} {...bindings} />
     </>
   );
 };

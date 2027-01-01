@@ -395,8 +395,11 @@ export type Translation = {
           title: string;
           description: string;
           resourceLink: string;
+          resourceLinkPlaceholder: string;
           candidateTitle: string;
+          candidateTitlePlaceholder: string;
           candidateDescription: string;
+          setAsPrimary: string;
           add: string;
         };
         btnConfirm: string;

@@ -255,18 +255,34 @@ const baseDocumentReducer = createImmerReducer<State, Action>({
             ...ann.features,
             types: types.slice(1),
             ...(topCandidate ?? {}),
-            ...(topCandidate === null
+            ...(topCandidate === undefined
+              ? {}
+              : topCandidate === null
               ? { title: '', url: '', is_nil: true }
               : { is_nil: false }),
             ...(additional_candidates !== undefined && {
               additional_candidates,
             }),
-            // linking: {
-            //   ...ann.features.linking,
-            //   ...(!!topCandidate && {
-            //     top_candidate: topCandidate
-            //   })
-            // }
+            linking:
+              topCandidate === undefined
+                ? ann.features.linking
+                : topCandidate === null
+                ? {
+                    ...ann.features.linking,
+                    is_nil: true,
+                  }
+                : {
+                    ...ann.features.linking,
+                    is_nil: false,
+                    top_candidate: {
+                      id: 0,
+                      indexer: 0,
+                      score: 0,
+                      raw_score: 0,
+                      norm_score: 0,
+                      ...topCandidate,
+                    },
+                  },
           },
         } as Annotation<AdditionalAnnotationProps>;
       }
