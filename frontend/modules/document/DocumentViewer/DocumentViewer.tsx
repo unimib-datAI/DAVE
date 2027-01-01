@@ -33,6 +33,10 @@ import { useViewIndex } from '../ViewProvider/ViewProvider';
 import AnnotationTypeMenu, {
   AnnotationSelection,
 } from './AnnotationTypeMenu';
+import AnnotationLinkHoverCard, {
+  ANNOTATION_LINK_TOOLTIP_PROPS,
+} from './AnnotationLinkHoverCard';
+import { getPrimaryCandidate } from '@/modules/document/SidebarAnnotationDetails/EditAnnotationLinksModal/utils';
 
 const Container = styled.div({
   padding: '0 20px',
@@ -202,6 +206,15 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
     ]
   );
 
+  const renderContentHover = useCallback(
+    (annotation: EntityAnnotation) => (
+      <AnnotationLinkHoverCard
+        candidate={getPrimaryCandidate(annotation)}
+      />
+    ),
+    []
+  );
+
   // Memoize the VirtualizedNER props to prevent unnecessary re-renders
   const nerProps = useMemo(
     () => ({
@@ -212,6 +225,8 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       highlightAnnotation: highlightAnnotationId,
       persistHighlight: isAnnotationDetailsOpen,
       isAnnotationMode: annotationMode,
+      renderContentHover,
+      hoverTooltipProps: ANNOTATION_LINK_TOOLTIP_PROPS,
       onTagClick: handleTagClick,
       onTextSelection,
       onTagDelete: handleTagDelete,
@@ -224,6 +239,7 @@ const DocumentViewer = ({ scrollContainerRef }: DocumentViewerProps) => {
       highlightAnnotationId,
       isAnnotationDetailsOpen,
       annotationMode,
+      renderContentHover,
       handleTagClick,
       onTextSelection,
       handleTagDelete,

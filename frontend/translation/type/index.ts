@@ -236,6 +236,9 @@ export type Translation = {
     documentNotFound: string;
     notAuthorized: string;
     noLinks: string;
+    annotationLinkTooltip: {
+      noLink: string;
+    };
     clustersUpdated: string;
     selectionOverlaps: string;
     swapClusters: string;

@@ -19,7 +19,11 @@ import {
 import EntityNode from './EntityNode';
 import { scrollUntilCentered } from './scrollUntilCentered';
 import { getSelectedOffsets } from './selectedOffsets';
-import { NERContext, REVEAL_HIGHLIGHT_DURATION_MS } from './nerContext';
+import {
+  HoverTooltipProps,
+  NERContext,
+  REVEAL_HIGHLIGHT_DURATION_MS,
+} from './nerContext';
 import Section from './Section';
 import TextNode, { SelectionNode } from './TextNode';
 
@@ -32,6 +36,7 @@ type VirtualizedNERProps = {
   persistHighlight?: boolean;
   isAnnotationMode?: boolean;
   renderContentHover?: (annotation: EntityAnnotation) => ReactNode;
+  hoverTooltipProps?: HoverTooltipProps;
   onTagClick?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTagDelete?: (event: MouseEvent, annotation: EntityAnnotation) => void;
   onTextSelection?: (selection: SelectionNode) => void;
@@ -105,6 +110,7 @@ const VirtualizedNER = memo(
     persistHighlight,
     isAnnotationMode,
     renderContentHover,
+    hoverTooltipProps,
     onTagClick,
     onTagDelete,
     onTextSelection,
@@ -327,6 +333,7 @@ const VirtualizedNER = memo(
         isPersistentHighlightActive,
         isRevealActive,
         renderContentHover,
+        hoverTooltipProps,
         onTagClick: handleTagClick,
         onTagDelete: handleTagDelete,
       }),
@@ -336,6 +343,7 @@ const VirtualizedNER = memo(
         isPersistentHighlightActive,
         isRevealActive,
         renderContentHover,
+        hoverTooltipProps,
         handleTagClick,
         handleTagDelete,
       ]
@@ -535,7 +543,9 @@ const VirtualizedNER = memo(
 
     // For UI state, we check specific props that affect rendering
     const uiStateEqual =
-      prevProps.isAnnotationMode === nextProps.isAnnotationMode;
+      prevProps.isAnnotationMode === nextProps.isAnnotationMode &&
+      prevProps.renderContentHover === nextProps.renderContentHover &&
+      prevProps.hoverTooltipProps === nextProps.hoverTooltipProps;
 
     return textEqual && annotationsEqual && sectionsEqual && uiStateEqual;
   }

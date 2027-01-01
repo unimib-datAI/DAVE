@@ -326,6 +326,9 @@ const t: Translation = {
     documentNotFound: 'Document not found',
     notAuthorized: 'Not authorized',
     noLinks: 'There are no links.',
+    annotationLinkTooltip: {
+      noLink: 'No link available',
+    },
     clustersUpdated: 'Clusters updated',
     selectionOverlaps: 'The selection overlaps an existing annotation.',
     swapClusters: 'Swap clusters',

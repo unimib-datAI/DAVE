@@ -8,7 +8,14 @@ import {
 import styled from '@emotion/styled';
 import { Tooltip } from '@heroui/react';
 import { darken, lighten, transparentize } from 'polished';
-import { ReactNode, useCallback, useMemo, MouseEvent } from 'react';
+import {
+  ReactNode,
+  useCallback,
+  useMemo,
+  useState,
+  MouseEvent,
+  PointerEvent,
+} from 'react';
 import { keyframes } from '@emotion/react';
 import { REVEAL_HIGHLIGHT_DURATION_MS, useNERContext } from './nerContext';
 import {
@@ -23,6 +30,43 @@ type EntityNodeProps = EntityNodeType<AdditionalAnnotationProps>;
 
 // Prefix of values encrypted by the Vault transit engine (vault:v<key version>:)
 const VAULT_PREFIX = /^vault:v\d+:/;
+
+// An inline annotation spanning multiple lines has one client rect per line
+// fragment, while the tooltip is centered on the bounding box of all of them.
+// Shift it so it centers on the fragment under the pointer instead.
+const getHoveredLinePlacement = (
+  element: HTMLElement,
+  clientX: number,
+  clientY: number
+) => {
+  const rects = Array.from(element.getClientRects());
+  if (rects.length <= 1) return { crossOffset: 0, lineOffset: 0 };
+
+  const hoveredRect =
+    rects.find(
+      (rect) =>
+        clientY >= rect.top &&
+        clientY <= rect.bottom &&
+        clientX >= rect.left &&
+        clientX <= rect.right
+    ) ??
+    rects.reduce((closest, rect) => {
+      const distance = Math.abs(rect.top + rect.height / 2 - clientY);
+      const closestDistance = Math.abs(
+        closest.top + closest.height / 2 - clientY
+      );
+      return distance < closestDistance ? rect : closest;
+    });
+
+  const bounds = element.getBoundingClientRect();
+  const boundsCenter = bounds.left + bounds.width / 2;
+  return {
+    crossOffset: Math.round(
+      hoveredRect.left + hoveredRect.width / 2 - boundsCenter
+    ),
+    lineOffset: Math.round(hoveredRect.top - bounds.top),
+  };
+};
 
 const highlightScale = keyframes`
 0% {
@@ -99,6 +143,7 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
       onTagDelete,
       getTaxonomyNode,
       renderContentHover,
+      hoverTooltipProps,
       highlightAnnotation,
       isPersistentHighlightActive,
       isRevealActive,
@@ -107,6 +152,28 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
     const annotationMode = useSelector(selectDocumentAnnotationMode);
     const eraserMode = useSelector(selectDocumentEraserMode);
     const showTypeLabels = useSelector(selectDocumentShowTypeLabels);
+    const [hoverLinePlacement, setHoverLinePlacement] = useState({
+      crossOffset: 0,
+      lineOffset: 0,
+    });
+
+    const handleTagPointerMove = useCallback(
+      (event: PointerEvent<HTMLSpanElement>) => {
+        if (!renderContentHover || annotationMode || eraserMode) return;
+        const placement = getHoveredLinePlacement(
+          event.currentTarget,
+          event.clientX,
+          event.clientY
+        );
+        setHoverLinePlacement((previous) =>
+          previous.crossOffset === placement.crossOffset &&
+          previous.lineOffset === placement.lineOffset
+            ? previous
+            : placement
+        );
+      },
+      [renderContentHover, annotationMode, eraserMode]
+    );
 
     const handleTagClick = useCallback(
       (ann: Annotation<AdditionalAnnotationProps>) => (event: MouseEvent) => {
@@ -240,6 +307,8 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
             }
             onMouseEnter={handleOnTagEnter(annotation)}
             onMouseLeave={handleOnTagLeave(annotation)}
+            onPointerEnter={handleTagPointerMove}
+            onPointerMove={handleTagPointerMove}
           >
             {showTypeLabels && (
               <TagLabel color={color} data-type-label>
@@ -250,12 +319,21 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
           </Tag>
         );
 
-        if (renderContentHover) {
+        const hoverContent =
+          !annotationMode && !eraserMode && renderContentHover
+            ? renderContentHover(annotation)
+            : null;
+
+        if (hoverContent) {
           return (
             <Tooltip
-              css={{ display: 'inline-block' }}
               placement="top"
-              content={renderContentHover(annotation)}
+              {...hoverTooltipProps}
+              offset={
+                (hoverTooltipProps?.offset ?? 7) - hoverLinePlacement.lineOffset
+              }
+              crossOffset={hoverLinePlacement.crossOffset}
+              content={hoverContent}
             >
               {tagElement}
             </Tooltip>
@@ -277,6 +355,9 @@ const EntityNodeInner = React.forwardRef<HTMLSpanElement, EntityNodeProps>(
         getTypesText,
         showTypeLabels,
         renderContentHover,
+        hoverTooltipProps,
+        hoverLinePlacement,
+        handleTagPointerMove,
       ]
     );
 
