@@ -181,33 +181,6 @@ export type Translation = {
     limitHelpOnSearch: string;
     send: string;
     resetChat: string;
-    predefinedQuestions: string;
-    selectQuestion: string;
-    selectPredefinedQuestionTooltip: string;
-    temperature: string;
-    temperatureTooltip: string;
-    maxNewTokens: string;
-    maxNewTokensTooltip: string;
-    topP: string;
-    topPTooltip: string;
-    topK: string;
-    topKTooltip: string;
-    frequencyPenalty: string;
-    frequencyPenaltyTooltip: string;
-    retrievalMethod: string;
-    hybridRetrieval: string;
-    hybridRetrievalNoNer: string;
-    dense: string;
-    fullText: string;
-    none: string;
-    forceRag: string;
-    forceRagTooltip: string;
-    useMultiAgentSystem: string;
-    useMultiAgentTooltip: string;
-    systemPrompt: string;
-    systemPromptTooltip: string;
-    useCurrentDocumentContext: string;
-    useCurrentSearchResultsContext: string;
     dave: string;
     you: string;
     contextSources: string;
@@ -228,8 +201,6 @@ export type Translation = {
     hidePrompt: string;
     notAllowed: string;
     notAllowedDescription: string;
-    devModeNotAllowed: string;
-    devModeNotAllowedDescription: string;
   };
   document: {
     typeFilterAll: string;
@@ -642,8 +613,10 @@ export type Translation = {
       topKHelp: string;
       frequencyPenalty: string;
       frequencyPenaltyHelp: string;
-      thinkingEffort: string;
-      thinkingEffortHelp: string;
+      retrievalMethod: string;
+      retrievalMethodHelp: string;
+      forceRag: string;
+      forceRagHelp: string;
       resetToDefaults: string;
     };
     test: {

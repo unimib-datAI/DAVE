@@ -16,38 +16,11 @@ const ToolbarContent = () => {
   const activeCollection = useAtomValue(activeCollectionAtom);
 
   const handleBack = () => {
-    // Check if we have a referrer from the same origin
-    const referrer = window.document.referrer || '';
-    const isFromSameOrigin =
-      referrer && referrer.startsWith(window.location.origin);
-
-    if (isFromSameOrigin) {
-      // Normal navigation - go back
-      router.back();
-    } else {
-      // Opened in new tab - try to close tab first, then redirect as fallback
-      const collectionId =
-        typeof router.query.collectionId === 'string'
-          ? router.query.collectionId
-          : activeCollection?.id;
-      const fallbackUrl = collectionId
-        ? `/collections/${collectionId}`
-        : '/';
-
-      if (dirty) {
-        // Let the guard show the unsaved-changes dialog instead of closing
-        // the tab, which would bypass it.
-        router.push(fallbackUrl);
-        return;
-      }
-
-      window.close();
-
-      // If tab closing is blocked, redirect to the collection's document list
-      setTimeout(() => {
-        router.push(fallbackUrl);
-      }, 100);
-    }
+    const collectionId =
+      typeof router.query.collectionId === 'string'
+        ? router.query.collectionId
+        : activeCollection?.id;
+    router.push(collectionId ? `/collections/${collectionId}` : '/');
   };
 
   return (

@@ -202,42 +202,6 @@ const t: Translation = {
       'On: the answer uses only the documents in the current search results and filters.',
     send: 'Send',
     resetChat: 'Reset chat',
-    predefinedQuestions: 'Predefined Questions',
-    selectQuestion: 'Select a question',
-    selectPredefinedQuestionTooltip:
-      'Select a predefined question to fill in the chat input',
-    temperature: 'Temperature',
-    temperatureTooltip:
-      "Higher values (closer to 1) will result in more diverse outputs, while lower values (closer to 0) make the model's output more deterministic.",
-    maxNewTokens: 'Max new tokens',
-    maxNewTokensTooltip:
-      'This determines the maximum length of the generated text. The model will stop generating further tokens after this limit is reached.',
-    topP: 'Top p',
-    topPTooltip:
-      "Also known as nucleus sampling. It's an alternative to temperature and controls the randomness in a slightly different way. The model will sample from the smallest possible set of tokens whose cumulative probability exceeds the top_p value.",
-    topK: 'Top k',
-    topKTooltip:
-      'Sets the top_k value to use for sampling. It limits the number of tokens that the model can choose from. A higher value will make the model consider more tokens, while a lower value will make it consider fewer tokens.',
-    frequencyPenalty: 'Frequency penalty',
-    frequencyPenaltyTooltip:
-      'This can be used to penalize more frequent tokens, changing how much the model uses common phrases or responses. Positive values will make the model avoid frequent tokens, while negative values will make it prefer frequent tokens.',
-    retrievalMethod: 'Retrieval method',
-    hybridRetrieval: 'Hybrid Retrieval',
-    hybridRetrievalNoNer: 'Hibrid Retrieval No NER',
-    dense: 'Dense',
-    fullText: 'Full text',
-    none: 'None',
-    forceRag: 'Force RAG',
-    forceRagTooltip:
-      'Forces RAG to be used even if regular retrieval would be sufficient.',
-    useMultiAgentSystem: 'Use Multi-Agent System',
-    useMultiAgentTooltip:
-      'Enable Multi-Agent System for enhanced responses using several AI agents that rewrite the question, retrieve from the documents, check the context and verify the citations',
-    systemPrompt: 'System prompt',
-    systemPromptTooltip:
-      'Here you can add your system prompt which determins the behaviour of the AI model.',
-    useCurrentDocumentContext: 'Use current document context',
-    useCurrentSearchResultsContext: 'Use current search results context',
     dave: 'Dave',
     you: 'You',
     contextSources: 'Context sources:',
@@ -261,9 +225,6 @@ const t: Translation = {
     notAllowed: 'Chat not available',
     notAllowedDescription:
       'You do not have permission to use the chat feature.',
-    devModeNotAllowed: 'Developer mode not available',
-    devModeNotAllowedDescription:
-      'You do not have permission to use developer mode.',
   },
   search: {
     facets: {
@@ -704,7 +665,7 @@ const t: Translation = {
         'Set default values for text generation parameters. These will be used as initial values when starting a new chat.',
       systemPrompt: 'Default System Prompt',
       systemPromptHelp:
-        'The system prompt sent to the LLM. Use {{CONTEXT}} and {{QUESTION}} as placeholders in dev mode. Leave empty to use the built-in default.',
+        'The system prompt sent to the LLM. Use {{CONTEXT}} and {{QUESTION}} as placeholders. Leave empty to use the built-in default.',
       temperature: 'Temperature',
       temperatureHelp:
         'Controls randomness. Lower values make output more focused and deterministic (0.0-2.0). Default: 0.7',
@@ -718,9 +679,12 @@ const t: Translation = {
       frequencyPenalty: 'Frequency Penalty',
       frequencyPenaltyHelp:
         'Penalizes token repetition (1.0-2.0). Higher values reduce repetition. Default: 1.15',
-      thinkingEffort: 'Thinking effort',
-      thinkingEffortHelp:
-        'How much the model reasons before answering. Off disables thinking. Default: Medium',
+      retrievalMethod: 'Retrieval method',
+      retrievalMethodHelp:
+        'Default retrieval method for Standard mode. Agentic and Deep Research pick their own retrieval strategy.',
+      forceRag: 'Force RAG',
+      forceRagHelp:
+        'Forces retrieval even when regular search would be sufficient. Applies to Standard mode only.',
       resetToDefaults: 'Reset to Defaults',
     },
     test: {

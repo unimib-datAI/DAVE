@@ -21,11 +21,14 @@ import { FiTrash2 } from '@react-icons/all-files/fi/FiTrash2';
 import { FiEye } from '@react-icons/all-files/fi/FiEye';
 import { FiEyeOff } from '@react-icons/all-files/fi/FiEyeOff';
 import { FiAlertCircle } from '@react-icons/all-files/fi/FiAlertCircle';
+import { FiInfo } from '@react-icons/all-files/fi/FiInfo';
+import { FiZap } from '@react-icons/all-files/fi/FiZap';
 import { FiCheckCircle } from '@react-icons/all-files/fi/FiCheckCircle';
 import { FiXCircle } from '@react-icons/all-files/fi/FiXCircle';
 import Link from 'next/link';
 import { useText } from '@/components/TranslationProvider';
 import { useLLMPermissions } from '@/hooks/use-permissions';
+import { BaseSelect, Option } from '@/components/BaseSelect';
 import { loadLocale } from '@/translation';
 
 const Container = styled.div({
@@ -42,16 +45,16 @@ const Title = styled.h1({
   fontSize: '32px',
   fontWeight: 700,
   marginBottom: '8px',
-  color: '#000',
+  color: 'var(--foreground)',
 });
 
 const Breadcrumb = styled.div({
   fontSize: '14px',
-  color: '#666',
+  color: 'var(--muted-foreground)',
   marginBottom: '16px',
 
   '& a': {
-    color: '#0070f3',
+    color: 'var(--primary)',
     textDecoration: 'none',
     '&:hover': {
       textDecoration: 'underline',
@@ -61,7 +64,7 @@ const Breadcrumb = styled.div({
 
 const Subtitle = styled.p({
   fontSize: '16px',
-  color: '#666',
+  color: 'var(--muted-foreground)',
   lineHeight: '1.6',
 });
 
@@ -73,7 +76,7 @@ const SectionTitle = styled.h2({
   fontSize: '20px',
   fontWeight: 600,
   marginBottom: '16px',
-  color: '#000',
+  color: 'var(--foreground)',
 });
 
 const FormGroup = styled.div({
@@ -85,12 +88,12 @@ const Label = styled.label({
   fontSize: '14px',
   fontWeight: 500,
   marginBottom: '8px',
-  color: '#374151',
+  color: 'var(--foreground)',
 });
 
 const HelpText = styled.p({
   fontSize: '13px',
-  color: '#6B7280',
+  color: 'var(--muted-foreground)',
   marginTop: '6px',
   lineHeight: '1.5',
 });
@@ -105,13 +108,17 @@ const AlertBox = styled.div({
   display: 'flex',
   alignItems: 'flex-start',
   gap: '12px',
-  padding: '16px',
-  borderRadius: '8px',
-  backgroundColor: '#FEF3C7',
-  border: '1px solid #FCD34D',
-  marginBottom: '24px',
   fontSize: '14px',
-  color: '#92400E',
+  color: 'var(--foreground)',
+  lineHeight: '1.5',
+});
+
+const PlainNote = styled.div({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: '12px',
+  fontSize: '13px',
+  color: 'var(--muted-foreground)',
   lineHeight: '1.5',
 });
 
@@ -121,11 +128,11 @@ const InfoBox = styled.div({
   gap: '12px',
   padding: '16px',
   borderRadius: '8px',
-  backgroundColor: '#EFF6FF',
-  border: '1px solid #DBEAFE',
+  backgroundColor: 'var(--secondary)',
+  border: '1px solid var(--border)',
   marginBottom: '24px',
   fontSize: '14px',
-  color: '#1E40AF',
+  color: 'var(--secondary-foreground)',
   lineHeight: '1.5',
 });
 
@@ -141,34 +148,24 @@ const TogglePasswordButton = styled.button({
   background: 'none',
   border: 'none',
   cursor: 'pointer',
-  color: '#6B7280',
+  color: 'var(--muted-foreground)',
   padding: '8px',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
 
   '&:hover': {
-    color: '#374151',
+    color: 'var(--foreground)',
   },
-});
-
-const SwitchWrapper = styled.div({
-  display: 'flex',
-  alignItems: 'center',
-  gap: '12px',
-  marginBottom: '24px',
-  padding: '16px',
-  borderRadius: '8px',
-  backgroundColor: '#F9FAFB',
-  border: '1px solid #E5E7EB',
 });
 
 const TestResultBox = styled.div<{ success: boolean }>(({ success }) => ({
   marginTop: '16px',
   padding: '16px',
   borderRadius: '8px',
-  backgroundColor: success ? '#F0FDF4' : '#FEF2F2',
-  border: `1px solid ${success ? '#86EFAC' : '#FECACA'}`,
+  backgroundColor: 'var(--secondary)',
+  border: `1px solid ${success ? 'var(--success)' : 'var(--destructive)'}`,
+  color: 'var(--foreground)',
   fontSize: '14px',
   lineHeight: '1.6',
 }));
@@ -186,13 +183,36 @@ const TestResultContent = styled.pre({
   marginTop: '8px',
   padding: '12px',
   borderRadius: '6px',
-  backgroundColor: 'rgba(0, 0, 0, 0.05)',
+  backgroundColor: 'var(--secondary)',
   fontSize: '13px',
   lineHeight: '1.5',
   whiteSpace: 'pre-wrap',
   wordBreak: 'break-word',
   fontFamily:
     'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
+});
+
+const fieldClassNames = {
+  inputWrapper:
+    'bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary group-data-[focus-visible=true]:bg-secondary group-data-[focus-visible=true]:ring-2 group-data-[focus-visible=true]:ring-ring',
+  input: 'text-foreground placeholder:text-muted-foreground',
+  label: 'text-foreground',
+};
+
+const CustomSettingsPanel = styled.div({
+  padding: '24px',
+  borderRadius: '12px',
+  border: '1px solid var(--border)',
+  backgroundColor: 'var(--card)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '20px',
+});
+
+const ToggleRow = styled.div({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
 });
 
 const LLMSettingsPage = () => {
@@ -211,7 +231,8 @@ const LLMSettingsPage = () => {
     defaultMaxTokens: 8192,
     defaultTopP: 0.95,
     defaultTopK: 40,
-    defaultThinkingEffort: 'medium',
+    defaultRetrievalMethod: 'full',
+    defaultForceRag: false,
     defaultFrequencyPenalty: 1.15,
     defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
   });
@@ -234,7 +255,9 @@ const LLMSettingsPage = () => {
   // every LLM call in the app; only the generation defaults stay per-browser.
   const { data: session } = useSession();
   const authDisabled = process.env.NEXT_PUBLIC_USE_AUTH === 'false';
-  const token = authDisabled ? undefined : ((session as any)?.accessToken as string | undefined);
+  const token = authDisabled
+    ? undefined
+    : ((session as any)?.accessToken as string | undefined);
   const serverEnabled = authDisabled || Boolean(token);
   const serverSettings = useQuery(['llm.get', { token }], {
     enabled: serverEnabled,
@@ -296,11 +319,14 @@ const LLMSettingsPage = () => {
     const server = serverSettings.data;
     if (!server || isLoading || serverSynced) return;
     setServerSynced(true);
-    const serverEmpty = !server.useCustomSettings && !server.baseURL && !server.model;
+    const serverEmpty =
+      !server.useCustomSettings && !server.baseURL && !server.model;
     if (serverEmpty && formData.useCustomSettings && formData.baseURL) {
       // Endpoint saved by an older version in this browser only: move it to
       // the server so it applies everywhere.
-      pushEndpoint(formData).catch((e) => console.warn('Could not migrate LLM settings', e));
+      pushEndpoint(formData).catch((e) =>
+        console.warn('Could not migrate LLM settings', e)
+      );
       return;
     }
     setFormData((prev) => ({
@@ -386,7 +412,8 @@ const LLMSettingsPage = () => {
           defaultMaxTokens: 8192,
           defaultTopP: 0.95,
           defaultTopK: 40,
-          defaultThinkingEffort: 'medium',
+          defaultRetrievalMethod: 'full',
+          defaultForceRag: false,
           defaultFrequencyPenalty: 1.15,
           defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
         });
@@ -513,7 +540,10 @@ const LLMSettingsPage = () => {
         </Header>
 
         <InfoBox>
-          <div style={{ marginTop: '2px' }}>ℹ️</div>
+          <FiInfo
+            size={20}
+            style={{ flexShrink: 0, color: 'var(--primary)' }}
+          />
           <div>
             <strong>Encryption & Security:</strong> Your API key and other
             settings are encrypted using AES-GCM encryption before being stored
@@ -524,209 +554,235 @@ const LLMSettingsPage = () => {
         </InfoBox>
 
         <FormSection>
-          <SwitchWrapper>
-            <Switch
-              isSelected={formData.useCustomSettings}
-              onValueChange={(v) => handleInputChange('useCustomSettings', v)}
-              color="primary"
-            />
-            <div>
-              <Label style={{ marginBottom: '4px' }}>
-                Use Custom LLM Settings
-              </Label>
-              <HelpText style={{ marginTop: 0 }}>
-                Enable this to use your custom API configuration. When disabled,
-                the system will use default environment settings.
-              </HelpText>
-            </div>
-          </SwitchWrapper>
-
-          {formData.useCustomSettings && (
-            <AlertBox>
-              <div style={{ marginTop: '2px' }}>⚠️</div>
-              <div>
-                <strong>Important:</strong> Make sure your API endpoint is
-                OpenAI-compatible (supports the same API format). This works
-                with OpenAI, Azure OpenAI, local models via
-                text-generation-webui, LM Studio, Ollama with openai-compatible
-                endpoints, and similar services.
-              </div>
-            </AlertBox>
-          )}
-
           <FormGroup>
-            <Label htmlFor="baseURL">API Base URL</Label>
-            <Input
-              id="baseURL"
-              placeholder="https://api.openai.com/v1"
-              value={formData.baseURL}
-              onChange={(e) => handleInputChange('baseURL', e.target.value)}
-              isDisabled={!formData.useCustomSettings}
-              className="w-full"
-            />
-            <HelpText>
-              The base URL for your LLM API endpoint. Examples:
-              <br />• OpenAI: <code>https://api.openai.com/v1</code>
-              <br />• Local server: <code>http://localhost:8000/v1</code>
-              <br />• Azure OpenAI:{' '}
-              <code>
-                https://your-resource.openai.azure.com/openai/deployments/your-deployment
-              </code>
-            </HelpText>
-          </FormGroup>
-
-          <FormGroup>
-            <Label htmlFor="apiKey">API Key</Label>
-            <PasswordInputWrapper>
-              <Input
-                id="apiKey"
-                type={showApiKey ? 'text' : 'password'}
-                placeholder="sk-..."
-                value={formData.apiKey}
-                onChange={(e) => handleInputChange('apiKey', e.target.value)}
-                isDisabled={!formData.useCustomSettings}
-                className="w-full"
+            <ToggleRow>
+              <Switch
+                isSelected={formData.useCustomSettings}
+                onValueChange={(v) => handleInputChange('useCustomSettings', v)}
+                color="primary"
               />
-              <TogglePasswordButton
-                type="button"
-                onClick={() => setShowApiKey(!showApiKey)}
-                disabled={!formData.useCustomSettings}
-              >
-                {showApiKey ? '👁️' : '👁️‍🗨️'}
-              </TogglePasswordButton>
-            </PasswordInputWrapper>
-            <HelpText>
-              Your API key for authentication. This will be encrypted before
-              storage. For local models that don&apos;t require authentication,
-              you can use any placeholder value.
-            </HelpText>
-          </FormGroup>
-
-          <FormGroup>
-            <Label htmlFor="model">Model Name</Label>
-            <Input
-              id="model"
-              placeholder="gpt-4, phi4-mini, llama-3.1, etc."
-              value={formData.model}
-              onChange={(e) => handleInputChange('model', e.target.value)}
-              isDisabled={!formData.useCustomSettings}
-              className="w-full"
-            />
-            <HelpText>
-              The model identifier to use. This depends on your API provider:
-              <br />• OpenAI: <code>gpt-4</code>, <code>gpt-3.5-turbo</code>
-              <br />• Local models: <code>phi4-mini</code>,{' '}
-              <code>llama-3.1-8b</code>, etc.
-              <br />
-              Check your API provider&apos;s documentation for available models.
-            </HelpText>
+              <div>
+                <Label style={{ marginBottom: '4px' }}>
+                  Use Custom LLM Settings
+                </Label>
+                <HelpText style={{ marginTop: 0 }}>
+                  Enable this to use your custom API configuration. When
+                  disabled, the system will use default environment settings.
+                </HelpText>
+              </div>
+            </ToggleRow>
           </FormGroup>
 
           {formData.useCustomSettings && (
-            <FormGroup>
-              <Button
-                color="secondary"
-                onPress={handleTest}
-                isDisabled={isTesting || !formData.baseURL || !formData.model}
-                className="w-full"
-              >
-                {isTesting ? (
-                  <>
-                    <Spinner size="sm" className="text-white" /> Testing
-                    Connection...
-                  </>
-                ) : (
-                  '🔌 Test Connection'
-                )}
-              </Button>
+            <CustomSettingsPanel>
+              <AlertBox>
+                <FiAlertCircle
+                  size={20}
+                  style={{ flexShrink: 0, color: 'var(--destructive)' }}
+                />
+                <div>
+                  <strong>Important:</strong> Make sure your API endpoint is
+                  OpenAI-compatible (supports the same API format). This works
+                  with OpenAI, Azure OpenAI, local models via
+                  text-generation-webui, LM Studio, Ollama with
+                  openai-compatible endpoints, and similar services.
+                </div>
+              </AlertBox>
 
-              {testResult && (
-                <TestResultBox success={testResult.success}>
-                  <TestResultHeader>
-                    {testResult.success ? (
-                      <>
-                        <FiCheckCircle size={20} color="#16A34A" />
-                        <span style={{ color: '#16A34A' }}>Success</span>
-                      </>
-                    ) : (
-                      <>
-                        <FiXCircle size={20} color="#DC2626" />
-                        <span style={{ color: '#DC2626' }}>Failed</span>
-                      </>
-                    )}
-                  </TestResultHeader>
-                  <div
-                    style={{
-                      color: testResult.success ? '#166534' : '#991B1B',
-                    }}
+              <FormGroup style={{ marginBottom: 0 }}>
+                <Label htmlFor="baseURL">API Base URL</Label>
+                <Input
+                  classNames={fieldClassNames}
+                  id="baseURL"
+                  placeholder="https://api.openai.com/v1"
+                  value={formData.baseURL}
+                  onChange={(e) => handleInputChange('baseURL', e.target.value)}
+                  isDisabled={!formData.useCustomSettings}
+                  className="w-full"
+                />
+                <HelpText>
+                  The base URL for your LLM API endpoint. Examples:
+                  <br />• OpenAI: <code>https://api.openai.com/v1</code>
+                  <br />• Local server: <code>http://localhost:8000/v1</code>
+                  <br />• Azure OpenAI:{' '}
+                  <code>
+                    https://your-resource.openai.azure.com/openai/deployments/your-deployment
+                  </code>
+                </HelpText>
+              </FormGroup>
+
+              <FormGroup style={{ marginBottom: 0 }}>
+                <Label htmlFor="apiKey">API Key</Label>
+                <PasswordInputWrapper>
+                  <Input
+                    classNames={fieldClassNames}
+                    id="apiKey"
+                    type={showApiKey ? 'text' : 'password'}
+                    placeholder="sk-..."
+                    value={formData.apiKey}
+                    onChange={(e) =>
+                      handleInputChange('apiKey', e.target.value)
+                    }
+                    isDisabled={!formData.useCustomSettings}
+                    className="w-full"
+                  />
+                  <TogglePasswordButton
+                    type="button"
+                    onClick={() => setShowApiKey(!showApiKey)}
+                    disabled={!formData.useCustomSettings}
                   >
-                    {testResult.message}
-                  </div>
-                  {testResult.response && (
-                    <div>
-                      <strong
-                        style={{
-                          color: testResult.success ? '#166534' : '#991B1B',
-                        }}
-                      >
-                        Response:
-                      </strong>
-                      <TestResultContent>
-                        {testResult.response}
-                      </TestResultContent>
-                    </div>
+                    {showApiKey ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+                  </TogglePasswordButton>
+                </PasswordInputWrapper>
+                <HelpText>
+                  Your API key for authentication. This will be encrypted before
+                  storage. For local models that don&apos;t require
+                  authentication, you can use any placeholder value.
+                </HelpText>
+              </FormGroup>
+
+              <FormGroup style={{ marginBottom: 0 }}>
+                <Label htmlFor="model">Model Name</Label>
+                <Input
+                  classNames={fieldClassNames}
+                  id="model"
+                  placeholder="gpt-4, phi4-mini, llama-3.1, etc."
+                  value={formData.model}
+                  onChange={(e) => handleInputChange('model', e.target.value)}
+                  isDisabled={!formData.useCustomSettings}
+                  className="w-full"
+                />
+                <HelpText>
+                  The model identifier to use. This depends on your API
+                  provider:
+                  <br />• OpenAI: <code>gpt-4</code>, <code>gpt-3.5-turbo</code>
+                  <br />• Local models: <code>phi4-mini</code>,{' '}
+                  <code>llama-3.1-8b</code>, etc.
+                  <br />
+                  Check your API provider&apos;s documentation for available
+                  models.
+                </HelpText>
+              </FormGroup>
+
+              <FormGroup style={{ marginBottom: 0 }}>
+                <Button
+                  color="secondary"
+                  onPress={handleTest}
+                  isDisabled={isTesting || !formData.baseURL || !formData.model}
+                  className="w-full"
+                >
+                  {isTesting ? (
+                    <>
+                      <Spinner size="sm" className="text-primary-foreground" />{' '}
+                      Testing Connection...
+                    </>
+                  ) : (
+                    <>
+                      <FiZap size={16} /> Test Connection
+                    </>
                   )}
-                </TestResultBox>
-              )}
-            </FormGroup>
-          )}
+                </Button>
 
-          <ButtonGroup>
-            <Button
-              color="primary"
-              onPress={handleSaveLLM}
-              isDisabled={isSavingLLM || !formData.useCustomSettings}
-            >
-              {isSavingLLM ? (
-                <Spinner size="sm" className="text-white" />
-              ) : (
-                'Save LLM Settings'
-              )}
-            </Button>
+                {testResult && (
+                  <TestResultBox success={testResult.success}>
+                    <TestResultHeader>
+                      {testResult.success ? (
+                        <>
+                          <FiCheckCircle size={20} color="var(--success)" />
+                          <span style={{ color: 'var(--success)' }}>
+                            Success
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <FiXCircle size={20} color="var(--destructive)" />
+                          <span style={{ color: 'var(--destructive)' }}>
+                            Failed
+                          </span>
+                        </>
+                      )}
+                    </TestResultHeader>
+                    <div
+                      style={{
+                        color: 'var(--foreground)',
+                      }}
+                    >
+                      {testResult.message}
+                    </div>
+                    {testResult.response && (
+                      <div>
+                        <strong
+                          style={{
+                            color: 'var(--foreground)',
+                          }}
+                        >
+                          Response:
+                        </strong>
+                        <TestResultContent>
+                          {testResult.response}
+                        </TestResultContent>
+                      </div>
+                    )}
+                  </TestResultBox>
+                )}
+              </FormGroup>
 
-            <Button
-              color="danger"
-              variant="flat"
-              onPress={handleClear}
-              isDisabled={isSavingLLM}
-            >
-              Clear LLM Settings
-            </Button>
+              <PlainNote>
+                <div>
+                  <strong>Pro Tip:</strong> Use the &quot;Test Connection&quot;
+                  button above to verify your configuration before saving. This
+                  sends a simple test message to ensure your API URL, key, and
+                  model are all working correctly. You can always clear settings
+                  to revert to defaults if needed.
+                </div>
+              </PlainNote>
 
-            {saveLLMSuccess && (
-              <div
+              <ButtonGroup
                 style={{
-                  display: 'flex',
+                  marginTop: 0,
+                  justifyContent: 'flex-end',
                   alignItems: 'center',
-                  color: '#059669',
-                  fontWeight: 500,
                 }}
               >
-                ✓ LLM settings saved successfully!
-              </div>
-            )}
-          </ButtonGroup>
+                {saveLLMSuccess && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      color: 'var(--success)',
+                      fontWeight: 500,
+                      marginRight: 'auto',
+                    }}
+                  >
+                    <FiCheckCircle size={16} style={{ marginRight: '8px' }} />{' '}
+                    LLM settings saved successfully!
+                  </div>
+                )}
 
-          <InfoBox style={{ marginTop: '24px' }}>
-            <div style={{ marginTop: '2px' }}>💡</div>
-            <div>
-              <strong>Pro Tip:</strong> Use the &quot;Test Connection&quot;
-              button above to verify your configuration before saving. This
-              sends a simple test message to ensure your API URL, key, and model
-              are all working correctly. You can always clear settings to revert
-              to defaults if needed.
-            </div>
-          </InfoBox>
+                <Button
+                  type="button"
+                  color="danger"
+                  onPress={handleClear}
+                  isDisabled={isSavingLLM}
+                >
+                  Clear LLM Settings
+                </Button>
+
+                <Button
+                  type="button"
+                  color="primary"
+                  onPress={handleSaveLLM}
+                  isDisabled={isSavingLLM || !formData.useCustomSettings}
+                >
+                  {isSavingLLM ? (
+                    <Spinner size="sm" className="text-primary-foreground" />
+                  ) : (
+                    'Save LLM Settings'
+                  )}
+                </Button>
+              </ButtonGroup>
+            </CustomSettingsPanel>
+          )}
         </FormSection>
 
         <FormSection style={{ marginTop: '32px' }}>
@@ -739,37 +795,15 @@ const LLMSettingsPage = () => {
           </HelpText>
 
           <FormGroup>
-            <SwitchWrapper>
-              <Switch
-                isSelected={formData.enableMessageHistory}
-                onValueChange={async (v) => {
-                  handleInputChange('enableMessageHistory', v);
-                  // Auto-save immediately
-                  const newSettings = {
-                    ...formData,
-                    enableMessageHistory: v,
-                  };
-                  await setSettings(newSettings);
-                }}
-                color="primary"
-                isDisabled={!canEditLLM}
-              />
-              <div>
-                <Label style={{ marginBottom: '4px' }}>
-                  {t('form.enableMessageHistory.label')}
-                </Label>
-                <HelpText style={{ marginTop: '0' }}>
-                  {t('form.enableMessageHistory.help')}
-                </HelpText>
-              </div>
-            </SwitchWrapper>
-          </FormGroup>
-
-          <FormGroup>
             <Label htmlFor="defaultSystemPrompt">
               {t('generationDefaults.systemPrompt') || 'Default System Prompt'}
             </Label>
+            <HelpText style={{ marginTop: 0, marginBottom: '12px' }}>
+              {t('generationDefaults.systemPromptHelp') ||
+                'The system prompt sent to the LLM. Use {{CONTEXT}} and {{QUESTION}} as placeholders. Leave empty to use the built-in default.'}
+            </HelpText>
             <Textarea
+              classNames={fieldClassNames}
               id="defaultSystemPrompt"
               minRows={6}
               maxRows={20}
@@ -781,17 +815,18 @@ const LLMSettingsPage = () => {
               isDisabled={!canEditLLM}
               className="w-full"
             />
-            <HelpText>
-              {t('generationDefaults.systemPromptHelp') ||
-                'The system prompt sent to the LLM. Use {{CONTEXT}} and {{QUESTION}} as placeholders in dev mode. Leave empty to use the built-in default.'}
-            </HelpText>
           </FormGroup>
 
           <FormGroup>
             <Label htmlFor="defaultTemperature">
               {t('generationDefaults.temperature') || 'Temperature'}
             </Label>
+            <HelpText style={{ marginTop: 0, marginBottom: '12px' }}>
+              {t('generationDefaults.temperatureHelp') ||
+                'Controls randomness. Lower values make output more focused and deterministic (0.0-2.0). Default: 0.7'}
+            </HelpText>
             <Input
+              classNames={fieldClassNames}
               id="defaultTemperature"
               type="number"
               step="0.1"
@@ -820,17 +855,18 @@ const LLMSettingsPage = () => {
               isDisabled={!canEditLLM}
               className="w-full"
             />
-            <HelpText>
-              {t('generationDefaults.temperatureHelp') ||
-                'Controls randomness. Lower values make output more focused and deterministic (0.0-2.0). Default: 0.7'}
-            </HelpText>
           </FormGroup>
 
           <FormGroup>
             <Label htmlFor="defaultMaxTokens">
               {t('generationDefaults.maxTokens') || 'Max Tokens'}
             </Label>
+            <HelpText style={{ marginTop: 0, marginBottom: '12px' }}>
+              {t('generationDefaults.maxTokensHelp') ||
+                'Maximum length of generated text (256-131072). Default: 8192'}
+            </HelpText>
             <Input
+              classNames={fieldClassNames}
               id="defaultMaxTokens"
               type="number"
               step="256"
@@ -859,17 +895,18 @@ const LLMSettingsPage = () => {
               isDisabled={!canEditLLM}
               className="w-full"
             />
-            <HelpText>
-              {t('generationDefaults.maxTokensHelp') ||
-                'Maximum length of generated text (256-131072). Default: 8192'}
-            </HelpText>
           </FormGroup>
 
           <FormGroup>
             <Label htmlFor="defaultTopP">
               {t('generationDefaults.topP') || 'Top P'}
             </Label>
+            <HelpText style={{ marginTop: 0, marginBottom: '12px' }}>
+              {t('generationDefaults.topPHelp') ||
+                'Nucleus sampling threshold (0.0-1.0). Default: 0.95'}
+            </HelpText>
             <Input
+              classNames={fieldClassNames}
               id="defaultTopP"
               type="number"
               step="0.05"
@@ -898,17 +935,18 @@ const LLMSettingsPage = () => {
               isDisabled={!canEditLLM}
               className="w-full"
             />
-            <HelpText>
-              {t('generationDefaults.topPHelp') ||
-                'Nucleus sampling threshold (0.0-1.0). Default: 0.95'}
-            </HelpText>
           </FormGroup>
 
           <FormGroup>
             <Label htmlFor="defaultTopK">
               {t('generationDefaults.topK') || 'Top K'}
             </Label>
+            <HelpText style={{ marginTop: 0, marginBottom: '12px' }}>
+              {t('generationDefaults.topKHelp') ||
+                'Limits token selection to top K choices (1-100). Default: 40'}
+            </HelpText>
             <Input
+              classNames={fieldClassNames}
               id="defaultTopK"
               type="number"
               step="1"
@@ -937,17 +975,18 @@ const LLMSettingsPage = () => {
               isDisabled={!canEditLLM}
               className="w-full"
             />
-            <HelpText>
-              {t('generationDefaults.topKHelp') ||
-                'Limits token selection to top K choices (1-100). Default: 40'}
-            </HelpText>
           </FormGroup>
 
           <FormGroup>
             <Label htmlFor="defaultFrequencyPenalty">
               {t('generationDefaults.frequencyPenalty') || 'Frequency Penalty'}
             </Label>
+            <HelpText style={{ marginTop: 0, marginBottom: '12px' }}>
+              {t('generationDefaults.frequencyPenaltyHelp') ||
+                'Penalizes token repetition (1.0-2.0). Higher values reduce repetition. Default: 1.15'}
+            </HelpText>
             <Input
+              classNames={fieldClassNames}
               id="defaultFrequencyPenalty"
               type="number"
               step="0.05"
@@ -976,52 +1015,91 @@ const LLMSettingsPage = () => {
               isDisabled={!canEditLLM}
               className="w-full"
             />
-            <HelpText>
-              {t('generationDefaults.frequencyPenaltyHelp') ||
-                'Penalizes token repetition (1.0-2.0). Higher values reduce repetition. Default: 1.15'}
-            </HelpText>
           </FormGroup>
 
           <FormGroup>
-            <Label htmlFor="defaultThinkingEffort">
-              {t('generationDefaults.thinkingEffort') || 'Thinking effort'}
+            <Label htmlFor="defaultRetrievalMethod">
+              {t('generationDefaults.retrievalMethod') || 'Retrieval method'}
             </Label>
-            <select
-              id="defaultThinkingEffort"
-              value={formData.defaultThinkingEffort ?? 'medium'}
-              disabled={!canEditLLM}
-              onChange={(e) =>
-                handleInputChange('defaultThinkingEffort', e.target.value)
-              }
-              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
-            >
-              <option value="off">Off</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-            <HelpText>
-              {t('generationDefaults.thinkingEffortHelp') ||
-                'How much the model reasons before answering. Off disables thinking. Default: Medium'}
+            <HelpText style={{ marginTop: 0, marginBottom: '12px' }}>
+              {t('generationDefaults.retrievalMethodHelp') ||
+                'Default retrieval method for Standard mode. Agentic and Deep Research pick their own retrieval strategy.'}
             </HelpText>
+            <BaseSelect
+              value={formData.defaultRetrievalMethod ?? 'full'}
+              onChange={(_, value) =>
+                handleInputChange('defaultRetrievalMethod', value as string)
+              }
+              inputProps={{ disabled: !canEditLLM }}
+              isSearchable={false}
+            >
+              <Option value="full" label="Hybrid Retrieval">
+                Hybrid Retrieval
+              </Option>
+              <Option value="hibrid_no_ner" label="Hybrid Retrieval No NER">
+                Hybrid Retrieval No NER
+              </Option>
+              <Option value="dense" label="Dense">
+                Dense
+              </Option>
+              <Option value="full-text" label="Full text">
+                Full text
+              </Option>
+              <Option value="none" label="None">
+                None
+              </Option>
+            </BaseSelect>
           </FormGroup>
 
-          <ButtonGroup>
+          <FormGroup>
+            <ToggleRow>
+              <Switch
+                isSelected={formData.defaultForceRag ?? false}
+                onValueChange={(v) => handleInputChange('defaultForceRag', v)}
+                color="primary"
+                isDisabled={!canEditLLM}
+              />
+              <div>
+                <Label style={{ marginBottom: '4px' }}>
+                  {t('generationDefaults.forceRag') || 'Force RAG'}
+                </Label>
+                <HelpText style={{ marginTop: 0 }}>
+                  {t('generationDefaults.forceRagHelp') ||
+                    'Forces retrieval even when regular search would be sufficient. Applies to Standard mode only.'}
+                </HelpText>
+              </div>
+            </ToggleRow>
+          </FormGroup>
+
+          <FormGroup>
+            <ToggleRow>
+              <Switch
+                isSelected={formData.enableMessageHistory}
+                onValueChange={async (v) => {
+                  handleInputChange('enableMessageHistory', v);
+                  const newSettings = {
+                    ...formData,
+                    enableMessageHistory: v,
+                  };
+                  await setSettings(newSettings);
+                }}
+                color="primary"
+                isDisabled={!canEditLLM}
+              />
+              <div>
+                <Label style={{ marginBottom: '4px' }}>
+                  {t('form.enableMessageHistory.label')}
+                </Label>
+                <HelpText style={{ marginTop: 0 }}>
+                  {t('form.enableMessageHistory.help')}
+                </HelpText>
+              </div>
+            </ToggleRow>
+          </FormGroup>
+
+          <ButtonGroup style={{ justifyContent: 'flex-end' }}>
             <Button
-              color="primary"
-              onPress={handleSaveGen}
-              isDisabled={isSavingGen || !canEditLLM}
-            >
-              {isSavingGen ? (
-                <>
-                  <Spinner size="sm" className="text-white" />{' '}
-                  {t('buttons.saving')}
-                </>
-              ) : (
-                t('buttons.save') || 'Save Generation Defaults'
-              )}
-            </Button>
-            <Button
+              color="secondary"
               isDisabled={!canEditLLM}
               onPress={() => {
                 setFormData({
@@ -1030,7 +1108,8 @@ const LLMSettingsPage = () => {
                   defaultMaxTokens: 8192,
                   defaultTopP: 0.95,
                   defaultTopK: 40,
-                  defaultThinkingEffort: 'medium',
+                  defaultRetrievalMethod: 'full',
+                  defaultForceRag: false,
                   defaultFrequencyPenalty: 1.15,
                   defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
                 });
@@ -1043,6 +1122,20 @@ const LLMSettingsPage = () => {
             >
               {t('generationDefaults.resetToDefaults') || 'Reset to Defaults'}
             </Button>
+            <Button
+              color="primary"
+              onPress={handleSaveGen}
+              isDisabled={isSavingGen || !canEditLLM}
+            >
+              {isSavingGen ? (
+                <>
+                  <Spinner size="sm" className="text-primary-foreground" />{' '}
+                  {t('buttons.saving')}
+                </>
+              ) : (
+                t('buttons.save') || 'Save Generation Defaults'
+              )}
+            </Button>
           </ButtonGroup>
 
           {saveGenSuccess && (
@@ -1050,7 +1143,7 @@ const LLMSettingsPage = () => {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                color: '#16A34A',
+                color: 'var(--success)',
                 fontWeight: 600,
                 marginTop: '16px',
               }}

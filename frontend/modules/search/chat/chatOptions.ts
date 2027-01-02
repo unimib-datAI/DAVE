@@ -1,15 +1,17 @@
 import type { FormEvent } from 'react';
 import type { GenerateOptions } from '@/hooks/use-chat';
 import type { ChatMode } from '@/lib/chatMode';
-import type { LLMSettings, ThinkingEffort } from '@/atoms/llmSettings';
-import { DEFAULT_SYSTEM_PROMPT } from '@/atoms/llmSettings';
+import type {
+  LLMSettings,
+  RetrievalMethod,
+  ThinkingEffort,
+} from '@/atoms/llmSettings';
 
 export type ContextMode = 'automatic' | 'currentDocument' | 'filteredDocuments';
 
 export type Form = GenerateOptions & {
   message: string;
-  retrievalMethod: string;
-  useDocumentContext: boolean;
+  retrievalMethod: RetrievalMethod;
   contextMode: ContextMode;
   force_rag: boolean;
   mode: ChatMode;
@@ -124,17 +126,12 @@ export function createDefaultForm(
     max_new_tokens: llmSettings.defaultMaxTokens ?? 8192,
     top_p: llmSettings.defaultTopP ?? 0.95,
     token_repetition_penalty_max: llmSettings.defaultFrequencyPenalty ?? 1.15,
-    system:
-      llmSettings.defaultSystemPrompt ||
-      process.env.NEXT_PUBLIC_SYSTEM_PROMPT ||
-      DEFAULT_SYSTEM_PROMPT,
     message: '',
-    useDocumentContext: true,
-    retrievalMethod: 'full',
+    retrievalMethod: llmSettings.defaultRetrievalMethod ?? 'full',
     contextMode: isDocumentPage ? 'currentDocument' : 'automatic',
     top_k: llmSettings.defaultTopK ?? 40,
-    thinking_effort: llmSettings.defaultThinkingEffort ?? 'medium',
-    force_rag: false,
+    thinking_effort: 'medium',
+    force_rag: llmSettings.defaultForceRag ?? false,
     mode: 'agent',
     thinking: 'off',
   };

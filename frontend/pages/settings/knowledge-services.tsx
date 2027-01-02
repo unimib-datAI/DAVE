@@ -11,6 +11,7 @@ import { Button, Input, Switch } from '@heroui/react';
 import Link from 'next/link';
 import { useIsAdmin } from '@/hooks';
 import { loadLocale } from '@/translation';
+import { BaseSelect, Option } from '@/components/BaseSelect';
 
 // Register external knowledge services by URI, use them in chat, and import
 // their knowledge base into a collection. Protocol: docs "Knowledge services".
@@ -21,12 +22,20 @@ const Container = styled.div({
   margin: '0 auto',
   padding: '40px 24px',
 });
-const Title = styled.h1({ fontSize: '32px', fontWeight: 700, color: '#000' });
-const Sub = styled.p({ fontSize: '15px', color: '#666', margin: '8px 0 24px' });
+const Title = styled.h1({
+  fontSize: '32px',
+  fontWeight: 700,
+  color: 'var(--foreground)',
+});
+const Sub = styled.p({
+  fontSize: '15px',
+  color: 'var(--muted-foreground)',
+  margin: '8px 0 24px',
+});
 const Crumb = styled.div({
   fontSize: '14px',
   marginBottom: '16px',
-  '& a': { color: '#0070f3' },
+  '& a': { color: 'var(--primary)' },
 });
 const Section = styled.h2({
   fontSize: '20px',
@@ -34,11 +43,11 @@ const Section = styled.h2({
   margin: '32px 0 12px',
 });
 const Card = styled.div({
-  border: '1px solid #E5E7EB',
+  border: '1px solid var(--border)',
   borderRadius: '12px',
   padding: '16px 20px',
   marginBottom: '12px',
-  background: '#FFF',
+  background: 'var(--card)',
 });
 const Row = styled.div({
   display: 'flex',
@@ -50,17 +59,25 @@ const Badge = styled.span({
   fontSize: '12px',
   padding: '2px 8px',
   borderRadius: '999px',
-  background: '#EEF2FF',
-  color: '#4F46E5',
+  background: 'var(--secondary)',
+  color: 'var(--primary)',
 });
-const Muted = styled.span({ fontSize: '13px', color: '#666' });
-const ErrorText = styled.div({ color: '#B91C1C', fontSize: '13px', marginTop: 6 });
-const Select = styled.select({
-  padding: '8px 10px',
-  border: '1px solid #D1D5DB',
-  borderRadius: '8px',
-  background: '#FFF',
+const Muted = styled.span({
+  fontSize: '13px',
+  color: 'var(--muted-foreground)',
 });
+const ErrorText = styled.div({
+  color: 'var(--destructive)',
+  fontSize: '13px',
+  marginTop: 6,
+});
+
+const fieldClassNames = {
+  inputWrapper:
+    'bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary group-data-[focus-visible=true]:bg-secondary group-data-[focus-visible=true]:ring-2 group-data-[focus-visible=true]:ring-ring',
+  input: 'text-foreground placeholder:text-muted-foreground',
+  label: 'text-foreground',
+};
 
 const KnowledgeServicesPage = () => {
   const { data: session } = useSession();
@@ -97,15 +114,12 @@ const KnowledgeServicesPage = () => {
   const cancelImport = useMutation(['knowledge.cancelImport']);
 
   // Import state for the chosen collection; polls while something is running.
-  const status = useQuery(
-    ['knowledge.importStatus', { token, collectionId }],
-    {
-      enabled: enabled && Boolean(collectionId),
-      refetchOnWindowFocus: false,
-      refetchInterval: (data: any) =>
-        Array.isArray(data) && data.some((l: any) => l.running) ? 2000 : false,
-    } as any
-  );
+  const status = useQuery(['knowledge.importStatus', { token, collectionId }], {
+    enabled: enabled && Boolean(collectionId),
+    refetchOnWindowFocus: false,
+    refetchInterval: (data: any) =>
+      Array.isArray(data) && data.some((l: any) => l.running) ? 2000 : false,
+  } as any);
 
   const onRegister = async () => {
     setFormError(null);
@@ -152,15 +166,17 @@ const KnowledgeServicesPage = () => {
         {isAdmin && (
           <>
             <Section>Add a service</Section>
-            <Card>
+            <div>
               <Row>
                 <Input
+                  classNames={fieldClassNames}
                   label="Name"
                   value={name}
                   onValueChange={setName}
                   style={{ minWidth: 160 }}
                 />
                 <Input
+                  classNames={fieldClassNames}
                   label="Base URI"
                   placeholder="http://legal-assistant:8080"
                   value={uri}
@@ -168,11 +184,19 @@ const KnowledgeServicesPage = () => {
                   style={{ minWidth: 280 }}
                 />
                 <Input
+                  classNames={fieldClassNames}
                   label="API key (optional)"
                   type="password"
                   value={apiKey}
                   onValueChange={setApiKey}
                 />
+              </Row>
+              <Muted>
+                DAVE reads {'{uri}'}/.well-known/dave-knowledge.json to learn
+                what the service offers.
+              </Muted>
+              {formError && <ErrorText>{formError}</ErrorText>}
+              <Row style={{ justifyContent: 'flex-end', marginTop: 12 }}>
                 <Button
                   color="primary"
                   isLoading={register.isLoading}
@@ -182,12 +206,7 @@ const KnowledgeServicesPage = () => {
                   Add
                 </Button>
               </Row>
-              <Muted>
-                DAVE reads {'{uri}'}/.well-known/dave-knowledge.json to learn
-                what the service offers.
-              </Muted>
-              {formError && <ErrorText>{formError}</ErrorText>}
-            </Card>
+            </div>
           </>
         )}
 
@@ -242,7 +261,11 @@ const KnowledgeServicesPage = () => {
                       color="danger"
                       variant="flat"
                       onPress={async () => {
-                        if (!confirm(`Remove "${s.name}"? Imported documents are kept.`))
+                        if (
+                          !confirm(
+                            `Remove "${s.name}"? Imported documents are kept.`
+                          )
+                        )
                           return;
                         await remove.mutateAsync({ token, id: s._id });
                         reload();
@@ -260,17 +283,22 @@ const KnowledgeServicesPage = () => {
 
         <Section>Import into a collection</Section>
         <Row style={{ marginBottom: 12 }}>
-          <Select
-            value={collectionId}
-            onChange={(e) => setCollectionId(e.target.value)}
-          >
-            <option value="">Choose a collection…</option>
-            {(collections.data as any[] | undefined)?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+          <div style={{ width: '100%' }}>
+            <BaseSelect
+              value={collectionId}
+              onChange={(_, value) => setCollectionId(value as string)}
+              isSearchable={false}
+            >
+              <Option value="" label="Choose a collection…">
+                Choose a collection…
+              </Option>
+              {(collections.data as any[] | undefined)?.map((c) => (
+                <Option key={c.id} value={c.id} label={c.name}>
+                  {c.name}
+                </Option>
+              ))}
+            </BaseSelect>
+          </div>
         </Row>
         {collectionId &&
           (services.data as any[] | undefined)

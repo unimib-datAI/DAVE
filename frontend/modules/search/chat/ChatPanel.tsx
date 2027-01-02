@@ -9,19 +9,12 @@ import { filteredDocumentIdsAtom } from '@/utils/atoms';
 import { activeCollectionAtom } from '@/atoms/collection';
 import { llmSettingsAtom } from '@/atoms/llmSettings';
 import { isServerSideMode } from '@/lib/chatMode';
-import { cn } from '@/lib/utils';
 import { Message, ThinkingMessage } from './Message';
 import { AgentStepProgress } from './AgentStepProgress';
 import ChatComposer from './ChatComposer';
-import DevModePanel from './DevModePanel';
 import { createDefaultForm, resolveFilterIds, type Form } from './chatOptions';
 
-type ChatPanelProps = {
-  devMode?: boolean;
-  canDevMode?: boolean;
-};
-
-const ChatPanel = ({ devMode, canDevMode }: ChatPanelProps) => {
+const ChatPanel = () => {
   const {
     state,
     isStreaming,
@@ -47,7 +40,6 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanelProps) => {
     if (formValues.message === '') {
       return;
     }
-    const useDocumentContext = !devMode || formValues.useDocumentContext;
     const filterIds = resolveFilterIds(
       formValues.contextMode,
       window.location.href,
@@ -60,7 +52,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanelProps) => {
     let context;
     if (isServerSideMode(formValues.mode)) {
       context = undefined; // agent and deep research fetch their own context
-    } else if (useDocumentContext) {
+    } else {
       context = await mostSimilarDocumentsMutation.mutateAsync({
         query: formValues.message,
         filter_ids: filterIds,
@@ -73,7 +65,6 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanelProps) => {
     appendMessage({
       ...formValues,
       context,
-      devMode,
       // Always pass filterIds – use-chat will forward them to the API
       filterIds: filterIds.length > 0 ? filterIds : undefined,
     });
@@ -110,11 +101,7 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanelProps) => {
     <div className="flex flex-row flex-grow min-h-0 overflow-hidden">
       <div className="flex-grow flex flex-col">
         <ScrollArea scrollToBottom className="flex-grow px-6 pt-6">
-          <div
-            className={cn('flex flex-col gap-4', {
-              'max-w-6xl': !devMode,
-            })}
-          >
+          <div className="flex flex-col gap-4 max-w-6xl">
             {state.messages.map((message, index) => {
               const isLastMessage = index === state.messages.length - 1;
               const showPromptBeforeResponse =
@@ -164,12 +151,6 @@ const ChatPanel = ({ devMode, canDevMode }: ChatPanelProps) => {
           onReset={restartChat}
         />
       </div>
-      <DevModePanel
-        isOpen={Boolean(devMode)}
-        canDevMode={canDevMode}
-        isStreaming={isStreaming}
-        form={form}
-      />
     </div>
   );
 };

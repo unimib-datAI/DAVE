@@ -169,21 +169,6 @@ export function useIsAdmin(): boolean {
 }
 
 /**
- * Returns whether the current user is allowed to use the chat developer mode,
- * based on the `chat.canDevMode` field of the global DAVE permissions document.
- *
- * Follows the same optimistic-allow semantics as useCanUseChat:
- * - Auth disabled  → true
- * - Still loading  → true  (avoids flash)
- * - No token       → false
- * - admin role     → true
- */
-export function useCanDevModeChat(): boolean {
-  const { check } = usePermissionState();
-  return check('chat', 'canDevMode');
-}
-
-/**
  * Returns the permission flags for document editing.
  *
  * ```ts

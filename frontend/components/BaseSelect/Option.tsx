@@ -15,14 +15,15 @@ const Option = styled.button<OptionProps>(({ selected }) => ({
   outline: 'none',
   border: 'none',
   background: 'transparent',
+  color: 'var(--foreground)',
   textAlign: 'start',
   padding: '10px 18px',
   cursor: 'pointer',
   '&:hover': {
-    background: 'rgba(0,0,0,0.03)'
+    background: 'var(--secondary)'
   },
   '&:active': {
-    background: 'rgba(0,0,0,0.08)'
+    background: 'var(--accent)'
   },
   ...(selected && {
     opacity: 0.5,

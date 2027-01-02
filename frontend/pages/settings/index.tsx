@@ -30,12 +30,12 @@ const Title = styled.h1({
   fontSize: '32px',
   fontWeight: 700,
   marginBottom: '8px',
-  color: '#000',
+  color: 'var(--foreground)',
 });
 
 const Subtitle = styled.p({
   fontSize: '16px',
-  color: '#666',
+  color: 'var(--muted-foreground)',
   marginBottom: '40px',
 });
 
@@ -52,16 +52,17 @@ const SettingCard = styled.div({
   height: '100%',
   padding: '24px',
   borderRadius: '12px',
-  border: '1px solid #E5E7EB',
-  backgroundColor: '#FFF',
+  border: '1px solid var(--border)',
+  backgroundColor: 'var(--card)',
   transition: 'all 0.2s ease',
   cursor: 'pointer',
   textDecoration: 'none',
   color: 'inherit',
 
   '&:hover': {
-    borderColor: '#0070f3',
-    boxShadow: '0 4px 12px rgba(0, 112, 243, 0.1)',
+    borderColor: 'var(--primary)',
+    boxShadow:
+      '0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent)',
     transform: 'translateY(-2px)',
   },
 });
@@ -70,25 +71,25 @@ const IconWrapper = styled.div({
   width: '48px',
   height: '48px',
   borderRadius: '12px',
-  backgroundColor: '#F3F4F6',
+  backgroundColor: 'var(--secondary)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   marginBottom: '16px',
   fontSize: '24px',
-  color: '#0070f3',
+  color: 'var(--primary)',
 });
 
 const CardTitle = styled.h3({
   fontSize: '18px',
   fontWeight: 600,
   marginBottom: '8px',
-  color: '#000',
+  color: 'var(--foreground)',
 });
 
 const CardDescription = styled.p({
   fontSize: '14px',
-  color: '#666',
+  color: 'var(--muted-foreground)',
   lineHeight: '1.5',
 });
 
@@ -98,8 +99,8 @@ const LanguageCard = styled.div({
   height: '100%',
   padding: '24px',
   borderRadius: '12px',
-  border: '1px solid #E5E7EB',
-  backgroundColor: '#FFF',
+  border: '1px solid var(--border)',
+  backgroundColor: 'var(--card)',
 });
 
 const SettingsPage = () => {
@@ -181,6 +182,7 @@ const SettingsPage = () => {
               value={selectedLanguage}
               onChange={(e, val) => handleLanguageChange(val as string)}
               inputProps={{ placeholder: t('language.selectPlaceholder') }}
+              isSearchable={false}
             >
               <Option value="eng" label={t('language.english')}>
                 {t('language.english')}
@@ -237,10 +239,8 @@ const SettingsPage = () => {
 
           {isAdmin && (
             <Link href="/admin" style={{ display: 'block', height: '100%' }}>
-              <SettingCard style={{ borderColor: '#e0e7ff' }}>
-                <IconWrapper
-                  style={{ backgroundColor: '#eef2ff', color: '#4f46e5' }}
-                >
+              <SettingCard>
+                <IconWrapper>
                   <FiShield />
                 </IconWrapper>
                 <CardTitle>{t('adminPanel.title')}</CardTitle>

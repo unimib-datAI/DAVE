@@ -489,19 +489,6 @@ LOCALE=ita
 
 ---
 
-##### NEXT_PUBLIC_QUESTIONS
-
-- **Type:** String (pipe-separated)
-- **Required:** No
-- **Default:** None
-- **Description:** Predefined chat questions for users. Separate questions with `-|`.
-
-```env
-NEXT_PUBLIC_QUESTIONS=What is this document about?-|Summarize the main points-|Who are the key entities mentioned?
-```
-
----
-
 ##### NEXT_PUBLIC_SYSTEM_PROMPT
 
 - **Type:** String (multiline)

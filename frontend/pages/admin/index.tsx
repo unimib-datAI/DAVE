@@ -2,7 +2,10 @@ import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { GetServerSideProps, NextPage } from 'next';
 import { getSession } from 'next-auth/react';
-import { ToolbarLayout } from '@/components/ToolbarLayout';
+import {
+  SettingsToolbarHeading,
+  ToolbarLayout,
+} from '@/components/ToolbarLayout';
 import { useText } from '@/components/TranslationProvider';
 import { usePermissions, useIsAdmin } from '@/hooks';
 import { useMutation, useQuery, useContext } from '@/utils/trpc';
@@ -186,7 +189,7 @@ const AdminPage: NextPage = () => {
   // ── Loading ───────────────────────────────────────────────────────────────
   if (sessionStatus === 'loading') {
     return (
-      <ToolbarLayout>
+      <ToolbarLayout toolbarLeft={<SettingsToolbarHeading />}>
         <div
           style={{
             display: 'flex',
@@ -204,7 +207,7 @@ const AdminPage: NextPage = () => {
   // ── Not authorized ────────────────────────────────────────────────────────
   if (!isAdmin) {
     return (
-      <ToolbarLayout>
+      <ToolbarLayout toolbarLeft={<SettingsToolbarHeading />}>
         <div
           style={{
             display: 'flex',
@@ -239,7 +242,7 @@ const AdminPage: NextPage = () => {
 
   // ── Admin panel ───────────────────────────────────────────────────────────
   return (
-    <ToolbarLayout>
+    <ToolbarLayout toolbarLeft={<SettingsToolbarHeading />}>
       <div style={{ display: 'flex', minHeight: 'calc(100vh - 64px)' }}>
         {/* ── Left sidebar ──────────────────────────────────────────────── */}
         <aside

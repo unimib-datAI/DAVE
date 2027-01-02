@@ -32,6 +32,7 @@ type BaseSelectProps = {
   backdrop?: boolean;
   nonOptionNode?: ReactNode;
   onTop?: boolean;
+  isSearchable?: boolean;
 };
 
 type Anchor = {
@@ -63,16 +64,16 @@ const PopoverContent = styled.div({
   display: 'flex',
   flexDirection: 'column',
   overflowY: 'auto',
-  background: '#FFFFFF',
-  border: '1px solid rgba(0,0,0,0.1)',
+  background: 'var(--popover)',
+  border: '1px solid var(--border)',
   borderRadius: '8px',
-  boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+  boxShadow: '0 4px 12px color-mix(in srgb, var(--foreground) 12%, transparent)',
   '::-webkit-scrollbar': {
     height: '4px',
     width: '4px',
   },
   '::-webkit-scrollbar-thumb': {
-    background: 'rgba(0,0,0,0.1)',
+    background: 'var(--scrollbar-thumb)',
   },
 });
 
@@ -80,13 +81,14 @@ const ContainerSearch = styled.div({
   position: 'sticky',
   top: 0,
   padding: '8px',
-  background: '#FFF',
-  borderBottom: '1px solid rgba(0,0,0,0.1)',
+  background: 'var(--popover)',
+  borderBottom: '1px solid var(--border)',
   zIndex: 101,
 });
 
 const EmptyItem = styled.div({
   padding: '10px 18px',
+  color: 'var(--muted-foreground)',
 });
 
 const Backdrop = styled.div<{ onTop?: boolean }>(({ onTop }) => ({
@@ -104,6 +106,7 @@ const BaseSelect = ({
   renderValue,
   nonOptionNode,
   onTop = false,
+  isSearchable = true,
   children,
 }: PropsWithChildren<BaseSelectProps>) => {
   const { binds: searchBinds, setValue: setSearchValue } = useInput('');
@@ -290,6 +293,12 @@ const BaseSelect = ({
           endContent={<FiChevronDown />}
           value={prerenderValue()}
           style={{ caretColor: 'transparent' }}
+          classNames={{
+            inputWrapper:
+              'bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary group-data-[focus-visible=true]:bg-secondary',
+            input: 'text-foreground placeholder:text-muted-foreground',
+            ...inputProps?.classNames,
+          }}
         />
       </Container>
       {popoverAnchor && (
@@ -300,16 +309,24 @@ const BaseSelect = ({
             ref={popoverRef}
           >
             <PopoverContent>
-              <ContainerSearch>
-                <Input
-                  autoFocus
-                  aria-label="Filter select items"
-                  variant="bordered"
-                  placeholder="Filter items"
-                  endContent={<FiSearch />}
-                  {...searchBinds}
-                />
-              </ContainerSearch>
+              {isSearchable && (
+                <ContainerSearch>
+                  <Input
+                    autoFocus
+                    aria-label="Filter select items"
+                    variant="bordered"
+                    placeholder="Filter items"
+                    endContent={<FiSearch />}
+                    {...searchBinds}
+                    classNames={{
+                      inputWrapper:
+                        'border-border bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary',
+                      input:
+                        'text-foreground placeholder:text-muted-foreground',
+                    }}
+                  />
+                </ContainerSearch>
+              )}
               {multiple && (
                 <Option label="All" value="all" onClick={handleAllClick}>
                   <Checkbox

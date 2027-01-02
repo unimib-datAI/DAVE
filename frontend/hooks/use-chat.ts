@@ -1,6 +1,5 @@
 import { activeCollectionAtom } from '@/atoms/collection';
 import { DocumentWithChunk } from '@/server/routers/search';
-import { getPromptAndMessage } from '@/utils/textGeneration';
 import {
   llmSettingsAtom,
   DEFAULT_SYSTEM_PROMPT,
@@ -29,7 +28,6 @@ export type Message = {
   usrMessage?: string; // Original user message without system prompt
   context?: DocumentWithChunk[];
   isDoneStreaming?: boolean;
-  devPrompt?: string; // Full prompt with context, question and instructions (for dev mode)
   wasAnonymized?: boolean; // Tracks if anonymization was enabled when this message was generated
   citations?: { [sentenceIndex: number]: string[] }; // sentence index (1-based) → cited chunk IDs
   chunkMap?: { [chunkId: string]: string }; // chunk ID → chunk text for popover display
@@ -48,7 +46,6 @@ export type GenerateOptions = {
   top_k?: number;
   thinking_effort?: ThinkingEffort;
   token_repetition_penalty_max?: number;
-  system?: string;
   context?: DocumentWithChunk[];
   /** standard RAG, multi-agent pipeline or deep research (default: standard) */
   mode?: ChatMode;
@@ -88,12 +85,9 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
   const appendMessage = async ({
     message,
     context,
-    devMode,
     ...options
   }: GenerateOptions & {
     message: string;
-    devMode?: boolean;
-    system?: string;
   }) => {
     if (!message || message.trim() === '') {
       return;
@@ -131,30 +125,20 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
     }
 
     // Apply generation defaults from llmSettings when options are undefined.
-    // Important: when devMode is active we want the values coming from the dev UI
-    // to be authoritative — i.e. the dev-mode options should override saved
-    // settings. When not in devMode, fall back to the saved generation defaults.
-    const appliedOptions = devMode
-      ? { ...options } // use dev UI values as-is (ChatPanel initializes them from llmSettings)
-      : {
-          ...options,
-          temperature:
-            options.temperature ?? llmSettings.defaultTemperature ?? 0.7,
-          max_new_tokens:
-            options.max_new_tokens ?? llmSettings.defaultMaxTokens ?? 8192,
-          top_p: options.top_p ?? llmSettings.defaultTopP ?? 0.95,
-          top_k: options.top_k ?? llmSettings.defaultTopK ?? 40,
-          thinking_effort:
-            options.thinking_effort ??
-            llmSettings.defaultThinkingEffort ??
-            'medium',
-          token_repetition_penalty_max:
-            options.token_repetition_penalty_max ??
-            llmSettings.defaultFrequencyPenalty ??
-            1.15,
-        };
+    const appliedOptions = {
+      ...options,
+      temperature: options.temperature ?? llmSettings.defaultTemperature ?? 0.7,
+      max_new_tokens:
+        options.max_new_tokens ?? llmSettings.defaultMaxTokens ?? 8192,
+      top_p: options.top_p ?? llmSettings.defaultTopP ?? 0.95,
+      top_k: options.top_k ?? llmSettings.defaultTopK ?? 40,
+      thinking_effort: options.thinking_effort ?? 'medium',
+      token_repetition_penalty_max:
+        options.token_repetition_penalty_max ??
+        llmSettings.defaultFrequencyPenalty ??
+        1.15,
+    };
 
-    // Determine system prompt: Always use settings prompt, unless in devMode with custom system
     const defaultSystemPrompt =
       llmSettings.defaultSystemPrompt || DEFAULT_SYSTEM_PROMPT;
 
@@ -164,12 +148,8 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
     if (isServerSideMode(options.mode)) {
       finalSystemPrompt = 'You are a helpful AI assistant.';
     } else {
-      finalSystemPrompt =
-        devMode && options.system !== undefined
-          ? options.system
-          : defaultSystemPrompt;
       // Replace placeholders with actual context / question
-      finalSystemPrompt = finalSystemPrompt
+      finalSystemPrompt = defaultSystemPrompt
         .replace('{{CONTEXT}}', contextStr)
         .replace('{{QUESTION}}', message);
     }
@@ -191,7 +171,6 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
       context: context,
       usrMessage: finalSystemPrompt, // Preserve original user message
       isDoneStreaming: true, // Mark user messages as done streaming immediately
-      devPrompt: finalSystemPrompt, // Store the actual prompt that was used
       wasAnonymized: isAnonymized, // Store anonymization state at generation time
     };
 
@@ -379,7 +358,6 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
               role: 'assistant',
               content: visibleContent,
               isDoneStreaming: false,
-              devPrompt: finalSystemPrompt,
               context: context,
               wasAnonymized: isAnonymized,
             },

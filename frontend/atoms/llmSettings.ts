@@ -3,6 +3,13 @@ import { secureStore, secureRetrieve } from '@/utils/encryption';
 
 export type ThinkingEffort = 'off' | 'low' | 'medium' | 'high';
 
+export type RetrievalMethod =
+  | 'full'
+  | 'hibrid_no_ner'
+  | 'dense'
+  | 'full-text'
+  | 'none';
+
 export type LLMSettings = {
   baseURL: string;
   apiKey: string;
@@ -14,7 +21,8 @@ export type LLMSettings = {
   defaultMaxTokens: number;
   defaultTopP: number;
   defaultTopK: number;
-  defaultThinkingEffort: ThinkingEffort;
+  defaultRetrievalMethod: RetrievalMethod;
+  defaultForceRag: boolean;
   defaultFrequencyPenalty: number;
   defaultSystemPrompt: string;
 };
@@ -83,7 +91,8 @@ export const DEFAULT_LLM_SETTINGS: LLMSettings = {
   defaultMaxTokens: 8192,
   defaultTopP: 0.95,
   defaultTopK: 40,
-  defaultThinkingEffort: 'medium',
+  defaultRetrievalMethod: 'full',
+  defaultForceRag: false,
   defaultFrequencyPenalty: 1.15,
   defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
 };
@@ -100,7 +109,8 @@ type GenerationDefaults = Pick<
   | 'defaultMaxTokens'
   | 'defaultTopP'
   | 'defaultTopK'
-  | 'defaultThinkingEffort'
+  | 'defaultRetrievalMethod'
+  | 'defaultForceRag'
   | 'defaultFrequencyPenalty'
   | 'defaultSystemPrompt'
 >;
@@ -127,7 +137,8 @@ export const persistedLLMSettingsAtom = atom(
       defaultMaxTokens: newSettings.defaultMaxTokens,
       defaultTopP: newSettings.defaultTopP,
       defaultTopK: newSettings.defaultTopK,
-      defaultThinkingEffort: newSettings.defaultThinkingEffort,
+      defaultRetrievalMethod: newSettings.defaultRetrievalMethod,
+      defaultForceRag: newSettings.defaultForceRag,
       defaultFrequencyPenalty: newSettings.defaultFrequencyPenalty,
       defaultSystemPrompt: newSettings.defaultSystemPrompt,
     };

@@ -1,14 +1,12 @@
-import { Tooltip, Switch, Button } from '@heroui/react';
-import { MessageSquareDashed, Code, X, Lock } from 'lucide-react';
-import React, { useState } from 'react';
+import { Button } from '@heroui/react';
+import { MessageSquareDashed, X, Lock } from 'lucide-react';
 import { ChatPanel } from './ChatPanel';
 import { motion } from 'framer-motion';
-import { cn } from '@/lib/utils';
 import { Popover, Button as AntButton } from 'antd';
 import { ChatProvider } from '@/modules/chat/ChatProvider';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@/utils/trpc';
-import { useCanUseChat, useCanDevModeChat } from '@/hooks';
+import { useCanUseChat } from '@/hooks';
 import { useText } from '@/components/TranslationProvider';
 
 type LLMSearchProps = {
@@ -16,7 +14,6 @@ type LLMSearchProps = {
 };
 
 const LLMSearch = ({ onClose }: LLMSearchProps) => {
-  const [devMode, setDevMode] = useState(false);
   const { data: session } = useSession();
   const token =
     process.env.NEXT_PUBLIC_USE_AUTH === 'false'
@@ -28,22 +25,12 @@ const LLMSearch = ({ onClose }: LLMSearchProps) => {
     refetchOnWindowFocus: true,
   });
   const canUseChat = useCanUseChat();
-  const canDevMode = useCanDevModeChat();
   const t = useText('chat');
-
-  const handleModeChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    setDevMode(ev.target.checked);
-  };
 
   return (
     <motion.div
       layout
-      className={cn(
-        'flex flex-col h-[90%] w-[90%] bg-white shadow-2xl rounded-md border-[1px] border-solid border-slate-200',
-        {
-          'h-full w-full': devMode,
-        }
-      )}
+      className="flex flex-col h-[90%] w-[90%] bg-white shadow-2xl rounded-md border-[1px] border-solid border-slate-200"
     >
       <div
         className="flex flex-row items-center p-4 slate"
@@ -57,11 +44,6 @@ const LLMSearch = ({ onClose }: LLMSearchProps) => {
           </span>
         </div>
         <div className="flex flex-row items-center ml-auto gap-3">
-          {devMode && (
-            <span className="rounded-md text-xs bg-green-100 px-1 font-semibold">
-              You are currently in development mode
-            </span>
-          )}
           <Popover
             content={
               <div>
@@ -78,14 +60,6 @@ const LLMSearch = ({ onClose }: LLMSearchProps) => {
           >
             <AntButton type="primary">Info</AntButton>
           </Popover>
-          <Tooltip content="Dev mode" placement="bottom">
-            <Switch
-              onChange={handleModeChange}
-              thumbIcon={<Code size={12} />}
-              color="success"
-              size="lg"
-            />
-          </Tooltip>
           <Button
             className="bg-slate-950 text-white"
             endContent={<X size={16} />}
@@ -97,7 +71,7 @@ const LLMSearch = ({ onClose }: LLMSearchProps) => {
       </div>
       {canUseChat ? (
         <ChatProvider>
-          <ChatPanel devMode={devMode} canDevMode={canDevMode} />
+          <ChatPanel />
         </ChatProvider>
       ) : (
         <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8">

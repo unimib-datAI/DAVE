@@ -8,9 +8,21 @@ import {
   annotationSelectedServicesAtom,
   PipelineStep,
 } from '@/atoms/annotationConfig';
-import { Card, Button, Input, Spacer } from '@heroui/react';
+import {
+  Card,
+  Button,
+  Input,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Spacer,
+} from '@heroui/react';
 import Text from '@/components/HtmlText';
-import { Modal, Popconfirm, message, Select } from 'antd';
+import { Popconfirm, message } from 'antd';
+import * as Tabs from '@radix-ui/react-tabs';
+import { BaseSelect, Option } from '@/components/BaseSelect';
 import { GetServerSideProps } from 'next';
 import { loadLocale } from '@/translation';
 
@@ -23,7 +35,20 @@ type ServiceRecord = {
   disabled?: boolean;
 };
 
-export default function AnnotationConfigurationPage(): JSX.Element {
+const fieldClassNames = {
+  inputWrapper:
+    'bg-secondary shadow-none data-[hover=true]:bg-secondary group-data-[focus=true]:bg-secondary group-data-[focus-visible=true]:bg-secondary group-data-[focus-visible=true]:ring-2 group-data-[focus-visible=true]:ring-ring',
+  input: 'text-foreground placeholder:text-muted-foreground',
+  label: 'text-foreground',
+};
+
+type AnnotationConfigurationPageProps = {
+  embedded?: boolean;
+};
+
+export default function AnnotationConfigurationPage({
+  embedded = false,
+}: AnnotationConfigurationPageProps): JSX.Element {
   const { data: session, status } = useSession();
   const token = (session as any)?.accessToken as string | undefined;
 
@@ -408,23 +433,30 @@ export default function AnnotationConfigurationPage(): JSX.Element {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ padding: 24, display: 'flex', justifyContent: 'center' }}>
-      <div style={{ width: '100%', maxWidth: 900 }}>
+    <div
+      style={{
+        padding: embedded ? 0 : 24,
+        display: 'flex',
+        justifyContent: 'center',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: embedded ? 'none' : 900 }}>
         {/* Header */}
-        <header style={{ marginBottom: 16 }}>
+        <header style={{ marginBottom: 24 }}>
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              marginBottom: 12,
+              marginBottom: 16,
             }}
           >
-            <Text h3>Annotation Pipeline Configuration</Text>
-            <div style={{ display: 'flex', gap: 8 }}>
+            {!embedded && <Text h3>Annotation Pipeline Configuration</Text>}
+            <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
               <Button
                 auto
                 size="sm"
+                color="secondary"
                 onClick={handleNewConfiguration}
                 isDisabled={!canEditPipeline}
               >
@@ -443,24 +475,33 @@ export default function AnnotationConfigurationPage(): JSX.Element {
           </div>
 
           {/* Configuration selector */}
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 20 }}>
             <Text
               small
-              css={{ color: '$accents7', display: 'block', marginBottom: 6 }}
+              style={{ color: 'var(--muted-foreground)', display: 'block', marginBottom: 8 }}
             >
               Load saved configuration:
             </Text>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <Select
-                placeholder="Select a configuration…"
-                style={{ flex: 1, minWidth: 280 }}
-                value={currentConfigId ?? undefined}
-                onChange={(value) => handleLoadConfiguration(value)}
-                options={(configurations as any[]).map((c: any) => ({
-                  label: c.name + (c.isActive ? ' ✓ active' : ''),
-                  value: c._id,
-                }))}
-              />
+              <div style={{ flex: 1, minWidth: 280 }}>
+                <BaseSelect
+                  value={currentConfigId ?? ''}
+                  onChange={(_, value) =>
+                    handleLoadConfiguration(value as string)
+                  }
+                  inputProps={{ placeholder: 'Select a configuration…' }}
+                  isSearchable={false}
+                >
+                  {(configurations as any[]).map((c: any) => {
+                    const label = c.name + (c.isActive ? ' ✓ active' : '');
+                    return (
+                      <Option key={c._id} value={c._id} label={label}>
+                        {label}
+                      </Option>
+                    );
+                  })}
+                </BaseSelect>
+              </div>
               {currentConfigId && (
                 <>
                   <Button
@@ -487,7 +528,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                     <Button
                       auto
                       size="sm"
-                      color="error"
+                      color="danger"
                       isDisabled={!canEditPipeline}
                     >
                       Delete
@@ -503,14 +544,14 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                 <Text
                   small
                   color="success"
-                  css={{ marginTop: 6, fontWeight: 'bold' }}
+                  style={{ marginTop: 6, fontWeight: 'bold' }}
                 >
                   This configuration is currently active
                 </Text>
               )}
           </div>
 
-          <Text small css={{ color: '$accents7' }}>
+          <Text small style={{ color: 'var(--muted-foreground)' }}>
             Define an ordered list of pipeline steps. Each step receives the
             output of the previous one and the result is saved as an annotated
             document.
@@ -518,11 +559,11 @@ export default function AnnotationConfigurationPage(): JSX.Element {
         </header>
 
         {/* ── Available services ──────────────────────────────────────────── */}
-        <Card variant="bordered" style={{ marginBottom: 15, padding: 15 }}>
+        <section style={{ borderTop: '1px solid var(--border)', padding: '28px 0', marginBottom: 8 }}>
           <Text b>Service Registry</Text>
           <Text
             small
-            css={{ color: '$accents7', display: 'block', margin: '4px 0 12px' }}
+            style={{ color: 'var(--muted-foreground)', display: 'block', margin: '6px 0 20px' }}
           >
             Register services here so you can easily pick them when composing
             pipeline steps.
@@ -532,12 +573,13 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             style={{
               display: 'grid',
               gridTemplateColumns: '1fr 1fr 140px',
-              gap: 10,
+              gap: 12,
               alignItems: 'end',
-              marginBottom: 10,
+              marginBottom: 16,
             }}
           >
             <Input
+              classNames={fieldClassNames}
               clearable
               fullWidth
               label="Service name"
@@ -546,6 +588,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               onChange={(e) => setNewName(e.target.value)}
             />
             <Input
+              classNames={fieldClassNames}
               clearable
               fullWidth
               label="URI"
@@ -554,6 +597,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               onChange={(e) => setNewUri(e.target.value)}
             />
             <Input
+              classNames={fieldClassNames}
               clearable
               fullWidth
               label="Type (optional)"
@@ -563,6 +607,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             />
           </div>
           <Button
+            color="primary"
             onPress={handleCreateService}
             isDisabled={creating || !canEditPipeline}
             size="sm"
@@ -570,12 +615,12 @@ export default function AnnotationConfigurationPage(): JSX.Element {
             {creating ? 'Adding…' : 'Add service'}
           </Button>
 
-          <Spacer y={0.5} />
+          <Spacer y={1} />
 
           {isServicesLoading ? (
             <Text small>Loading services…</Text>
           ) : (availableServices as ServiceRecord[]).length === 0 ? (
-            <Text small css={{ color: '$accents6' }}>
+            <Text small style={{ color: 'var(--muted-foreground)' }}>
               No services registered yet.
             </Text>
           ) : (
@@ -583,8 +628,8 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 6,
-                marginTop: 8,
+                gap: 10,
+                marginTop: 16,
               }}
             >
               {(availableServices as ServiceRecord[]).map((svc) => (
@@ -593,11 +638,11 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 12px',
-                    borderRadius: 6,
-                    background: 'var(--nextui-colors-accents1)',
-                    border: '1px solid var(--nextui-colors-border)',
+                    gap: 12,
+                    padding: '12px 16px',
+                    borderRadius: 8,
+                    background: 'var(--secondary)',
+                    border: '1px solid var(--border)',
                   }}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -610,8 +655,8 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                           marginLeft: 8,
                           padding: '1px 7px',
                           borderRadius: 999,
-                          background: '#e0f0ff',
-                          color: '#0366d6',
+                          background: 'var(--accent)',
+                          color: 'var(--primary)',
                           fontSize: 11,
                           fontWeight: 600,
                         }}
@@ -621,8 +666,8 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                     )}
                     <Text
                       small
-                      css={{
-                        color: '$accents6',
+                      style={{
+                        color: 'var(--muted-foreground)',
                         display: 'block',
                         fontFamily: 'monospace',
                       }}
@@ -664,7 +709,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       auto
                       flat
                       size="xs"
-                      color="error"
+                      color="danger"
                       isDisabled={!canEditPipeline}
                     >
                       Delete
@@ -674,21 +719,21 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               ))}
             </div>
           )}
-        </Card>
+        </section>
 
         {/* ── Pipeline steps ──────────────────────────────────────────────── */}
-        <Card variant="bordered" style={{ marginBottom: 15, padding: 15 }}>
+        <section style={{ borderTop: '1px solid var(--border)', padding: '28px 0', marginBottom: 8 }}>
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              marginBottom: 8,
+              marginBottom: 16,
             }}
           >
             <div>
               <Text b>Pipeline Steps</Text>
-              <Text small css={{ color: '$accents7', display: 'block' }}>
+              <Text small style={{ color: 'var(--muted-foreground)', display: 'block' }}>
                 Steps are executed in order. The document is passed from one
                 step to the next.
               </Text>
@@ -707,30 +752,30 @@ export default function AnnotationConfigurationPage(): JSX.Element {
           {steps.length === 0 ? (
             <div
               style={{
-                padding: '24px 0',
+                padding: '32px 0',
                 textAlign: 'center',
-                border: '2px dashed var(--nextui-colors-border)',
+                border: '2px dashed var(--border)',
                 borderRadius: 8,
               }}
             >
-              <Text css={{ color: '$accents6' }}>
+              <Text style={{ color: 'var(--muted-foreground)' }}>
                 No steps configured. Add steps from the service registry or
                 click "Add step".
               </Text>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {steps.map((step, index) => (
                 <div
                   key={index}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    padding: '10px 14px',
+                    gap: 12,
+                    padding: '14px 16px',
                     borderRadius: 8,
-                    border: '1px solid var(--nextui-colors-border)',
-                    background: 'var(--nextui-colors-background)',
+                    border: '1px solid var(--border)',
+                    background: 'var(--background)',
                   }}
                 >
                   {/* Step number badge */}
@@ -739,8 +784,8 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       minWidth: 28,
                       height: 28,
                       borderRadius: '50%',
-                      background: '#0070f3',
-                      color: '#fff',
+                      background: 'var(--primary)',
+                      color: 'var(--primary-foreground)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -770,8 +815,8 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                           style={{
                             padding: '1px 7px',
                             borderRadius: 999,
-                            background: '#e8f5e9',
-                            color: '#388e3c',
+                            background: 'var(--secondary)',
+                            color: 'var(--primary)',
                             fontSize: 11,
                             fontWeight: 600,
                           }}
@@ -782,7 +827,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                     </div>
                     <Text
                       small
-                      css={{ color: '$accents6', fontFamily: 'monospace' }}
+                      style={{ color: 'var(--muted-foreground)', fontFamily: 'monospace' }}
                     >
                       {step.uri}
                     </Text>
@@ -794,6 +839,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       auto
                       flat
                       size="xs"
+                      color="secondary"
                       isDisabled={!canEditPipeline || index === 0}
                       onPress={() => handleMoveStep(index, 'up')}
                       title="Move up"
@@ -804,6 +850,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       auto
                       flat
                       size="xs"
+                      color="secondary"
                       isDisabled={
                         !canEditPipeline || index === steps.length - 1
                       }
@@ -816,7 +863,7 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       auto
                       flat
                       size="xs"
-                      color="error"
+                      color="danger"
                       isDisabled={!canEditPipeline}
                       onPress={() => handleRemoveStep(index)}
                       title="Remove step"
@@ -828,13 +875,13 @@ export default function AnnotationConfigurationPage(): JSX.Element {
               ))}
             </div>
           )}
-        </Card>
+        </section>
 
         {/* ── JSON Preview ────────────────────────────────────────────────── */}
-        <Card variant="bordered" style={{ padding: 10 }}>
+        <Card variant="bordered" classNames={{ base: 'border border-border bg-card shadow-none' }} style={{ padding: 16, marginBottom: 24 }}>
           <Text b>Preview</Text>
           <Spacer y={0.3} />
-          <div style={{ background: '#dedede', padding: 12, borderRadius: 6 }}>
+          <div style={{ background: 'var(--secondary)', padding: 16, borderRadius: 6 }}>
             <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 12 }}>
               {JSON.stringify(steps, null, 2)}
             </pre>
@@ -843,58 +890,106 @@ export default function AnnotationConfigurationPage(): JSX.Element {
 
         {/* ── Add step modal ──────────────────────────────────────────────── */}
         <Modal
-          title="Add pipeline step"
-          open={showAddStepModal}
-          onOk={confirmAddStep}
-          onCancel={() => setShowAddStepModal(false)}
-          okText="Add"
+          isOpen={showAddStepModal}
+          onClose={() => setShowAddStepModal(false)}
+          size="lg"
+          classNames={{ base: 'rounded-xl bg-background text-foreground' }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Button
-                auto
-                size="sm"
-                color={addStepMode === 'pick' ? 'primary' : 'default'}
-                onPress={() => setAddStepMode('pick')}
-              >
-                Pick from registry
-              </Button>
-              <Button
-                auto
-                size="sm"
-                color={addStepMode === 'custom' ? 'primary' : 'default'}
-                onPress={() => setAddStepMode('custom')}
-              >
-                Enter URI directly
-              </Button>
-            </div>
+          <ModalContent>
+            {() => (
+              <>
+                <ModalHeader className="flex-col items-start gap-1 px-8 pb-2 pt-8">
+                  Add pipeline step
+                </ModalHeader>
+                <ModalBody className="gap-4 px-8 py-4">
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 12,
+                    }}
+                  >
+                    <Tabs.Root
+                      value={addStepMode}
+                      onValueChange={(value) =>
+                        setAddStepMode(value as 'pick' | 'custom')
+                      }
+                    >
+                      <Tabs.List className="flex gap-1 rounded-lg bg-secondary p-1">
+                        <Tabs.Trigger
+                          value="pick"
+                          className="flex-1 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                        >
+                          Pick from registry
+                        </Tabs.Trigger>
+                        <Tabs.Trigger
+                          value="custom"
+                          className="flex-1 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                        >
+                          Enter URI directly
+                        </Tabs.Trigger>
+                      </Tabs.List>
 
-            {addStepMode === 'pick' ? (
-              <>
-                <Text small css={{ color: '$accents7' }}>
-                  Select a registered service to add as a pipeline step:
-                </Text>
-                <Select
-                  placeholder="Select service…"
-                  style={{ width: '100%' }}
-                  value={addStepServiceId}
-                  onChange={(v) => setAddStepServiceId(v)}
-                  options={(availableServices as ServiceRecord[]).map((s) => ({
-                    label: `${s.name}${
-                      s.serviceType ? ` (${s.serviceType})` : ''
-                    } — ${s.uri}`,
-                    value: s._id,
-                  }))}
-                />
-              </>
-            ) : (
-              <>
-                <Text small css={{ color: '$accents7' }}>
-                  Enter the details for a custom step:
-                </Text>
-                <div
-                  style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-                >
+                      <Tabs.Content
+                        value="pick"
+                        className="data-[state=inactive]:hidden"
+                      >
+                        <Text
+                          small
+                          style={{ color: 'var(--muted-foreground)' }}
+                        >
+                          Select a registered service to add as a pipeline
+                          step:
+                        </Text>
+                        <div style={{ width: '100%' }}>
+                          <BaseSelect
+                            value={addStepServiceId ?? ''}
+                            onChange={(_, value) =>
+                              setAddStepServiceId(value as string)
+                            }
+                            inputProps={{
+                              placeholder: 'Select service…',
+                            }}
+                            isSearchable={false}
+                          >
+                            {(availableServices as ServiceRecord[]).map(
+                              (service) => {
+                                const label = `${service.name}${
+                                  service.serviceType
+                                    ? ` (${service.serviceType})`
+                                    : ''
+                                } — ${service.uri}`;
+                                return (
+                                  <Option
+                                    key={service._id}
+                                    value={service._id}
+                                    label={label}
+                                  >
+                                    {label}
+                                  </Option>
+                                );
+                              }
+                            )}
+                          </BaseSelect>
+                        </div>
+                      </Tabs.Content>
+                      <Tabs.Content
+                        value="custom"
+                        className="data-[state=inactive]:hidden"
+                      >
+                        <Text
+                          small
+                          style={{ color: 'var(--muted-foreground)' }}
+                        >
+                          Enter the details for a custom step:
+                        </Text>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
+                          }}
+                        >
                   <input
                     placeholder="Step name (e.g. Custom NER)"
                     value={addStepCustomName}
@@ -903,7 +998,9 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: 6,
-                      border: '1px solid rgba(0,0,0,0.15)',
+                      border: '1px solid var(--border)',
+                      background: 'var(--secondary)',
+                      color: 'var(--foreground)',
                       boxSizing: 'border-box',
                     }}
                   />
@@ -915,7 +1012,9 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: 6,
-                      border: '1px solid rgba(0,0,0,0.15)',
+                      border: '1px solid var(--border)',
+                      background: 'var(--secondary)',
+                      color: 'var(--foreground)',
                       boxSizing: 'border-box',
                     }}
                   />
@@ -927,73 +1026,142 @@ export default function AnnotationConfigurationPage(): JSX.Element {
                       width: '100%',
                       padding: '8px 10px',
                       borderRadius: 6,
-                      border: '1px solid rgba(0,0,0,0.15)',
+                      border: '1px solid var(--border)',
+                      background: 'var(--secondary)',
+                      color: 'var(--foreground)',
                       boxSizing: 'border-box',
                     }}
                   />
-                </div>
+                        </div>
+                      </Tabs.Content>
+                    </Tabs.Root>
+                  </div>
+                </ModalBody>
+                <ModalFooter className="gap-2 px-8 pb-8 pt-4">
+                  <Button
+                    type="button"
+                    radius="sm"
+                    className="h-10 bg-secondary px-5 text-sm font-medium text-primary"
+                    onPress={() => setShowAddStepModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    color="primary"
+                    radius="sm"
+                    className="h-10 px-5 text-sm font-medium"
+                    onPress={confirmAddStep}
+                  >
+                    Add
+                  </Button>
+                </ModalFooter>
               </>
             )}
-          </div>
+          </ModalContent>
         </Modal>
 
         {/* ── Save configuration modal ────────────────────────────────────── */}
         <Modal
-          title={
-            currentConfigId ? 'Update configuration' : 'Save configuration'
-          }
-          open={showSaveModal}
-          onOk={
-            currentConfigId
-              ? handleSaveConfiguration
-              : handleCreateNewConfiguration
-          }
-          onCancel={() => setShowSaveModal(false)}
-          okText={currentConfigId ? 'Update' : 'Create'}
+          isOpen={showSaveModal}
+          onClose={() => setShowSaveModal(false)}
+          size="lg"
+          classNames={{ base: 'rounded-xl bg-background text-foreground' }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Text>Configuration name</Text>
-            <Input
-              value={configName}
-              onChange={(e) => setConfigName(e.target.value)}
-              placeholder="e.g. Full NER+NEL pipeline"
-            />
-            {currentConfigId && (
-              <Text small color="warning">
-                This will update the existing configuration "
-                {
-                  (configurations as any[]).find(
-                    (c: any) => c._id === currentConfigId
-                  )?.name
-                }
-                ".
-              </Text>
-            )}
-            {!currentConfigId && (
+          <ModalContent>
+            {() => (
               <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <input
-                    type="checkbox"
-                    id="setAsActive"
-                    checked={setAsActive}
-                    onChange={(e) => setSetAsActive(e.target.checked)}
-                    style={{ cursor: 'pointer' }}
-                  />
-                  <label
-                    htmlFor="setAsActive"
-                    style={{ cursor: 'pointer', marginBottom: 0 }}
+                <ModalHeader className="flex-col items-start gap-1 px-8 pb-2 pt-8">
+                  {currentConfigId
+                    ? 'Update configuration'
+                    : 'Save configuration'}
+                </ModalHeader>
+                <ModalBody className="gap-4 px-8 py-4">
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 12,
+                    }}
                   >
-                    <Text small>Set as active configuration</Text>
-                  </label>
-                </div>
-                <Text small color="primary">
-                  {setAsActive
-                    ? 'This configuration will be used for all new annotation uploads.'
-                    : 'Save without activating – you can activate it later from the selector above.'}
-                </Text>
+                    <Text>Configuration name</Text>
+                    <Input
+                      classNames={fieldClassNames}
+                      value={configName}
+                      onChange={(e) => setConfigName(e.target.value)}
+                      placeholder="e.g. Full NER+NEL pipeline"
+                    />
+                    {currentConfigId && (
+                      <Text small color="warning">
+                        This will update the existing configuration &quot;
+                        {
+                          (configurations as any[]).find(
+                            (c: any) => c._id === currentConfigId
+                          )?.name
+                        }
+                        &quot;.
+                      </Text>
+                    )}
+                    {!currentConfigId && (
+                      <>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            id="setAsActive"
+                            checked={setAsActive}
+                            onChange={(e) =>
+                              setSetAsActive(e.target.checked)
+                            }
+                            style={{ cursor: 'pointer' }}
+                          />
+                          <label
+                            htmlFor="setAsActive"
+                            style={{ cursor: 'pointer', marginBottom: 0 }}
+                          >
+                            <Text small>Set as active configuration</Text>
+                          </label>
+                        </div>
+                        <Text small color="primary">
+                          {setAsActive
+                            ? 'This configuration will be used for all new annotation uploads.'
+                            : 'Save without activating – you can activate it later from the selector above.'}
+                        </Text>
+                      </>
+                    )}
+                  </div>
+                </ModalBody>
+                <ModalFooter className="gap-2 px-8 pb-8 pt-4">
+                  <Button
+                    type="button"
+                    radius="sm"
+                    className="h-10 bg-secondary px-5 text-sm font-medium text-primary"
+                    onPress={() => setShowSaveModal(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    color="primary"
+                    radius="sm"
+                    className="h-10 px-5 text-sm font-medium"
+                    onPress={
+                      currentConfigId
+                        ? handleSaveConfiguration
+                        : handleCreateNewConfiguration
+                    }
+                  >
+                    {currentConfigId ? 'Update' : 'Create'}
+                  </Button>
+                </ModalFooter>
               </>
             )}
-          </div>
+          </ModalContent>
         </Modal>
       </div>
     </div>

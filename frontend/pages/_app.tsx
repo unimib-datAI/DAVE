@@ -318,6 +318,27 @@ function MyApp({
       };
     }, [router.events, token, collectionsQuery.refetch, authEnabled]);
 
+    // Remember the page we are leaving so Settings can tell whether the
+    // previous page was another settings page or a normal app page.
+    useEffect(() => {
+      if (typeof window === 'undefined') return;
+      const handleRouteChangeStart = () => {
+        try {
+          window.sessionStorage.setItem(
+            'dave_previous_pathname',
+            router.pathname
+          );
+        } catch {
+          // ignore storage errors
+        }
+      };
+
+      router.events.on('routeChangeStart', handleRouteChangeStart);
+      return () => {
+        router.events.off('routeChangeStart', handleRouteChangeStart);
+      };
+    }, [router.events, router.pathname]);
+
     // Load LLM settings on mount
     useEffect(() => {
       loadLLMSettings().catch(() => {

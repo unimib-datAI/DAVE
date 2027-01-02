@@ -203,43 +203,6 @@ const t: Translation = {
       'Attivo: la risposta usa solo i documenti dei risultati di ricerca e dei filtri correnti.',
     send: 'Invia',
     resetChat: 'Resetta chat',
-    predefinedQuestions: 'Domande predefinite',
-    selectQuestion: 'Seleziona una domanda',
-    selectPredefinedQuestionTooltip:
-      "Seleziona una domanda predefinita per riempire l'input della chat",
-    temperature: 'Temperatura',
-    temperatureTooltip:
-      "Valori più alti (più vicini a 1) risulteranno in output più diversi, mentre valori più bassi (più vicini a 0) rendono l'output del modello più deterministico.",
-    maxNewTokens: 'Massimi nuovi token',
-    maxNewTokensTooltip:
-      'Questo determina la lunghezza massima del testo generato. Il modello smetterà di generare ulteriori token dopo questo limite.',
-    topP: 'Top p',
-    topPTooltip:
-      "Conosciuto anche come campionamento del nucleo. È un'alternativa alla temperatura e controlla la casualità in modo leggermente diverso. Il modello campionerà dal più piccolo insieme possibile di token la cui probabilità cumulativa supera il valore top_p.",
-    topK: 'Top k',
-    topKTooltip:
-      'Imposta il valore top_k da utilizzare per il campionamento. Limita il numero di token che il modello può scegliere. Un valore più alto farà sì che il modello consideri più token, mentre un valore più basso farà sì che ne consideri di meno.',
-    frequencyPenalty: 'Penalità frequenza',
-    frequencyPenaltyTooltip:
-      'Può essere utilizzato per penalizzare token più frequenti, cambiando quanto il modello usa frasi o risposte comuni. Valori positivi faranno sì che il modello eviti token frequenti, mentre valori negativi lo faranno preferire token frequenti.',
-    retrievalMethod: 'Metodo di recupero',
-    hybridRetrieval: 'Recupero ibrido',
-    hybridRetrievalNoNer: 'Recupero ibrido senza NER',
-    dense: 'Denso',
-    fullText: 'Testo completo',
-    none: 'Nessuno',
-    forceRag: 'Forza RAG',
-    forceRagTooltip:
-      "Forza l'uso di RAG anche se il recupero regolare sarebbe sufficiente.",
-    useMultiAgentSystem: 'Usa sistema multi-agente',
-    useMultiAgentTooltip:
-      'Abilita il Sistema Multi-Agente per risposte migliorate utilizzando più agenti AI che riformulano la domanda, recuperano dai documenti, verificano il contesto e controllano le citazioni',
-    systemPrompt: 'Prompt di sistema',
-    systemPromptTooltip:
-      'Qui puoi aggiungere il tuo prompt di sistema che determina il comportamento del modello AI.',
-    useCurrentDocumentContext: 'Usa il contesto del documento corrente',
-    useCurrentSearchResultsContext:
-      'Usa il contesto dei risultati di ricerca correnti',
     dave: 'Dave',
     you: 'Tu',
     contextSources: 'Fonti di contesto:',
@@ -263,9 +226,6 @@ const t: Translation = {
     notAllowed: 'Chat non disponibile',
     notAllowedDescription:
       'Non hai il permesso di utilizzare la funzionalità di chat.',
-    devModeNotAllowed: 'Modalità sviluppatore non disponibile',
-    devModeNotAllowedDescription:
-      'Non hai il permesso di utilizzare la modalità sviluppatore.',
   },
   search: {
     facets: {
@@ -708,7 +668,7 @@ const t: Translation = {
         'Imposta i valori predefiniti per i parametri di generazione del testo. Questi verranno utilizzati come valori iniziali quando si avvia una nuova chat.',
       systemPrompt: 'Prompt di Sistema Predefinito',
       systemPromptHelp:
-        'Il prompt di sistema inviato al LLM. Usa {{CONTEXT}} e {{QUESTION}} come segnaposto in modalità sviluppatore. Lascia vuoto per usare quello predefinito.',
+        'Il prompt di sistema inviato al LLM. Usa {{CONTEXT}} e {{QUESTION}} come segnaposto. Lascia vuoto per usare quello predefinito.',
       temperature: 'Temperatura',
       temperatureHelp:
         "Controlla la casualità. Valori più bassi rendono l'output più focalizzato e deterministico (0.0-2.0). Predefinito: 0.7",
@@ -724,9 +684,12 @@ const t: Translation = {
       frequencyPenalty: 'Penalità di Frequenza',
       frequencyPenaltyHelp:
         'Penalizza la ripetizione dei token (1.0-2.0). Valori più alti riducono la ripetizione. Predefinito: 1.15',
-      thinkingEffort: 'Livello di ragionamento',
-      thinkingEffortHelp:
-        'Quanto il modello ragiona prima di rispondere. Off disattiva il ragionamento. Predefinito: Medio',
+      retrievalMethod: 'Metodo di recupero',
+      retrievalMethodHelp:
+        'Metodo di recupero predefinito per la modalità Standard. Le modalità Agenti e Ricerca approfondita scelgono la propria strategia di recupero.',
+      forceRag: 'Forza RAG',
+      forceRagHelp:
+        'Forza il recupero anche quando la ricerca regolare sarebbe sufficiente. Si applica solo alla modalità Standard.',
       resetToDefaults: 'Ripristina Predefiniti',
     },
     test: {
