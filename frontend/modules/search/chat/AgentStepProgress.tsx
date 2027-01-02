@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, Loader2, Zap } from 'lucide-react';
+import { CheckCircle2, Loader2, Zap, ChevronDown } from 'lucide-react';
 import type { AgentStep } from '@/hooks/use-chat';
 
 type Props = {
@@ -48,6 +49,8 @@ function formatDetails(details: string): string {
 }
 
 export function AgentStepProgress({ steps, isStreaming = false }: Props) {
+  const [isOpen, setIsOpen] = useState(false);
+
   if (steps.length === 0) return null;
 
   // Compute total elapsed time from all completed steps
@@ -61,12 +64,24 @@ export function AgentStepProgress({ steps, isStreaming = false }: Props) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -4 }}
       transition={{ duration: 0.2 }}
-      className="flex flex-col gap-0.5 mt-1 pl-10"
+      className="flex flex-col mt-1"
     >
-      <div className="flex items-center gap-2 mb-1">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        className="flex items-center gap-1.5 self-start text-left cursor-pointer"
+      >
+        <motion.span
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={{ duration: 0.2 }}
+          className="inline-flex text-slate-400"
+        >
+          <ChevronDown size={12} />
+        </motion.span>
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
           Agent pipeline
-        </p>
+        </span>
         {showSummary && (
           <motion.span
             initial={{ opacity: 0, scale: 0.8 }}
@@ -78,78 +93,94 @@ export function AgentStepProgress({ steps, isStreaming = false }: Props) {
             Done in {formatMs(totalMs)}
           </motion.span>
         )}
-      </div>
+      </button>
 
       <AnimatePresence initial={false}>
-        {steps.map((step, i) => {
-          const label = AGENT_LABELS[step.agent] ?? step.agent;
-          const isDone = step.status === 'done';
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col gap-0.5 pt-1">
+              {steps.map((step, i) => {
+                const label = AGENT_LABELS[step.agent] ?? step.agent;
+                const isDone = step.status === 'done';
 
-          return (
-            <motion.div
-              key={`${step.agent}-${i}`}
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.15 }}
-              className="flex flex-col text-xs"
-            >
-              <div className="flex items-start gap-2">
-              {/* Status icon */}
-              <span className="mt-0.5 flex-shrink-0 w-3.5">
-                {isDone ? (
-                  <CheckCircle2
-                    size={13}
-                    className="text-emerald-500"
-                    strokeWidth={2.2}
-                  />
-                ) : (
-                  <Loader2
-                    size={13}
-                    className="animate-spin text-blue-500"
-                    strokeWidth={2.2}
-                  />
-                )}
-              </span>
+                return (
+                  <motion.div
+                    key={`${step.agent}-${i}`}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="flex flex-col text-xs"
+                  >
+                    <div className="flex items-start gap-2">
+                      {/* Status icon */}
+                      <span className="mt-0.5 flex-shrink-0 w-3.5">
+                        {isDone ? (
+                          <CheckCircle2
+                            size={13}
+                            className="text-emerald-500"
+                            strokeWidth={2.2}
+                          />
+                        ) : (
+                          <Loader2
+                            size={13}
+                            className="animate-spin text-blue-500"
+                            strokeWidth={2.2}
+                          />
+                        )}
+                      </span>
 
-              {/* Agent label + step description */}
-              <span
-                className={
-                  isDone ? 'text-slate-400' : 'text-slate-700 font-medium'
-                }
-              >
-                <span
-                  className={
-                    isDone ? 'text-slate-400' : 'text-blue-600 font-semibold'
-                  }
-                >
-                  {label}
-                </span>
-                <span className="text-slate-400 mx-1">—</span>
-                <span className="text-slate-500">{step.step}</span>
-              </span>
+                      {/* Agent label + step description */}
+                      <span
+                        className={
+                          isDone
+                            ? 'text-slate-400'
+                            : 'text-slate-700 font-medium'
+                        }
+                      >
+                        <span
+                          className={
+                            isDone
+                              ? 'text-slate-400'
+                              : 'text-blue-600 font-semibold'
+                          }
+                        >
+                          {label}
+                        </span>
+                        <span className="text-slate-400 mx-1">—</span>
+                        <span className="text-slate-500">{step.step}</span>
+                      </span>
 
-              {/* Duration badge (completed steps only) */}
-              {isDone && step.durationMs !== undefined && (
-                <span className="ml-auto flex-shrink-0 text-[10px] text-slate-300 tabular-nums">
-                  {formatMs(step.durationMs)}
-                </span>
-              )}
-              </div>
+                      {/* Duration badge (completed steps only) */}
+                      {isDone && step.durationMs !== undefined && (
+                        <span className="ml-auto flex-shrink-0 text-[10px] text-slate-300 tabular-nums">
+                          {formatMs(step.durationMs)}
+                        </span>
+                      )}
+                    </div>
 
-              {/* What the step produced, for checking how the answer was built */}
-              {isDone && step.details && (
-                <details className="ml-[22px] mt-0.5">
-                  <summary className="cursor-pointer select-none text-[10px] text-slate-400 hover:text-slate-600">
-                    Details
-                  </summary>
-                  <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-[10px] text-slate-500">
-                    {formatDetails(step.details)}
-                  </pre>
-                </details>
-              )}
-            </motion.div>
-          );
-        })}
+                    {/* What the step produced, for checking how the answer was built */}
+                    {isDone && step.details && (
+                      <details className="ml-[22px] mt-0.5">
+                        <summary className="cursor-pointer select-none text-[10px] text-slate-400 hover:text-slate-600">
+                          Details
+                        </summary>
+                        <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-[10px] text-slate-500">
+                          {formatDetails(step.details)}
+                        </pre>
+                      </details>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
       </AnimatePresence>
     </motion.div>
   );

@@ -1,4 +1,3 @@
-import { useClickOutside } from '@/hooks';
 import {
   SIDE_PANEL_RIBBON_MARGIN,
   SIDE_PANEL_TIMING_CLASSES,
@@ -32,9 +31,7 @@ const LLMButton = (props: LLMButtonProps) => {
   const [openLLM, setOpenLLM] = useState(false);
   const isDocumentPlacement = props.placement === 'document';
   const documentPanelOffset =
-    props.placement === 'document' && props.isPanelOpen
-      ? props.panelWidth
-      : 0;
+    props.placement === 'document' && props.isPanelOpen ? props.panelWidth : 0;
 
   const openLLMWindow = () => {
     setOpenLLM(true);
@@ -53,8 +50,6 @@ const LLMButton = (props: LLMButtonProps) => {
     }
     openLLMWindow();
   };
-
-  const refLLMWindow = useClickOutside(closeLLMWindow);
 
   // Cleanup: ensure body overflow is restored when component unmounts or LLM closes
   useEffect(() => {
@@ -110,9 +105,14 @@ const LLMButton = (props: LLMButtonProps) => {
               initial="hidden"
               animate="visible"
               exit="exit"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                  closeLLMWindow();
+                }
+              }}
               className="fixed inset-0 z-50 p-4 flex items-center justify-center"
             >
-              <LLMSearch ref={refLLMWindow} onClose={closeLLMWindow} />
+              <LLMSearch onClose={closeLLMWindow} />
             </motion.div>
           </>
         )}

@@ -10,9 +10,7 @@ const CHAT_URL = '/holmes24/search';
 
 const SEL = {
   input: '#chat-input',
-  sendBtn: '#chat-send-btn',
   resetBtn: '#chat-reset-btn',
-  contextSwitch: '#chat-context-switch',
   userMessage: '[data-testid="chat-message-user"]',
   assistantMessage: '[data-testid="chat-message-assistant"]',
   skeletonMessage: '[data-testid="skeleton-message"]',
@@ -42,7 +40,7 @@ async function sendMessage(
   message: string
 ) {
   await page.fill(SEL.input, message);
-  await page.click(SEL.sendBtn);
+  await page.press(SEL.input, 'Enter');
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -52,24 +50,22 @@ test.describe('Chat – UI structure', () => {
     await navigateToChat(page);
 
     await expect(page.locator(SEL.input)).toBeVisible();
-    await expect(page.locator(SEL.sendBtn)).toBeVisible();
     await expect(page.locator(SEL.resetBtn)).toBeVisible();
   });
 
-  test('should show the initial assistant greeting message', async ({
+  test('should insert a newline on Shift+Enter without sending', async ({
     page,
   }) => {
     await navigateToChat(page);
 
-    // There should be at least one assistant bubble rendered by default
-    const firstAssistant = page.locator(SEL.assistantMessage).first();
-    await expect(firstAssistant).toBeVisible();
-  });
+    await page.fill(SEL.input, 'First line');
+    await page.press(SEL.input, 'Shift+Enter');
+    await page.keyboard.type('Second line');
 
-  test('send button should be enabled when input is idle', async ({ page }) => {
-    await navigateToChat(page);
-
-    await expect(page.locator(SEL.sendBtn)).not.toBeDisabled();
+    await expect(page.locator(SEL.input)).toHaveValue(
+      'First line\nSecond line'
+    );
+    await expect(page.locator(SEL.userMessage)).toHaveCount(0);
   });
 
   test('input should be disabled while a response is being generated', async ({
@@ -78,21 +74,13 @@ test.describe('Chat – UI structure', () => {
     await navigateToChat(page);
 
     await page.fill(SEL.input, 'What is in the documents?');
-    await page.click(SEL.sendBtn);
+    await page.press(SEL.input, 'Enter');
 
     // Immediately after submitting the input must be disabled
     await expect(page.locator(SEL.input)).toBeDisabled();
 
     // Wait for streaming to finish
     await expect(page.locator(SEL.input)).toBeEnabled({ timeout: 60_000 });
-  });
-
-  test('should show the context switch toggle on the search page', async ({
-    page,
-  }) => {
-    await navigateToChat(page);
-
-    await expect(page.locator(SEL.contextSwitch)).toBeVisible();
   });
 });
 
@@ -124,7 +112,7 @@ test.describe('Chat – sending messages', () => {
     // Count existing assistant messages before attempting to submit
     const beforeCount = await page.locator(SEL.assistantMessage).count();
 
-    await page.click(SEL.sendBtn);
+    await page.press(SEL.input, 'Enter');
 
     // Give the page a moment to react (it shouldn't)
     await page.waitForTimeout(1_000);
@@ -197,18 +185,18 @@ test.describe('Chat – reset', () => {
     // Reset
     await page.click(SEL.resetBtn);
 
-    // User bubbles should be gone; only the initial assistant greeting remains
+    // User and assistant bubbles should be gone
     await expect(page.locator(SEL.userMessage)).toHaveCount(0, {
       timeout: 5_000,
     });
-    await expect(page.locator(SEL.assistantMessage)).toHaveCount(1);
+    await expect(page.locator(SEL.assistantMessage)).toHaveCount(0);
   });
 
   test('reset button should be disabled while streaming', async ({ page }) => {
     await navigateToChat(page);
 
     await page.fill(SEL.input, 'Trigger streaming.');
-    await page.click(SEL.sendBtn);
+    await page.press(SEL.input, 'Enter');
 
     // While streaming the reset button must be disabled to prevent mid-stream resets
     await expect(page.locator(SEL.resetBtn)).toBeDisabled();

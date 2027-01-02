@@ -33,6 +33,7 @@ const ContentLayout = ({ children }: PropsWithChildren<{}>) => {
         panelWidth={DOCUMENT_CHAT_PANEL_WIDTH}
         onTogglePanel={() => setIsChatOpen((open) => !open)}
       />
+      <LLMButton />
     </Container>
   )
 }
