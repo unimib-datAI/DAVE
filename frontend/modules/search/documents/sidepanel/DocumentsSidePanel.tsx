@@ -8,7 +8,7 @@ import {
 import SidePanelRibbon, { DocumentsPanelId } from './SidePanelRibbon';
 import { useResizableSidePanel } from './useResizableSidePanel';
 
-const PANEL_MIN_WIDTH = 320;
+const PANEL_MIN_WIDTH = 440;
 const PANEL_DEFAULT_WIDTH = 600;
 const MIN_CONTENT_WIDTH = 320;
 const KEYBOARD_RESIZE_STEP = 16;

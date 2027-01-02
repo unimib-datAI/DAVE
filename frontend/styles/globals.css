@@ -99,7 +99,7 @@ input[type='checkbox']:not(.dave-checkbox-input):checked {
 }
 
 /* Global tooltip: white frosted-glass, black text, all browsers */
-[role='tooltip']:not(.annotation-link-tooltip) {
+[role='tooltip']:not(.annotation-link-tooltip):not(.citation-tooltip) {
   background-color: rgba(255, 255, 255, 0.85) !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;

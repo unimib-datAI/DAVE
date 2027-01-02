@@ -184,6 +184,10 @@ export type Translation = {
     dave: string;
     you: string;
     contextSources: string;
+    contextSourcesDocument: string;
+    contextSourcesDocuments: string;
+    details: string;
+    citationSource: string;
     relevantPassages: string;
     fullDocument: string;
     hidePassages: string;
@@ -193,6 +197,7 @@ export type Translation = {
     generating: string;
     thankYouRating: string;
     rateConversation: string;
+    dismissRating: string;
     document: string;
     conversationRatedSuccessfully: string;
     errorRatingConversation: string;

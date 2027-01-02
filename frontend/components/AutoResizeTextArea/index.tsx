@@ -1,4 +1,4 @@
-import React, {
+import {
   useRef,
   useEffect,
   useImperativeHandle,
@@ -11,7 +11,7 @@ interface AutoResizeTextAreaProps
   maxHeight?: number;
 }
 
-const AutoResizeTextArea: React.FC<AutoResizeTextAreaProps> = forwardRef<
+const AutoResizeTextArea = forwardRef<
   HTMLTextAreaElement,
   AutoResizeTextAreaProps
 >(({ maxHeight, style, onChange, value, ...props }, ref) => {

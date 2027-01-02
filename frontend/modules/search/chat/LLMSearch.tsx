@@ -1,19 +1,15 @@
-import { Button } from '@heroui/react';
-import { MessageSquareDashed, X, Lock } from 'lucide-react';
+import { Info, Lock, Settings } from 'lucide-react';
+import { useRouter } from 'next/router';
+import { Popover } from 'antd';
 import { ChatPanel } from './ChatPanel';
-import { motion } from 'framer-motion';
-import { Popover, Button as AntButton } from 'antd';
 import { ChatProvider } from '@/modules/chat/ChatProvider';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@/utils/trpc';
 import { useCanUseChat } from '@/hooks';
 import { useText } from '@/components/TranslationProvider';
 
-type LLMSearchProps = {
-  onClose: () => void;
-};
-
-const LLMSearch = ({ onClose }: LLMSearchProps) => {
+const LLMSearch = () => {
+  const router = useRouter();
   const { data: session } = useSession();
   const token =
     process.env.NEXT_PUBLIC_USE_AUTH === 'false'
@@ -26,24 +22,15 @@ const LLMSearch = ({ onClose }: LLMSearchProps) => {
   });
   const canUseChat = useCanUseChat();
   const t = useText('chat');
+  const tSearch = useText('search');
 
   return (
-    <motion.div
-      layout
-      className="flex flex-col h-[90%] w-[90%] bg-white shadow-2xl rounded-md border-[1px] border-solid border-slate-200"
-    >
-      <div
-        className="flex flex-row items-center p-4 slate"
-        style={{ borderBottom: '1px solid rgb(226, 232, 240)' }}
-      >
-        <div className="flex flex-row items-center gap-1">
-          <span className="text-3xl">Dave</span>
-          <MessageSquareDashed />
-          <span className="rounded-md uppercase text-xs bg-blue-100 px-1 font-semibold">
-            experimental
-          </span>
-        </div>
-        <div className="flex flex-row items-center ml-auto gap-3">
+    <div className="flex h-full min-h-0 w-full flex-col bg-background">
+      <div className="flex shrink-0 items-center justify-between gap-4 px-8 pb-4 pt-6">
+        <h2 className="text-2xl font-semibold text-foreground">
+          {tSearch('sidePanel.chat')}
+        </h2>
+        <div className="flex items-center gap-1">
           <Popover
             content={
               <div>
@@ -58,23 +45,34 @@ const LLMSearch = ({ onClose }: LLMSearchProps) => {
               </div>
             }
           >
-            <AntButton type="primary">Info</AntButton>
+            <button
+              type="button"
+              aria-label="Info"
+              title="Info"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Info size={20} strokeWidth={1.75} aria-hidden="true" />
+            </button>
           </Popover>
-          <Button
-            className="bg-slate-950 text-white"
-            endContent={<X size={16} />}
-            onClick={onClose}
+          <button
+            type="button"
+            aria-label="LLM settings"
+            title="LLM settings"
+            onClick={() => router.push('/settings/llm')}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Close
-          </Button>
+            <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
       </div>
       {canUseChat ? (
-        <ChatProvider>
-          <ChatPanel />
-        </ChatProvider>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <ChatProvider>
+            <ChatPanel />
+          </ChatProvider>
+        </div>
       ) : (
-        <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8">
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
           <Lock size={48} className="text-slate-300" />
           <div className="text-center">
             <p className="font-semibold text-slate-700 text-lg">
@@ -86,7 +84,7 @@ const LLMSearch = ({ onClose }: LLMSearchProps) => {
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

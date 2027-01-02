@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CollectionConfigModal } from '@/components/CollectionConfigModal';
 import { UploadDocumentsModal } from '@/components/UploadDocumentsModal';
 import { uploadModalOpenAtom } from '@/atoms/upload';
-import { LLMButton } from '@/modules/search/chat/LLMButton';
+import { LLMSearch } from '@/modules/search/chat/LLMSearch';
 import { useAtom } from 'jotai';
 import { globalAnonymizationAtom } from '@/utils/atoms';
 import {
@@ -207,6 +207,7 @@ const SearchPage = () => {
       <div className="h-[calc(100vh-var(--toolbar-height))] overflow-hidden">
         <DocumentsSidePanel
           panels={{
+            chat: <LLMSearch />,
             filters: (
               <Facets
                 facets={facetsState.normalizedCachedFacets}
@@ -261,7 +262,6 @@ const SearchPage = () => {
         token={token}
         onClose={() => setIsCollectionConfigOpen(false)}
       />
-      <LLMButton />
     </ToolbarLayout>
   );
 };

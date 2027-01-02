@@ -28,12 +28,10 @@ const ContentLayout = ({ children }: PropsWithChildren<{}>) => {
       </LeftSidebar>
       <RightChatSidebar isOpen={isChatOpen} />
       <LLMButton
-        placement="document"
         isPanelOpen={isChatOpen}
         panelWidth={DOCUMENT_CHAT_PANEL_WIDTH}
         onTogglePanel={() => setIsChatOpen((open) => !open)}
       />
-      <LLMButton />
     </Container>
   )
 }

@@ -24,14 +24,14 @@ async function navigateToChat(
   await page.goto(CHAT_URL);
   await page.waitForLoadState('networkidle');
 
-  // The chat panel is opened via a floating button — click it to open the modal
+  // The chat panel opens in the side pane via the ribbon Sparkles button
   await page.waitForSelector('#open-chat-btn', {
     state: 'visible',
     timeout: 10_000,
   });
   await page.click('#open-chat-btn');
 
-  // Wait for the chat input to appear inside the opened chat modal
+  // Wait for the chat input to appear inside the opened chat side pane
   await page.waitForSelector(SEL.input, { state: 'visible', timeout: 15_000 });
 }
 

@@ -1,6 +1,6 @@
-import { FrownOutlined, MehOutlined, SmileOutlined } from '@ant-design/icons';
-import { Col, Flex, message, Rate, Row } from 'antd';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { Rate, message } from 'antd';
+import { X } from 'lucide-react';
 import { useMutation } from '@/utils/trpc';
 import {
   useConversationRated,
@@ -10,32 +10,36 @@ import { useText } from '@/components/TranslationProvider';
 
 interface RateConversationProps {
   state: Object;
+  onDismiss: () => void;
 }
 
-export default function RateConversation({ state }: RateConversationProps) {
+const RATING_ICONS = ['😠', '🙁', '😐', '🙂', '😀'];
+
+export default function RateConversation({
+  state,
+  onDismiss,
+}: RateConversationProps) {
   const t = useText('chat');
   const ratedConversation = useConversationRated();
   const dispatch = useChatDispatch();
   const rateConversationMutation = useMutation(['search.rateTheConversation']);
+  const [isRatedMessageHidden, setIsRatedMessageHidden] = useState(false);
 
-  const customIcons: Record<number, React.ReactNode> = {
-    1: <FrownOutlined style={{ fontSize: 24 }} />,
-    2: <FrownOutlined style={{ fontSize: 24 }} />,
-    3: <MehOutlined style={{ fontSize: 24 }} />,
-    4: <SmileOutlined style={{ fontSize: 24 }} />,
-    5: <SmileOutlined style={{ fontSize: 24 }} />,
-  };
-  // Animation variants for appearance
-  const slideInVariants = {
-    hidden: { x: '-100%', opacity: 0 }, // Start off-screen to the left
-    visible: { x: '0%', opacity: 1, transition: { duration: 1 } }, // Slide in and become visible
-    exit: { x: '-100%', opacity: 0, transition: { duration: 1 } }, // Slide out to the right
-  };
+  useEffect(() => {
+    if (!ratedConversation) {
+      setIsRatedMessageHidden(false);
+      return;
+    }
+    const timeout = window.setTimeout(
+      () => setIsRatedMessageHidden(true),
+      3000
+    );
+    return () => window.clearTimeout(timeout);
+  }, [ratedConversation]);
 
   async function handleRateConversation(value: number) {
     try {
-      console.log('Rating the conversation', value);
-      let res = await rateConversationMutation.mutateAsync({
+      await rateConversationMutation.mutateAsync({
         conversation: state,
         rating: value,
       });
@@ -48,77 +52,45 @@ export default function RateConversation({ state }: RateConversationProps) {
       message.error(t('errorRatingConversation'));
     }
   }
-  return (
-    <AnimatePresence>
-      {ratedConversation ? (
-        <motion.div
-          key={'thank-you'}
-          variants={slideInVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-        >
-          <span
-            style={{
-              display: 'inline-block',
-              padding: 15,
-            }}
-            className="bg-gray-50 rounded-lg"
-          >
-            {t('thankYouRating')}
-          </span>
-        </motion.div>
-      ) : (
-        <motion.div
-          key={'rate-conversation'}
-          data-testid="rate-conversation"
-          variants={slideInVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          // className="bg-gray-200 rounded-lg p-4 inline-block"
-        >
-          <Col>
-            <Row align={'middle'}></Row>
-            <Row align={'middle'}>
-              <div
-                style={{
-                  paddingLeft: 10,
-                  paddingRight: 10,
-                  paddingTop: 15,
-                  paddingBottom: 15,
-                  display: 'flex', // Ensure the container respects layout
-                  alignItems: 'start',
-                  flexDirection: 'column',
-                }}
-                className="bg-gray-50 rounded-lg"
-              >
-                <span
-                  style={{
-                    display: 'inline-block',
-                    marginBottom: 10,
-                  }}
-                >
-                  {t('rateConversation')}
-                </span>
 
-                <Rate
-                  // style={{
-                  //   paddingLeft: 10,
-                  //   paddingRight: 10,
-                  //   paddingTop: 15,
-                  //   display: 'flex', // Ensure the container respects layout
-                  //   alignItems: 'center',
-                  // }}
-                  defaultValue={3}
-                  onChange={handleRateConversation}
-                  character={({ index = 0 }) => customIcons[index + 1]}
-                />
-              </div>
-            </Row>
-          </Col>
-        </motion.div>
-      )}
-    </AnimatePresence>
+  if (ratedConversation) {
+    if (isRatedMessageHidden) return null;
+    return (
+      <div
+        data-testid="rate-conversation"
+        className="rounded-xl bg-secondary px-4 py-3 text-sm text-foreground"
+      >
+        {t('thankYouRating')}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="rate-conversation"
+      className="relative flex flex-col gap-2 rounded-xl bg-secondary px-4 py-3"
+    >
+      <span className="pr-5 text-sm text-foreground">
+        {t('rateConversation')}
+      </span>
+      <button
+        type="button"
+        aria-label={t('dismissRating')}
+        title={t('dismissRating')}
+        onClick={onDismiss}
+        className="absolute right-2 top-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X size={14} aria-hidden="true" />
+      </button>
+      <Rate
+        defaultValue={3}
+        onChange={handleRateConversation}
+        character={({ index = 0 }) => (
+          <span className="text-xl leading-none" aria-hidden="true">
+            {RATING_ICONS[index]}
+          </span>
+        )}
+      />
+    </div>
   );
 }

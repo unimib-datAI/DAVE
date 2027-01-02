@@ -26,6 +26,7 @@ export type Message = {
   role: 'system' | 'assistant' | 'user';
   content: string;
   usrMessage?: string; // Original user message without system prompt
+  mode?: ChatMode;
   context?: DocumentWithChunk[];
   isDoneStreaming?: boolean;
   wasAnonymized?: boolean; // Tracks if anonymization was enabled when this message was generated
@@ -168,6 +169,7 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
     const userMessage: Message = {
       role: 'user',
       content: message,
+      mode: options.mode,
       context: context,
       usrMessage: finalSystemPrompt, // Preserve original user message
       isDoneStreaming: true, // Mark user messages as done streaming immediately
@@ -358,6 +360,7 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
               role: 'assistant',
               content: visibleContent,
               isDoneStreaming: false,
+              mode: options.mode,
               context: context,
               wasAnonymized: isAnonymized,
             },
@@ -474,36 +477,30 @@ function useChat({ endpoint, initialMessages = [] }: UseChatOptions) {
         }
         displayText = annotated;
       }
-      // Final update: mark assistant message as done streaming, and attach
-      // multi-agent context to the preceding user message so the context panel
-      // renders exactly the same as in standard RAG mode.
+      // Final update: mark assistant message as done streaming and attach
+      // multi-agent retrieved context so the sources dropdown appears below
+      // the answer, as in standard RAG mode.
       setMessages((prev) => {
         const newMessages = [...prev];
         const lastIndex = newMessages.length - 1;
 
         // Update assistant message
         if (lastIndex >= 0 && newMessages[lastIndex].role === 'assistant') {
+          const assistantContext =
+            multiAgentDocs && multiAgentDocs.length > 0
+              ? multiAgentDocs
+              : newMessages[lastIndex].context;
           newMessages[lastIndex] = {
             ...newMessages[lastIndex],
             content: displayText,
             isDoneStreaming: true,
+            context: assistantContext,
             citations: matchingChunks,
             // Prefer multi-agent maps (inline [n] citations) over the
             // standard-RAG maps (sentence-level citation matching).
             chunkMap: multiAgentChunkMap ?? chunkMap,
             chunkIndexMap: multiAgentChunkIndexMap ?? chunkIndexMap,
           };
-        }
-
-        // Back-fill context onto the user message so the resource panel appears
-        if (multiAgentDocs && multiAgentDocs.length > 0) {
-          const userIdx = lastIndex - 1;
-          if (userIdx >= 0 && newMessages[userIdx].role === 'user') {
-            newMessages[userIdx] = {
-              ...newMessages[userIdx],
-              context: multiAgentDocs,
-            };
-          }
         }
 
         return newMessages;

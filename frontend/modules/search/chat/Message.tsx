@@ -3,15 +3,23 @@ import { cn } from '@/lib/utils';
 import { DocumentWithChunk } from '@/server/routers/search';
 import { Tooltip } from '@heroui/react';
 import { AnimatePresence, Variants, motion } from 'framer-motion';
-import { Link2, ChevronDown, FileText } from 'lucide-react';
+import { ChevronDown, FileText, Quote } from 'lucide-react';
 import Link from 'next/link';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useText } from '@/components/TranslationProvider';
-import { useAtom } from 'jotai';
-import { globalAnonymizationAtom } from '@/utils/atoms';
+import { useAnnotationTooltipIntent } from '@/components/NER/useAnnotationTooltipIntent';
 import { useMemo, useState } from 'react';
 import { splitSentences } from '@/utils/stringUtilities';
+
+type CitedChunkDocument = {
+  id: string | number;
+  title: string;
+};
+
+type ChunkDocumentMap = Record<string, CitedChunkDocument>;
+
+let nextCitationTooltipId = 1;
 
 type MessageProps = {
   role: 'system' | 'assistant' | 'user';
@@ -25,6 +33,82 @@ type MessageProps = {
   chunkIndexMap?: { [chunkId: string]: number };
 };
 
+function CitationBadge({
+  chunkText,
+  document,
+}: {
+  chunkText: string;
+  document?: CitedChunkDocument;
+}) {
+  const t = useText('chat');
+  const [tooltipId] = useState(() => nextCitationTooltipId++);
+  const { isOpen, triggerHandlers, contentHandlers } =
+    useAnnotationTooltipIntent({
+      id: tooltipId,
+      enabled: true,
+      delay: 300,
+      closeDelay: 150,
+    });
+
+  return (
+    <Tooltip
+      placement="bottom"
+      trigger="focus"
+      isOpen={isOpen}
+      showArrow={false}
+      offset={6}
+      classNames={{
+        base: 'citation-tooltip !bg-transparent !p-0 !shadow-none',
+        content: '!bg-transparent !p-0 !shadow-none !rounded-none',
+      }}
+      content={
+        <div
+          className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border border-border bg-background p-3.5 shadow-lg"
+          onPointerEnter={contentHandlers.onPointerEnter}
+          onPointerLeave={contentHandlers.onPointerLeave}
+        >
+          <div className="flex items-center gap-2">
+            <FileText
+              size={16}
+              className="shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            {document ? (
+              <Link
+                href={`/documents/${document.id}`}
+                className="truncate text-sm font-semibold text-foreground underline underline-offset-2"
+              >
+                {document.title || t('document')}
+              </Link>
+            ) : (
+              <span className="truncate text-sm font-semibold text-foreground">
+                {t('document')}
+              </span>
+            )}
+          </div>
+          <div className="whitespace-pre-wrap rounded-lg bg-secondary px-4 py-3 text-xs leading-relaxed text-foreground">
+            {chunkText}
+          </div>
+        </div>
+      }
+    >
+      <span
+        aria-label={t('citationSource')}
+        tabIndex={0}
+        className="mx-0.5 inline-flex h-4 w-4 cursor-help select-none items-center justify-center rounded bg-secondary align-middle text-slate-600 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        {...triggerHandlers}
+      >
+        <Quote
+          size={10}
+          strokeWidth={0}
+          fill="currentColor"
+          aria-hidden="true"
+        />
+      </span>
+    </Tooltip>
+  );
+}
+
 // Render markdown content annotated with inline citation badges.
 // Split on paragraph boundaries (\\n\\n) so markdown formatting like **bold**
 // Each sentence gets its citation badge rendered immediately after it.
@@ -33,11 +117,13 @@ function AnnotatedMarkdown({
   citations,
   chunkMap,
   chunkIndexMap,
+  chunkDocuments,
 }: {
   content: string;
   citations: { [sentenceIndex: number]: string[] };
   chunkMap: { [chunkId: string]: string };
   chunkIndexMap: { [chunkId: string]: number };
+  chunkDocuments: ChunkDocumentMap;
 }) {
   // Must match the split used in use-chat.ts exactly so sentence indices align
   const sentences = splitSentences(content);
@@ -47,32 +133,27 @@ function AnnotatedMarkdown({
       {sentences.map((sentence, i) => {
         const globalIdx = i + 1;
         const chunkIds = citations[globalIdx] ?? [];
-        const badges = chunkIds.map((chunkId) => {
-          const n = chunkIndexMap[chunkId] ?? '?';
-          const chunkText = chunkMap[chunkId] || '';
-          return (
-            <Tooltip
-              key={chunkId}
-              content={
-                <div className="max-w-xs text-xs p-2 whitespace-pre-wrap">
-                  {chunkText}
-                </div>
-              }
-            >
-              <sup
-                className="cursor-help text-blue-600 font-semibold ml-0.5 select-none inline align-bottom"
-                style={{ verticalAlign: 'sub', fontSize: '0.7em' }}
-              >
-                [{n}]
-              </sup>
-            </Tooltip>
-          );
-        });
+        const badges = chunkIds.map((chunkId) => (
+          <CitationBadge
+            key={chunkId}
+            chunkText={chunkMap[chunkId] || ''}
+            document={chunkDocuments[chunkId]}
+          />
+        ));
 
         return (
           <div key={i} className="chat-markdown-sentence">
-            <Markdown remarkPlugins={[remarkGfm]}>{sentence}</Markdown>
-            {badges.length > 0 && <span className="ml-0.5">{badges}</span>}
+            <Markdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                p: ({ children }) => <span>{children}</span>,
+              }}
+            >
+              {sentence}
+            </Markdown>
+            {badges.length > 0 && (
+              <span className="ml-0.5 inline-flex align-middle">{badges}</span>
+            )}
           </div>
         );
       })}
@@ -80,180 +161,67 @@ function AnnotatedMarkdown({
   );
 }
 
-function urlToPathArray(url: string) {
-  return url.split('/').filter(Boolean);
-}
-
-// ── Source card ──────────────────────────────────────────────────────────────
-function SourceCard({
-  doc,
-  i,
-  effectiveAnonymization,
-}: {
-  doc: DocumentWithChunk;
-  i: number;
-  effectiveAnonymization: boolean;
-}) {
-  const t = useText('chat');
-  const [chunksOpen, setChunksOpen] = useState(false);
-  const hasChunks =
-    doc.chunks && Array.isArray(doc.chunks) && doc.chunks.length > 0;
-
-  const getChunkText = (chunk: DocumentWithChunk['chunks'][number]) =>
-    effectiveAnonymization
-      ? chunk.text_anonymized || chunk.text || ''
-      : chunk.text || '';
-
-  return (
-    <motion.div
-      className="flex flex-col gap-1.5 bg-white rounded-xl border border-orange-100 overflow-hidden"
-      variants={{
-        visible: (idx: number) => ({
-          opacity: 1,
-          y: 0,
-          transition: { delay: idx * 0.06 },
-        }),
-        hidden: { opacity: 0, y: -12 },
-      }}
-      custom={i}
-      initial="hidden"
-      animate="visible"
-    >
-      {/* Card header */}
-      <div className="flex flex-col gap-1 px-3 pt-3 pb-2">
-        {/* Breadcrumb path */}
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-          <FileText size={11} />
-          <span className="truncate">
-            {doc.id ? urlToPathArray(`/documents/${doc.id}`).join(' › ') : ''}
-          </span>
-        </div>
-
-        {/* Title */}
-        <Link href={`/documents/${doc.id || ''}`}>
-          <span className="text-sm font-semibold text-blue-700 hover:underline leading-snug">
-            {doc.title || t('document')}
-          </span>
-        </Link>
-
-        {/* Preview */}
-        {doc.preview && (
-          <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
-            {doc.preview}
-          </p>
-        )}
-      </div>
-
-      {/* Passages toggle */}
-      {hasChunks && (
-        <div className="border-t border-orange-50">
-          <button
-            onClick={() => setChunksOpen((o) => !o)}
-            className="flex items-center gap-1.5 w-full px-3 py-2 text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-orange-50/60 transition-colors text-left"
-          >
-            <motion.span
-              animate={{ rotate: chunksOpen ? 180 : 0 }}
-              transition={{ duration: 0.2 }}
-              className="inline-flex"
-            >
-              <ChevronDown size={12} />
-            </motion.span>
-            {chunksOpen
-              ? 'Hide passages'
-              : `${doc.chunks!.length} ${t('relevantPassages')}`}
-          </button>
-
-          <AnimatePresence initial={false}>
-            {chunksOpen && (
-              <motion.div
-                key="chunks"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden"
-              >
-                <div className="flex flex-col gap-2 px-3 pt-2 pb-3">
-                  {!doc.full_docs ? (
-                    doc.chunks!.map((chunk, ci) => {
-                      const text = getChunkText(chunk);
-                      return (
-                        <div
-                          key={`${chunk.id || ''}-${ci}`}
-                          className="text-xs text-slate-700 leading-relaxed bg-slate-50 rounded-lg px-2.5 py-2 border border-slate-100"
-                        >
-                          {text || 'No content available'}
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="text-[11px] text-slate-500 italic">
-                      {t('fullDocument')}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-    </motion.div>
-  );
-}
-
-// ── Sources accordion ─────────────────────────────────────────────────────────
-function SourcesAccordion({
-  context,
-  effectiveAnonymization,
-}: {
-  context: DocumentWithChunk[];
-  effectiveAnonymization: boolean;
-}) {
+// ── Context sources dropdown ──────────────────────────────────────────────────
+function ContextSources({ context }: { context: DocumentWithChunk[] }) {
   const t = useText('chat');
   const [isOpen, setIsOpen] = useState(false);
 
+  const documentsLabel =
+    context.length === 1
+      ? t('contextSourcesDocument', { n: context.length })
+      : t('contextSourcesDocuments', { n: context.length });
+
   return (
-    <div className="w-full rounded-xl border border-orange-200 bg-orange-50/40 overflow-hidden">
-      {/* Accordion trigger */}
+    <div className="flex flex-col">
       <button
-        onClick={() => setIsOpen((o) => !o)}
-        className="flex items-center gap-2 w-full px-3 py-2.5 text-left hover:bg-orange-100/50 transition-colors"
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        className="flex cursor-pointer items-center gap-1.5 self-start rounded-sm text-left text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <motion.span
-          animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.22, ease: 'easeInOut' }}
-          className="inline-flex text-orange-500"
+          animate={{ rotate: isOpen ? -180 : 0 }}
+          transition={{ duration: 0.2 }}
+          className="inline-flex flex-shrink-0 text-foreground"
         >
-          <ChevronDown size={15} />
+          <ChevronDown size={14} />
         </motion.span>
-        <span className="text-xs font-semibold text-slate-700">
-          {t('contextSources')}
-        </span>
-        <span className="ml-auto text-[11px] text-slate-400 tabular-nums">
-          {context.length} {context.length === 1 ? 'source' : 'sources'}
+        <span className="text-sm text-foreground">{t('contextSources')}</span>
+        <span className="text-sm text-muted-foreground">
+          ({documentsLabel})
         </span>
       </button>
 
-      {/* Collapsible content */}
       <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div
-            key="sources"
+            key="context-sources"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
+            transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="flex flex-col gap-2 px-3 pb-3 pt-1">
+            <div className="flex flex-col gap-1 pb-1 pl-5 pt-2">
               {context.map((doc, i) => (
-                <SourceCard
+                <Link
                   key={`${doc.id}-${i}`}
-                  doc={doc}
-                  i={i}
-                  effectiveAnonymization={effectiveAnonymization}
-                />
+                  href={`/documents/${doc.id || ''}`}
+                  className="-mx-2 flex items-center gap-2 self-start rounded-md px-2 py-1 text-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <FileText
+                    size={14}
+                    className="flex-shrink-0 text-muted-foreground"
+                  />
+                  <span className="text-sm">{doc.title || t('document')}</span>
+                </Link>
               ))}
+              <button
+                type="button"
+                className="self-start cursor-pointer rounded-sm text-sm text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t('details')}
+              </button>
             </div>
           </motion.div>
         )}
@@ -275,10 +243,12 @@ function CitedMarkdown({
   content,
   chunkMap,
   chunkIndexMap,
+  chunkDocuments,
 }: {
   content: string;
   chunkMap: { [chunkId: string]: string };
   chunkIndexMap: { [chunkId: string]: number };
+  chunkDocuments: ChunkDocumentMap;
 }) {
   // Build reverse map: display number → chunk ID
   const indexToChunkId = useMemo(() => {
@@ -300,7 +270,7 @@ function CitedMarkdown({
     <Markdown
       remarkPlugins={[remarkGfm]}
       components={{
-        // Intercept #cite-n links and render as tooltip badge superscripts.
+        // Intercept #cite-n links and render as inline citation badges.
         // All other links render normally.
         a({
           href,
@@ -314,23 +284,10 @@ function CitedMarkdown({
             const chunkId = indexToChunkId[n];
             const chunkText = chunkId ? chunkMap[chunkId] ?? '' : '';
             return (
-              <Tooltip
-                content={
-                  <div className="max-w-xs text-xs p-2 whitespace-pre-wrap leading-relaxed">
-                    <span className="font-semibold text-blue-600 mr-1">
-                      [{n}]
-                    </span>
-                    {chunkText || `Chunk ${n}`}
-                  </div>
-                }
-              >
-                <sup
-                  className="cursor-help text-blue-600 font-semibold ml-0.5 select-none"
-                  style={{ fontSize: '0.75em' }}
-                >
-                  [{n}]
-                </sup>
-              </Tooltip>
+              <CitationBadge
+                chunkText={chunkText}
+                document={chunkId ? chunkDocuments[chunkId] : undefined}
+              />
             );
           }
           return (
@@ -399,15 +356,20 @@ const Message = ({
   context,
   isDoneStreaming,
   usrMessage,
-  wasAnonymized,
   citations,
   chunkMap,
   chunkIndexMap,
 }: MessageProps) => {
-  const [isAnonymized, setIsAnonimized] = useAtom(globalAnonymizationAtom);
-  // Use the anonymization state from when the message was generated, fallback to current state
-  const effectiveAnonymization =
-    wasAnonymized !== undefined ? wasAnonymized : isAnonymized;
+  const chunkDocuments = useMemo(() => {
+    const map: ChunkDocumentMap = {};
+    for (const doc of context ?? []) {
+      for (const chunk of doc.chunks ?? []) {
+        map[chunk.id] = { id: doc.id, title: doc.title };
+      }
+    }
+    return map;
+  }, [context]);
+
   // Only return early for assistant messages with empty content
   // For user messages, we want to display them even with empty content
   if (role === 'assistant' && (!content || content.trim() === '')) return null;
@@ -416,9 +378,13 @@ const Message = ({
   // For other roles, use the regular content
   // Ensure we handle empty strings properly for user messages
   const displayContent = content;
-  // Determine if we should show context for this message
+  // Show context sources below the answer once it has been fully rendered
   const showContext =
-    role === 'user' && context && Array.isArray(context) && context.length > 0;
+    role === 'assistant' &&
+    isDoneStreaming &&
+    context &&
+    Array.isArray(context) &&
+    context.length > 0;
 
   return (
     <div className="w-full">
@@ -457,6 +423,7 @@ const Message = ({
                 content={displayContent}
                 chunkMap={chunkMap}
                 chunkIndexMap={chunkIndexMap}
+                chunkDocuments={chunkDocuments}
               />
             ) : citations && isDoneStreaming && chunkMap && chunkIndexMap ? (
               <AnnotatedMarkdown
@@ -464,6 +431,7 @@ const Message = ({
                 citations={citations}
                 chunkMap={chunkMap}
                 chunkIndexMap={chunkIndexMap}
+                chunkDocuments={chunkDocuments}
               />
             ) : (
               <Markdown remarkPlugins={[remarkGfm]}>{displayContent}</Markdown>
@@ -472,7 +440,7 @@ const Message = ({
         </div>
       </motion.div>
 
-      {/* Context display (for user messages) */}
+      {/* Context sources below the assistant answer */}
       {showContext && (
         <motion.div
           initial={{ opacity: 0, y: 6 }}
@@ -480,10 +448,7 @@ const Message = ({
           transition={{ duration: 0.25 }}
           className="mt-2 mb-4"
         >
-          <SourcesAccordion
-            context={context!}
-            effectiveAnonymization={effectiveAnonymization}
-          />
+          <ContextSources context={context!} />
         </motion.div>
       )}
     </div>

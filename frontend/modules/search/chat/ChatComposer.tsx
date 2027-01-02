@@ -1,4 +1,4 @@
-import type { FormEvent, KeyboardEvent } from 'react';
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import { RotateCw } from 'lucide-react';
 import AutoResizeTextArea from '@/components/AutoResizeTextArea';
 import { useText } from '@/components/TranslationProvider';
@@ -26,6 +26,13 @@ const ChatComposer = ({
   onReset,
 }: ChatComposerProps) => {
   const t = useText('chat');
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    // preventScroll avoids scrolling the page/container while the side pane
+    // is still off-screen and sliding in.
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (
@@ -49,7 +56,7 @@ const ChatComposer = ({
       >
         <div className="rounded-xl bg-background px-4 py-3">
           <AutoResizeTextArea
-            autoFocus
+            ref={inputRef}
             disabled={chatState !== 'idle'}
             id="chat-input"
             rows={1}

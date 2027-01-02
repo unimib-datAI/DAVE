@@ -14,14 +14,13 @@ const SettingsToolbarHeading = ({
   const commonT = useText('common');
 
   const handleBack = () => {
-    // From settings sub-pages always go back to the main settings page.
-    if (router.pathname !== '/settings') {
-      router.push('/settings');
-      return;
-    }
-
     if (typeof window === 'undefined') {
-      router.push(fallbackHref);
+      router.push(
+        router.pathname.startsWith('/settings') &&
+          router.pathname !== '/settings'
+          ? '/settings'
+          : fallbackHref
+      );
       return;
     }
 
@@ -41,11 +40,31 @@ const SettingsToolbarHeading = ({
       !previousPathname!.startsWith('/settings') &&
       window.history.length > 1;
 
-    if (canGoBack) {
-      router.back();
-    } else {
-      router.push(fallbackHref);
+    const isSettingsSubpage =
+      router.pathname.startsWith('/settings') &&
+      router.pathname !== '/settings';
+
+    if (isSettingsSubpage) {
+      // A settings sub-page opened from a normal page (e.g. the chat's
+      // settings cog) returns to that page; otherwise it goes to Settings.
+      if (canGoBack) {
+        router.back();
+      } else {
+        router.push('/settings');
+      }
+      return;
     }
+
+    if (router.pathname === '/settings') {
+      if (canGoBack) {
+        router.back();
+      } else {
+        router.push(fallbackHref);
+      }
+      return;
+    }
+
+    router.push('/settings');
   };
 
   return (

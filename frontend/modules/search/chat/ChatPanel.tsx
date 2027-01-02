@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useForm } from '@/hooks';
 import { useChat } from '@/hooks/use-chat';
 import { useMutation } from '@/utils/trpc';
@@ -35,6 +35,12 @@ const ChatPanel = () => {
     'search.mostSimilarDocuments',
   ]);
   const form = useForm<Form>(createDefaultForm(llmSettings, isDocumentPage));
+  const [isRatingDismissed, setIsRatingDismissed] = useState(false);
+
+  const handleReset = () => {
+    setIsRatingDismissed(false);
+    restartChat();
+  };
 
   const handleFormSubmit = async (formValues: Form) => {
     if (formValues.message === '') {
@@ -88,9 +94,9 @@ const ChatPanel = () => {
     ? 'generating'
     : 'idle';
 
-  const areAgentStepsVisible =
-    isServerSideMode(form.value.mode) && agentSteps.length > 0;
-  const agentPipeline = areAgentStepsVisible ? (
+  const isAgentPipelineVisible =
+    lastMessage?.mode === 'agent' && agentSteps.length > 0;
+  const agentPipeline = isAgentPipelineVisible ? (
     <AgentStepProgress
       steps={agentSteps}
       isStreaming={isLoading || isStreaming}
@@ -107,7 +113,7 @@ const ChatPanel = () => {
               const showPromptBeforeResponse =
                 isLastMessage &&
                 message.role === 'assistant' &&
-                areAgentStepsVisible;
+                isAgentPipelineVisible;
               if (
                 message.role !== 'system' &&
                 (message.content !== '' || message.role === 'user')
@@ -132,24 +138,35 @@ const ChatPanel = () => {
             {/* Agent pipeline progress – visible during AND after multi-agent streaming.
                 During: shows real-time running/done indicators.
                 After: persists above the response until the next query starts. */}
-            {areAgentStepsVisible &&
+            {isAgentPipelineVisible &&
               lastMessage?.role !== 'assistant' &&
               agentPipeline}
             {isThinking && <ThinkingMessage />}
-            {/* Display rating component only when there are more than 1 messages, and when  streaming the message */}
-            {!isLoading && !isStreaming && state.messages.length > 1 && (
-              <RateConversation state={state} />
-            )}
           </div>
         </ScrollArea>
-        <ChatComposer
-          form={form}
-          onSubmit={form.onSubmit(handleFormSubmit)}
-          chatState={chatState}
-          isStreaming={isStreaming}
-          isDocumentPage={isDocumentPage}
-          onReset={restartChat}
-        />
+        <div className="relative shrink-0">
+          {!isRatingDismissed &&
+            !isLoading &&
+            !isStreaming &&
+            state.messages.length > 1 && (
+              <div className="pointer-events-none absolute bottom-full right-6 z-10 pb-2">
+                <div className="pointer-events-auto">
+                  <RateConversation
+                    state={state}
+                    onDismiss={() => setIsRatingDismissed(true)}
+                  />
+                </div>
+              </div>
+            )}
+          <ChatComposer
+            form={form}
+            onSubmit={form.onSubmit(handleFormSubmit)}
+            chatState={chatState}
+            isStreaming={isStreaming}
+            isDocumentPage={isDocumentPage}
+            onReset={handleReset}
+          />
+        </div>
       </div>
     </div>
   );

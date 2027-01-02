@@ -227,7 +227,7 @@ test.describe('Search Page', () => {
   test('chat panel presence on search page and can open it', async ({
     page,
   }) => {
-    // Chat open button is expected to exist on the /search page
+    // Chat open button (ribbon Sparkles) is expected to exist on the /search page
     const openChatBtn = page.locator('#open-chat-btn');
     if ((await openChatBtn.count()) === 0) {
       console.log(

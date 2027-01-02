@@ -152,7 +152,7 @@ const t: Translation = {
   chat: {
     initialMessage: 'Ciao, come posso aiutarti?',
     resources: 'Risorse',
-    typeQuestionPlaceholder: 'Fai una domanda o cerca nei tuoi documenti...',
+    typeQuestionPlaceholder: 'Chiedi qualsiasi cosa sui documenti...',
     thinking: 'Sto pensando',
     thinkingEffort: 'Livello di ragionamento',
     thinkingEffortTooltip:
@@ -205,7 +205,11 @@ const t: Translation = {
     resetChat: 'Resetta chat',
     dave: 'Dave',
     you: 'Tu',
-    contextSources: 'Fonti di contesto:',
+    contextSources: 'Fonti di contesto',
+    contextSourcesDocument: '{n} documento',
+    contextSourcesDocuments: '{n} documenti',
+    details: 'Dettagli',
+    citationSource: 'Passaggio fonte',
     relevantPassages: 'Passaggi rilevanti:',
     fullDocument: 'Documento completo',
     hidePassages: 'Nascondi passaggi',
@@ -216,6 +220,7 @@ const t: Translation = {
     generating: 'Generazione...',
     thankYouRating: 'Grazie per la tua valutazione',
     rateConversation: 'Valuta la conversazione!',
+    dismissRating: 'Chiudi valutazione',
     conversationRatedSuccessfully: 'Conversazione valutata con successo',
     errorRatingConversation: 'Errore nella valutazione della conversazione',
     errorGeneratingResponse:

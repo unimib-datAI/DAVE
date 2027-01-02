@@ -114,6 +114,7 @@ const SidePanelRibbon = ({
         return (
           <button
             key={id}
+            id={id === 'chat' ? 'open-chat-btn' : undefined}
             type="button"
             aria-label={label}
             title={label}
