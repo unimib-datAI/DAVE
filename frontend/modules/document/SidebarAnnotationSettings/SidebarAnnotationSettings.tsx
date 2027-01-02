@@ -92,7 +92,7 @@ const SidebarAnnotationSettings = () => {
           disabled={!canUpdate}
           title={!canUpdate ? t('noUpdatePermission') : undefined}
           onClick={() => setIsAddTypeModalOpen(true)}
-          className="h-11 w-full rounded-xl bg-secondary px-4 text-base font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 w-full rounded-xl bg-primary px-4 text-base font-medium text-primary-foreground transition-colors hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t('leftSidebar.settingsContent.addType')}
         </button>
